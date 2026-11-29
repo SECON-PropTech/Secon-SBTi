@@ -3,7 +3,7 @@ import type { EnergyProductRow } from "../../types/energyConsumption";
 import { formatNumber } from "../../utils/format";
 import ProductRow from "./ProductRow"
 import Tooltip from "./Tooltip";
-import { CircleCheck, Info, TriangleAlert, Zap } from "lucide-react";
+import { ChevronsDown, CircleCheck, Info, TriangleAlert, Zap } from "lucide-react";
 import type { EditField, ProductDraft } from "../../types/product";
 import type { ProductGroup } from "../../types/soldProducts";
 import {createDraft, draftToRequest, findDraftErrors, isDraftChanged } from "../../utils/productDraft"
@@ -194,7 +194,7 @@ function ProductTable({ products, total, year, onSaved }: Props) {
 
     return (
       <div>
-        <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div className="d-flex justify-content-between align-items-start gap-3 mb-2">
           <div>
   
             {/* Filter chips and how many products are part of the total */}
@@ -235,9 +235,18 @@ function ProductTable({ products, total, year, onSaved }: Props) {
             </div>
           </div>
   
-          <button type="button" className="btn energy-outline-button" onClick={toggleAll}>
-            {allOpen ? "Fäll ihop alla" : "Fäll ut alla"}
-          </button>
+          {/* The arrow turns 180 degrees when every row is open */}
+          <Tooltip text={allOpen ? "Fäll ihop alla" : "Fäll ut alla"}>
+            <button
+              type="button"
+              aria-label={allOpen ? "Fäll ihop alla" : "Fäll ut alla"}
+              aria-expanded={allOpen}
+              className="energy-fold-button"
+              onClick={toggleAll}>
+              <ChevronsDown size={18} className="energy-fold-icon"/>
+            </button>
+          </Tooltip>
+
         </div>
 
             {/*Shown when the product groups couldnt be fetched */}
@@ -302,9 +311,11 @@ function ProductTable({ products, total, year, onSaved }: Props) {
               <td></td>
               <td colSpan={3}>Totalt</td>
               <td className="text-end">
+              {countedCount < products.length && (  
                 <Tooltip text={"Beräknat på " + countedCount + " av " + products.length + " produkter"}>
-                  <Info size={16} className="text-secondary" />
-                </Tooltip>{" "}
+                  <Info size={16} className="text-secondary"/>
+                </Tooltip>
+              )}{" "}
                 {formatNumber(total)}
               </td>
               <td></td>
