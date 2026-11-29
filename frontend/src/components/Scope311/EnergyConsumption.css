@@ -19,7 +19,18 @@
   padding: 24px;
 }
 
+/*      THE YEAR'S TOTAL UNDER THE HEADING */
+.energy-page .energy-summary {
+  margin: 20px 0 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
 
+.energy-page .energy-summary-total {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
 
 .energy-page .energy-table-header th {
   background-color: var(--secon-blue-soft);

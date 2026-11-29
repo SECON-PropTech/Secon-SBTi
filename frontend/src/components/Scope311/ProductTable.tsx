@@ -181,7 +181,6 @@ function ProductTable({ products, total, year, onSaved }: Props) {
       <div>
         <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
           <div>
-            <h3 className="fs-4 fw-bold mb-2">Sålda produkter</h3>
   
             {/* Filter chips and how many products are part of the total */}
             <div className="d-flex flex-wrap align-items-center gap-2">
