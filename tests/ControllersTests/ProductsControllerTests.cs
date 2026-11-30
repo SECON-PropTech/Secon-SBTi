@@ -50,7 +50,12 @@ public class ProductsControllerTests
         product.LifetimeYears = 10;
         await dbContext.SaveChangesAsync();
 
-        await new ProductsController(dbContext).Update(product.Id, new UpdateSoldProductRequest { MeasurementQuality = "estimated" });
+        await new ProductsController(dbContext).Update(
+            product.Id,
+            new UpdateSoldProductRequest
+            {
+                MeasurementQuality = "estimated"
+            });
 
         product.KwhPerYear.Should().BeNull();
         product.LifetimeYears.Should().BeNull();
@@ -64,7 +69,12 @@ public class ProductsControllerTests
     {
         using var dbContext = TestDatabase.Create();
 
-        var result = await new ProductsController(dbContext).Update(Guid.NewGuid(), new UpdateSoldProductRequest { MeasurementQuality = "estimated" });
+        var result = await new ProductsController(dbContext).Update(
+            Guid.NewGuid(),
+            new UpdateSoldProductRequest
+            {
+                MeasurementQuality = "estimated"
+            });
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -79,28 +89,23 @@ public class ProductsControllerTests
         var product = AddEmptyProduct(dbContext);
         await dbContext.SaveChangesAsync();
 
-        var result = await new ProductsController(dbContext).Update(product.Id, new UpdateSoldProductRequest
-        {
-            groupId = Guid.NewGuid(),
-            MeasurementQuality = "estimated"
-        });
+        var result = await new ProductsController(dbContext).Update(
+            product.Id,
+            new UpdateSoldProductRequest
+            {
+                groupId = Guid.NewGuid(),
+                MeasurementQuality = "estimated"
+            });
 
         var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
-        errorResult.Value.Should().BeOfType<ValidationProblemDetails>().Which.Errors.Should().ContainKey(nameof(UpdateSoldProductRequest.groupId));
+
+        errorResult.Value.Should()
+            .BeOfType<ValidationProblemDetails>()
+            .Which.Errors.Should()
+            .ContainKey(nameof(UpdateSoldProductRequest.groupId));
+
         product.GroupId.Should().BeNull();
     }
-
-    /// <summary>
-    /// Test helper: adds a product without any data, like one that just came in from Mobigo.
-    /// </summary>
-    private static SoldProduct AddEmptyProduct(ApplicationDbContext dbContext)
-    {
-        var product = new SoldProduct { Id = Guid.NewGuid(), Name = "Fläkt A", MeasurementQuality = "estimated" };
-        dbContext.SoldProducts.Add(product);
-        return product;
-    }
-
-
 
     [Fact]
     public async Task UpdateGroup_preserves_other_product_fields()
@@ -141,5 +146,121 @@ public class ProductsControllerTests
         Assert.Equal(10m, savedProduct.LifetimeYears);
         Assert.Equal("measured", savedProduct.MeasurementQuality);
         Assert.Equal("Befintlig kommentar", savedProduct.Comment);
+    }
+
+    [Fact]
+    public async Task GetAll_returns_products_sorted_by_name()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        dbContext.SoldProducts.AddRange(
+            new SoldProduct
+            {
+                Id = Guid.NewGuid(),
+                Name = "Zink",
+                MeasurementQuality = "estimated"
+            },
+            new SoldProduct
+            {
+                Id = Guid.NewGuid(),
+                Name = "Aluminium",
+                MeasurementQuality = "measured"
+            },
+            new SoldProduct
+            {
+                Id = Guid.NewGuid(),
+                Name = "Betong",
+                MeasurementQuality = "estimated"
+            });
+
+        await dbContext.SaveChangesAsync();
+
+        var controller = new ProductsController(dbContext);
+        var result = await controller.GetAll();
+
+        result.Select(product => product.Name)
+            .Should().Equal("Aluminium", "Betong", "Zink");
+    }
+
+    [Fact]
+    public async Task GetAll_returns_product_with_group_name()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        var group = new ProductGroup
+        {
+            Id = Guid.NewGuid(),
+            Name = "Fläktar"
+        };
+
+        var product = new SoldProduct
+        {
+            Id = Guid.NewGuid(),
+            Name = "Ventilation",
+            MeasurementQuality = "measured",
+            GroupId = group.Id,
+            Group = group
+        };
+
+        dbContext.ProductGroups.Add(group);
+        dbContext.SoldProducts.Add(product);
+        await dbContext.SaveChangesAsync();
+
+        var controller = new ProductsController(dbContext);
+        var result = await controller.GetAll();
+
+        var response = result.Should().ContainSingle().Subject;
+        response.GroupId.Should().Be(group.Id);
+        response.GroupName.Should().Be("Fläktar");
+    }
+
+    [Fact]
+    public async Task GetAll_returns_null_group_name_when_product_has_no_group()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        dbContext.SoldProducts.Add(new SoldProduct
+        {
+            Id = Guid.NewGuid(),
+            Name = "Ventilation",
+            MeasurementQuality = "estimated",
+            GroupId = null
+        });
+
+        await dbContext.SaveChangesAsync();
+
+        var controller = new ProductsController(dbContext);
+        var result = await controller.GetAll();
+
+        var response = result.Should().ContainSingle().Subject;
+        response.GroupId.Should().BeNull();
+        response.GroupName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetAll_returns_empty_list_when_no_products_exist()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        var controller = new ProductsController(dbContext);
+        var result = await controller.GetAll();
+
+        result.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Test helper: adds a product without any data, like one that just came in from Mobigo.
+    /// </summary>
+    private static SoldProduct AddEmptyProduct(ApplicationDbContext dbContext)
+    {
+        var product = new SoldProduct
+        {
+            Id = Guid.NewGuid(),
+            Name = "Fläkt A",
+            MeasurementQuality = "estimated"
+        };
+
+        dbContext.SoldProducts.Add(product);
+        return product;
     }
 }
