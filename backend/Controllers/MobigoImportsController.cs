@@ -12,7 +12,9 @@ namespace SeconSbtiBackend.Controllers;
 [ApiController]
 [Route("api/imports/mobigo")]
 [HasPermission(Permission.ImportMobigo)]
-public class MobigoImportsController(IMobigoImportService importService) : ControllerBase
+public class MobigoImportsController(
+    IMobigoImportService importService,
+    ILogger<MobigoImportsController>? logger = null) : ControllerBase
 {
     // A little more than the largest allowed file, to leave room for the multipart form around it.
     private const long MaxRequestSize = MobigoImportService.MaxFileSize + 1024 * 1024;
@@ -53,6 +55,7 @@ public class MobigoImportsController(IMobigoImportService importService) : Contr
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(MobigoImportResponse), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(MobigoImportResponse), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<MobigoImportResponse>> Import(
         IFormFile? file,
         CancellationToken cancellationToken)
@@ -72,10 +75,24 @@ public class MobigoImportsController(IMobigoImportService importService) : Contr
             return this.FieldValidationProblem("file", "Välj en fil.");
         }
 
-        await using var content = file.OpenReadStream();
-        var result = await importService.ImportAsync(content, file.FileName, importedBy, cancellationToken);
+        try
+        {
+            await using var content = file.OpenReadStream();
+            var result = await importService.ImportAsync(content, file.FileName, importedBy, cancellationToken);
 
-        return ToActionResult(result, StatusCodes.Status201Created);
+            return ToActionResult(result, StatusCodes.Status201Created);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger?.LogError(exception, "Mobigo import could not be completed.");
+
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Importen kunde inte slutföras.",
+                detail:
+                    "Förhandsgranska filen igen innan du försöker importera på nytt. " +
+                    "Kontakta en administratör om felet kvarstår.");
+        }
     }
 
     private ActionResult<MobigoImportResponse> ToActionResult(
