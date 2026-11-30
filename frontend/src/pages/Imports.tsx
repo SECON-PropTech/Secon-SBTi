@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { CalendarDays, FileSpreadsheet, Upload, History, ChevronRight } from "lucide-react";
 import ImportHistory from "../components/Imports/ImportHistory";
+import ImportMobigo from "../components/Imports/ImportMobigo";
 import ImportVisma4010 from "../components/Imports/ImportVisma4010";
+
 
 import "../components/Imports/Import.css"
 
-type ImportView = "menu" | "visma-4010" | "history";
+type ImportView = "menu" | "visma-4010" | "mobigo" | "history";
 
 // Available and upcoming import sources.
 const importSources = [
@@ -25,7 +27,7 @@ const importSources = [
         id: "mobigo",
         name: "Mobigo",
         description: "Sålda produkter",
-        available: false,
+        available: true,
     },
     {
         id: "okq8",
@@ -51,6 +53,10 @@ function Imports() {
 
   if (view === "visma-4010") {
     return <ImportVisma4010 onBack={() => setView("menu")} />;
+  }
+
+  if (view === "mobigo") {
+    return <ImportMobigo onBack={() => setView("menu")} />;
   }
 
   if (view === "history") {
@@ -106,6 +112,9 @@ function Imports() {
                         onClick={() => {
                             if (source.id === "visma-4010") {
                                 setView("visma-4010");
+                            }
+                                if (source.id === "mobigo") {
+                                setView("mobigo");
                             }
                         }}
                     >
