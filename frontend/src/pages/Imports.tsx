@@ -1,19 +1,16 @@
-import { useState } from "react";
 import { CalendarDays, FileSpreadsheet, Upload, History, ChevronRight } from "lucide-react";
-import ImportHistory from "../components/Imports/ImportHistory";
-import ImportMobigo from "../components/Imports/ImportMobigo";
-import ImportVisma4010 from "../components/Imports/ImportVisma4010";
-
-
 import "../components/Imports/Import.css"
+import type { PageId } from "../types/navigation";
 
-type ImportView = "menu" | "visma-4010" | "mobigo" | "history";
+type Props = {
+    onSelect: (page: PageId) => void;
+};
 
 // Available and upcoming import sources.
 const importSources = [
     {
         id: "visma-4010",
-        name: "Visma",
+        name: "Visma - konto 4010",
         description: "Köpta varor",
         available: true,
     },
@@ -43,25 +40,12 @@ const importSources = [
     },
 ];
 
-function Imports() {
-  const [view, setView] = useState<ImportView>("menu");
+function Imports({ onSelect }: Props) {
 
   const currentMonth = new Date().toLocaleDateString("sv-SE", {
       month: "long",
       year: "numeric",
   });
-
-  if (view === "visma-4010") {
-    return <ImportVisma4010 onBack={() => setView("menu")} />;
-  }
-
-  if (view === "mobigo") {
-    return <ImportMobigo onBack={() => setView("menu")} />;
-  }
-
-  if (view === "history") {
-    return <ImportHistory onBack={() => setView("menu")} />;
-  }
 
   return (
     <div className="imports-page">
@@ -111,10 +95,10 @@ function Imports() {
                         disabled={!source.available}
                         onClick={() => {
                             if (source.id === "visma-4010") {
-                                setView("visma-4010");
+                                onSelect("visma-4010")
                             }
                                 if (source.id === "mobigo") {
-                                setView("mobigo");
+                                onSelect("mobigo")
                             }
                         }}
                     >
@@ -129,7 +113,7 @@ function Imports() {
         <button
             type="button"
             className="imports-box imports-history"
-            onClick={() => setView("history")}
+            onClick={() => onSelect("history")}
         >
             <div className="imports-icon"><History size={24} /></div>
 
