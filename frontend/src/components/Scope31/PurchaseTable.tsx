@@ -1,5 +1,5 @@
 import type {DemoPurchase, PurchaseType} from "../../types/purchases";
-import {formatNumber} from "../../utils/format";
+import {formatNumber, formatDate} from "../../utils/format";
 import {Pencil} from "lucide-react";
 
 /** Information and actions provided by Scope31Overview. */
@@ -58,7 +58,7 @@ export default function PurchaseTable({
                         {purchases.map((purchase) => (
                             <tr key={purchase.id}>
                                 <td className="text-nowrap">
-                                    {purchase.data.transactionDate}
+                                    {formatDate(purchase.data.transactionDate)}
                                 </td>
 
                                 <td>{purchase.data.name || "–"}</td>

@@ -56,7 +56,6 @@ export default function PurchaseForm({
     const [formData, setFormData] = useState<PurchaseFormData>(
         initialData ?? {...emptyForm}
     )
-    const [validationError, setValidationError] = useState("");
     const [localFieldErrors, setLocalFieldErrors] = useState<
         Record<string, string>
     >({});
@@ -105,11 +104,17 @@ export default function PurchaseForm({
 
     //**update one form field when the user types or selects a value --- */
     function handleChange(field: keyof PurchaseFormData, value: string) {
-        setFormData({...formData, [field]: value});
-        setValidationError("");
+        setFormData(previous => ({ ...previous, [field]: value }));
 
-        // Local errors are checked again when the form is submitted.
-        setLocalFieldErrors({});
+        let errorKey: string = field;
+        if (field === "name") errorKey = "goodsName";
+        if (field === "amount") errorKey = "value";
+
+        setLocalFieldErrors(previousErrors => {
+            const nextErrors = { ...previousErrors };
+            delete nextErrors[errorKey];
+            return nextErrors;
+        });
     }
 
     //** Check the required fields and then send the values to Overview
@@ -170,14 +175,11 @@ export default function PurchaseForm({
         setLocalFieldErrors(errors);
 
         if (Object.keys(errors).length > 0) {
-            setValidationError("Rätta de markerade fälten och försök igen.");
             return;
         }
 
-        setValidationError("");
 
         //**Sending form data to the parent component, which is Scope31Overview.tsx
-        //  */
         onSave({...formData, amount: normalizedAmount});
     }
 
@@ -428,9 +430,9 @@ export default function PurchaseForm({
                     </div>
                 </div>
 
-                {validationError && (
+                {Object.keys(localFieldErrors).length > 0 && (
                     <p className="alert alert-danger mt-3 mb-0" role="alert">
-                        {validationError}
+                        Rätta de markerade fälten och försök igen.
                     </p>
                 )}
 
