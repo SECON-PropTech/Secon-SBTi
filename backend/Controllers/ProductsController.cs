@@ -19,7 +19,8 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
     /// All sold products with their standard values, sorted by name (FK-AB.3).
     /// Should be used by the frontend to pick a product when registering a manual line.
     /// </summary>
-    // Only login is required, since the Scope 3.12 page also lists the products.
+    // The Scope 3.12 page also lists the products, so either scope's read permission is enough.
+    [HasPermission(Permission.ReadScope311, Permission.ReadScope312)]
     [HttpGet]
     public async Task<IReadOnlyList<SoldProductResponse>> GetAll()
     {

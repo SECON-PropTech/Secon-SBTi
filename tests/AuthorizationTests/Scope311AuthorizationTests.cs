@@ -22,7 +22,7 @@ namespace tests.AuthorizationTests;
 /// <summary>
 /// Sends real HTTP requests to the Scope 3.11 endpoints and checks who gets in:
 /// not logged in gives 401, logged in without the right permission gives 403.
-/// Endpoints that the Scope 3.12 page also uses only require login.
+/// Endpoints that the Scope 3.12 page also uses accept either the Scope 3.11 or the Scope 3.12 permission.
 /// </summary>
 public class Scope311AuthorizationTests
 {
@@ -45,17 +45,33 @@ public class Scope311AuthorizationTests
         { "DELETE", $"/api/material-lines/{AnyId}" },
     };
 
-    public static TheoryData<string, string> SharedWithScope312Endpoints => new()
+    // The Scope 3.12 page uses these too, so either scope's permission lets the user in.
+    public static TheoryData<string, string> SharedReadEndpoints => new()
     {
         { "GET", "/api/products" },
         { "GET", $"/api/material-lines?productId={AnyId}&year=2025" },
+    };
+
+    public static TheoryData<string, string> SharedWriteEndpoints => new()
+    {
         { "PUT", $"/api/material-lines/{AnyId}" },
+    };
+
+    public static TheoryData<Permission, string, string> SharedEndpointsWithAllowedPermission => new()
+    {
+        { Permission.ReadScope311, "GET", "/api/products" },
+        { Permission.ReadScope312, "GET", "/api/products" },
+        { Permission.ReadScope311, "GET", $"/api/material-lines?productId={AnyId}&year=2025" },
+        { Permission.ReadScope312, "GET", $"/api/material-lines?productId={AnyId}&year=2025" },
+        { Permission.WriteScope311, "PUT", $"/api/material-lines/{AnyId}" },
+        { Permission.WriteScope312, "PUT", $"/api/material-lines/{AnyId}" },
     };
 
     [Theory]
     [MemberData(nameof(ReadEndpoints))]
     [MemberData(nameof(WriteEndpoints))]
-    [MemberData(nameof(SharedWithScope312Endpoints))]
+    [MemberData(nameof(SharedReadEndpoints))]
+    [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Returns_401_when_not_logged_in(string method, string path)
     {
         await using var api = await TestApi.Start();
@@ -68,7 +84,9 @@ public class Scope311AuthorizationTests
     [Theory]
     [MemberData(nameof(ReadEndpoints))]
     [MemberData(nameof(WriteEndpoints))]
-    public async Task Returns_403_without_Scope_311_permissions(string method, string path)
+    [MemberData(nameof(SharedReadEndpoints))]
+    [MemberData(nameof(SharedWriteEndpoints))]
+    public async Task Returns_403_without_permissions(string method, string path)
     {
         await using var api = await TestApi.Start();
 
@@ -79,9 +97,10 @@ public class Scope311AuthorizationTests
 
     [Theory]
     [MemberData(nameof(WriteEndpoints))]
+    [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Read_permission_does_not_allow_writing(string method, string path)
     {
-        await using var api = await TestApi.Start(Permission.ReadScope311);
+        await using var api = await TestApi.Start(Permission.ReadScope311, Permission.ReadScope312);
 
         using var response = await api.Send(method, path);
 
@@ -109,12 +128,22 @@ public class Scope311AuthorizationTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
-    // The Scope 3.12 page uses these too, so a logged-in user without Scope 3.11 permissions must still get past authorization.
-    [Theory]
-    [MemberData(nameof(SharedWithScope312Endpoints))]
-    public async Task Shared_endpoints_only_require_login(string method, string path)
+    [Fact]
+    public async Task Scope_312_permission_does_not_open_Scope_311_only_endpoints()
     {
-        await using var api = await TestApi.Start();
+        await using var api = await TestApi.Start(Permission.ReadScope312, Permission.WriteScope312);
+
+        using var response = await api.Send("GET", "/api/product-groups");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // Only checks that authorization lets the user through. The request itself may still give 400 or 404.
+    [Theory]
+    [MemberData(nameof(SharedEndpointsWithAllowedPermission))]
+    public async Task Shared_endpoints_accept_Scope_311_or_312_permission(Permission permission, string method, string path)
+    {
+        await using var api = await TestApi.Start(permission);
 
         using var response = await api.Send(method, path);
 

@@ -29,7 +29,8 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
     /// IsManual tells the frontend which lines can be changed or deleted.
     /// No product id, a year outside 2000–2100, or a month outside 1–12 gives 400 Bad Request.
     /// </summary>
-    // Only login is required for GET and PUT, since the Scope 3.12 page also reads and edits lines.
+    // The Scope 3.12 page also reads and edits lines, so either scope's permission is enough for GET and PUT.
+    [HasPermission(Permission.ReadScope311, Permission.ReadScope312)]
     [HttpGet]
     public async Task<IReadOnlyList<MaterialLineResponse>> GetByProductAndYear(
         [FromQuery, BindRequired] Guid productId,
@@ -92,6 +93,7 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
     /// Replaces editable fields of a manual or imported line.
     /// 204 when saved, 404 if the line does not exist, 400 if the request is invalid or the product does not exist.
     /// </summary>
+    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, MaterialLineRequest request)
     {

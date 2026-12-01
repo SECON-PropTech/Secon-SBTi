@@ -9,6 +9,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NSubstitute;
+using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Models;
 using tests.IntegrationTests.PostgresTests.Infrastructure;
 
@@ -277,13 +279,19 @@ public class MaterialLinesHttpTests(PostgresFixture fixture)
             return base.CreateHost(builder);
         }
 
-        // PUT only requires login, so any user id works.
+        // These tests are about validation, so the logged-in test user gets every permission.
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.ConfigureTestServices(services =>
+            {
                 services.AddAuthentication(HeaderAuthenticationHandler.SchemeName)
                     .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(
-                        HeaderAuthenticationHandler.SchemeName, null));
+                        HeaderAuthenticationHandler.SchemeName, null);
+
+                var permissionService = Substitute.For<IPermissionService>();
+                permissionService.HasPermissionAsync(default, default).ReturnsForAnyArgs(true);
+                services.AddSingleton(permissionService);
+            });
         }
 
         protected override void ConfigureClient(HttpClient client)
