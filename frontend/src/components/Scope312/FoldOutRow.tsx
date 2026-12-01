@@ -1,4 +1,5 @@
-import { ChevronRight, Info, TriangleAlert } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ChevronRight, Info, TriangleAlert, Pencil } from "lucide-react";
 
 import type {
     SoldProducts,
@@ -19,6 +20,7 @@ type Props = {
     totalWeight: number;
     isOpen: boolean;
     onToggle: () => void;
+    onOpen: () => void;
     onEntryUpdated: (
         entryId: string,
         data: UpdateProductPeriodEntry
@@ -40,12 +42,32 @@ function FoldOutRow({
     totalWeight,
     isOpen,
     onToggle,
+    onOpen,
     onEntryUpdated,
 
 }: Props) {
     // Check if the product is missing its group or material information.
     const missingGroup = product.groupId === null;
     const missingMaterials = materials.length === 0;
+
+    // Tracks which period entry is currently being edited.
+    const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+
+    // Opens the product details and starts editing if there is only one entry.
+    function handleEdit() {
+        onOpen();
+
+        if (entries.length === 1) {
+            setEditingEntryId(entries[0].id);
+        }
+    }
+
+    // Resets editing when the product row is closed.
+    useEffect(() => {
+        if (!isOpen) {
+            setEditingEntryId(null);
+        }
+    }, [isOpen]);
 
     return (
         <>
@@ -55,7 +77,13 @@ function FoldOutRow({
                         ? "energy-row energy-row-open"
                         : "energy-row"
                 }
-                onClick={onToggle}
+                onClick={() => {
+                    if (isOpen) {
+                        setEditingEntryId(null);
+                    }
+
+                    onToggle();
+                }}
                 style={{ cursor: "pointer" }}
             >
                 <td className="energy-chevron-cell">
@@ -119,12 +147,26 @@ function FoldOutRow({
                         formatNumber(totalWeight)
                     )}
                 </td>
+                <td className="text-end">
+                    <button
+                        type="button"
+                        aria-label="Redigera periodposter"
+                        className="btn btn-sm energy-edit-button"
+                        disabled={entries.length === 0}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            handleEdit();
+                        }}
+                    >
+                        <Pencil size={16} />
+                    </button>
+                </td>
             </tr>
             {/* ProductDetails only shows if the FoldOutRow is clicked */}
             {isOpen && (
                 <tr className="energy-details-row">
                     <td></td>
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                         <ProductDetails
                             product={product}
                             materials={materials}
@@ -133,6 +175,8 @@ function FoldOutRow({
                             weightPerUnit={weightPerUnit}
                             totalWeight={totalWeight}
                             onEntryUpdated={onEntryUpdated}
+                            editingEntryId={editingEntryId}
+                            setEditingEntryId={setEditingEntryId}
                         />
                     </td>
                 </tr>

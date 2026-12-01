@@ -148,6 +148,15 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
         }
     }
 
+    // Opens a specific product row if it is not already open.
+    function openRow(productId: string) {
+        setOpenIds((previous) =>
+            previous.includes(productId)
+                ? previous
+                : [...previous, productId]
+        );
+    }
+
      // Shows if the page is loading or if an error accured or text saying no product was found.
     if (loading) {
         return <p className="text-secondary">Hämtar periodposter...</p>;
@@ -264,6 +273,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                         <Info size={14} />
                                     </Tooltip>
                                 </th>
+                                <th className="text-end">Åtgärder</th>
                             </tr>
                         </thead>
 
@@ -280,6 +290,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                     totalWeight={row.totalWeight}
                                     isOpen={openIds.includes(row.product.id)}
                                     onToggle={() => toggleRow(row.product.id)}
+                                    onOpen={() => openRow(row.product.id)}
                                     onEntryUpdated={handleEntryUpdated}
                                 />
                             ))}
@@ -295,6 +306,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                         ? "Ej beräknad"
                                         : formatNumber(totalWeight)}
                                 </td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
