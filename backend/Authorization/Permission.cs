@@ -23,6 +23,12 @@ public enum Permission
     /// <summary>Create and edit purchased goods in Scope 3.1.</summary>
     WriteScope31,
 
+    /// <summary>Read sold products, product groups and material lines in Scope 3.11.</summary>
+    ReadScope311,
+
+    /// <summary>Create, edit and delete sold products, product groups and material lines in Scope 3.11.</summary>
+    WriteScope311,
+
     /// <summary>View the list of previous imports.</summary>
     ViewImports,
 
