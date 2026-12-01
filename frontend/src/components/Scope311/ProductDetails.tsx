@@ -118,13 +118,13 @@ function ProductDetails({ product, draft, errors, focusField, year, onEdit, onCh
                                 className={draft.measurementQuality === "estimated"
                                  ? "energy-pill" : "energy-pill energy-pill-off"}
                                 onClick={() => onChange({ measurementQuality: "estimated" })}>
-                                  Uppskattad
+                                  Uppskattat
                                 </button>
                             </div> 
 
                             ) : product.measurementQuality === "measured" ? (
                             <span className="energy-pill energy-pill-green">Uppmätt</span>) : (
-                                <span className="energy-pill">Uppskattad</span>
+                                <span className="energy-pill">Uppskattat</span>
                             
                             )}
                     </dd>
