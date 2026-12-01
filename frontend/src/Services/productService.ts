@@ -1,5 +1,6 @@
 // Communicates with ProductsController in backend API
 import type { UpdateProductRequest } from "../types/product"
+import { NO_PERMISSION_MESSAGE } from "../utils/noPermission";
 
 // Saves one product. Backend replaces all five fields, so all of them are always sent.
 export async function updateProduct(
@@ -33,6 +34,10 @@ Promise<void> {
         }
         throw new Error(message);
     }   
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
 
     if (response.status === 404) {
         throw new Error("Produkten finns inte längre. Ladda om sidan.")
