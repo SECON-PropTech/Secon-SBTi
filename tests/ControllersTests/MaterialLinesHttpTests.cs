@@ -1,9 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SeconSbtiBackend.Models;
 using tests.IntegrationTests.PostgresTests.Infrastructure;
@@ -271,6 +275,21 @@ public class MaterialLinesHttpTests(PostgresFixture fixture)
                     }));
 
             return base.CreateHost(builder);
+        }
+
+        // PUT only requires login, so any user id works.
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.ConfigureTestServices(services =>
+                services.AddAuthentication(HeaderAuthenticationHandler.SchemeName)
+                    .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(
+                        HeaderAuthenticationHandler.SchemeName, null));
+        }
+
+        protected override void ConfigureClient(HttpClient client)
+        {
+            base.ConfigureClient(client);
+            client.DefaultRequestHeaders.Add(HeaderAuthenticationHandler.UserHeader, Guid.NewGuid().ToString());
         }
     }
 }
