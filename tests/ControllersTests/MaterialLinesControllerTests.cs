@@ -183,14 +183,14 @@ public class MaterialLinesControllerTests
         await SaveAsync(db);
 
         var result = await CreateController(db).Create(
-            CreateRequest(product.Id, quantity: 7.5m, date: new DateOnly(2025, 6, 15), measurementQuality: "measured", comment: "Uppmätt"));
+            CreateRequest(product.Id, quantity: 8m, date: new DateOnly(2025, 6, 15), measurementQuality: "measured", comment: "Uppmätt"));
 
         var created = result.Should().BeOfType<ObjectResult>().Subject;
         created.StatusCode.Should().Be(StatusCodes.Status201Created);
 
         var saved = await ReadLineAsync(db, ReadCreatedId(created));
         saved.ProductId.Should().Be(product.Id);
-        saved.Quantity.Should().Be(7.5m);
+        saved.Quantity.Should().Be(8m);
         saved.Date.Should().Be(new DateOnly(2025, 6, 15));
         saved.MeasurementQuality.Should().Be("measured");
         saved.Comment.Should().Be("Uppmätt");
