@@ -4,6 +4,7 @@ import type { EnergyConsumptionResponse } from "../types/energyConsumption";
 import "../components/Scope311/EnergyConsumption.css"
 //fetching from backend
 import { getEnergyConsumption } from "../Services/energyConsumptionService";
+import { formatNumber } from "../utils/format";
 //components for this page
 import YearPicker from "../components/Scope311/YearPicker";
 import ProductTable from "../components/Scope311/ProductTable";
@@ -72,16 +73,22 @@ function Scope311() {
 
   return (
     <div className="energy-page scope311">
-      <div className="d-flex justify-content-between align-items-start mb-4">
+      <div className="d-flex justify-content-between align-items-start gap-3">
         <div>
-          <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>
-          <h1 className="fs-2 my-1">Energiförbrukning per produkt</h1>
-          <p>En översikt över sålda produkter och hur mycket energi de förbrukar under sin livslängd.</p>
-          <p>Rapportperiod: {year}-01-01 – {year}-12-31</p>
+          <h1 className="fs-2 my-1">Energianvändning per produkt</h1>
+          <p className="text-secondary mb-0">Livstidsenergi för produkter sålda under valt år.</p>
+          <p className="text-secondary mb-0">Rapportperiod: {year}-01-01 – {year}-12-31</p>
         </div>
-        <YearPicker year={year} onChange={handleYearChange} />
+        <YearPicker year={year} onChange={handleYearChange}/>
       </div>
 
+      {/*The total for the year*/}
+      {report !== null && (
+        <div className="energy-summary">
+          <p className="small text-secondary mb-1">Beräknad livstidsenergi ({year})</p>
+          <p className="energy-summary-total mb-0">{formatNumber(report.totalActivityKwh)} kWh</p>
+        </div>
+      )}
       {content}
     </div>
   );
