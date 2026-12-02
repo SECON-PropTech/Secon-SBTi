@@ -17,6 +17,9 @@ public enum Permission
     /// <summary>Create, edit, delete roles and choose which permissions they give. Assign roles to users.</summary>
     ManageRoles,
 
+    /// <summary>Create, edit and delete users, and set or remove their passwords.</summary>
+    ManageUsers,
+
     /// <summary>Read purchased goods in Scope 3.1.</summary>
     ReadScope31,
 
