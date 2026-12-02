@@ -12,9 +12,10 @@ using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Models;
+using tests.ControllersTests;
 using tests.IntegrationTests.PostgresTests.Infrastructure;
 
-namespace tests.ControllersTests;
+namespace tests.IntegrationTests.Scope311_SoldProducts;
 
 /// <summary>
 /// Testar validering och felfall för PUT /api/material-lines/{id}.
