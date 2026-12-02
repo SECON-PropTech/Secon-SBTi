@@ -485,6 +485,24 @@
   --bs-backdrop-opacity: 0.45;
 }
 
+/*        DELETE BUTTON   */
+
+.energy-page .energy-delete-button {
+  border: 1px solid var(--text);
+  background-color: var(--text);
+  color: white;
+}
+
+.energy-page .energy-delete-button:hover:not(:disabled) {
+  background-color: #12161f;
+  border-color: #12161f;
+  color: white;
+}
+
+.energy-page .energy-delete-button:disabled {
+  opacity: 0.45;
+}
+
 /*        CONFIRMATION AFTER SAVING */
 
 .energy-page .energy-saved-toast {

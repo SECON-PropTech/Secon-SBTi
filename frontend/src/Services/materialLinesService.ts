@@ -15,6 +15,13 @@ export async function updateMaterialLine(id: string, body: MaterialLineRequest):
     await throwIfFailed(response);
 }
 
+// Removes one line
+export async function deleteMaterialLine(id: string): Promise<void> {
+    const response = await send("/api/material-lines/" + id, "DELETE");
+
+    await throwIfFailed(response);
+}
+
 // shared function for sending API requests
 // Handles connection errors.
 async function send(url: string, method: string, body?: MaterialLineRequest): Promise<Response> {
