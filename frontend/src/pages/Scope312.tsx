@@ -27,12 +27,10 @@ const months = [
 
 //Homepage displays sold products and their data in a table, and handles the year and month filters.
 function Scope312HomePage() {
-  // Start with the current year and month.
+  // Start with the current calendar year.
   const [year, setYear] = useState(new Date().getFullYear());
 
-  const [selectedMonth, setSelectedMonth] = useState(
-      String(new Date().getMonth() + 1).padStart(2, "0")
-  );
+  const [selectedMonth, setSelectedMonth] = useState("all");
   // Store products and their registered materials.
   const [products, setProducts] = useState<SoldProducts[]>([]);
 
@@ -107,6 +105,7 @@ function Scope312HomePage() {
                   <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>
                   <h1 className="fs-2 my-1">Slutbehandling av sålda produkter</h1>
                   <p>En översikt över sålda produkter, deras material och hantering vid livslängdens slut.</p>
+                  <p>Rapportperiod: {year}-{selectedMonth === "all" ? "01" : selectedMonth}-01 – {year}-{selectedMonth === "all" ? "12-31" : `${selectedMonth}-${new Date(year, Number(selectedMonth), 0).getDate()}`}</p>
               </div>
 
               <div>
@@ -136,4 +135,4 @@ function Scope312HomePage() {
   );
 }
 
-export default Scope312HomePage;    
+export default Scope312HomePage;

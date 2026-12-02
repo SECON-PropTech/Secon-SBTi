@@ -22,14 +22,18 @@ function Scope311() {
 
   //runs when the page opens and again every time the year changes
   useEffect(() => {
+    let active = true;
     getEnergyConsumption(year).then((data) => {
+      if (!active) return;
       setReport(data);
       setError(null);
     })
     .catch(() => {
+      if (!active) return;
       setReport(null);
       setError("Kunde inte hämta data. Kontrollera att backend körs och att databasen är igång");
     });
+    return () => { active = false; };
   }, [year, reloadCount]);
   
   //Throws away the old data when a new year is selected
@@ -73,6 +77,7 @@ function Scope311() {
           <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>
           <h1 className="fs-2 my-1">Energiförbrukning per produkt</h1>
           <p>En översikt över sålda produkter och hur mycket energi de förbrukar under sin livslängd.</p>
+          <p>Rapportperiod: {year}-01-01 – {year}-12-31</p>
         </div>
         <YearPicker year={year} onChange={handleYearChange} />
       </div>
