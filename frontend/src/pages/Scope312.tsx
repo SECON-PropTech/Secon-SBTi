@@ -74,10 +74,25 @@ function Scope312HomePage() {
       };
   }, []);
 
-  // Update the selected reporting year.
-  function handleYearChange(newYear: number) {
-      setYear(newYear);
-  }
+    // Update the selected reporting year.
+    function handleYearChange(newYear: number) {
+        setYear(newYear);
+    }
+
+    // Updates the product group after a successful save.
+    function handleProductGroupUpdated(
+        productId: string,
+        groupId: string,
+        groupName: string
+    ) {
+        setProducts((previous) =>
+            previous.map((product) =>
+                product.id === productId
+                    ? { ...product, groupId, groupName }
+                    : product
+            )
+        );
+    }
     // Decides what to display while loading, on error or when no products exist.
     let content;
 
@@ -95,6 +110,7 @@ function Scope312HomePage() {
                     productMaterials={productMaterials}
                     year={year}
                     selectedMonth={selectedMonth}
+                    onProductGroupUpdated={handleProductGroupUpdated}    
                 />
             </section>
         );

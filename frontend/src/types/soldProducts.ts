@@ -6,6 +6,7 @@ export type SoldProducts = {
     groupId: string | null;
     groupName: string | null;
     lifetimeYears: number | null;
+    kwhPerYear: number | null;
     measurementQuality: "measured" | "estimated";
     comment: string | null;
 }    

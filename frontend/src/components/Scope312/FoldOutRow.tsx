@@ -1,11 +1,15 @@
 import { useState, useEffect } from "react";
-import { ChevronRight, Info, TriangleAlert, Pencil } from "lucide-react";
+import { ChevronRight, Info, TriangleAlert, Pencil, Check, X } from "lucide-react";
+
+import AddButton from "../Scope311/AddButton";
+import { updateProduct } from "../../Services/productService";
 
 import type {
     SoldProducts,
     ProductMaterial,
     ProductPeriodEntry,
     UpdateProductPeriodEntry,
+    ProductGroup,
 } from "../../types/soldProducts";
 
 import ProductDetails from "./ProductDetails";
@@ -25,6 +29,12 @@ type Props = {
         entryId: string,
         data: UpdateProductPeriodEntry
     ) => void;
+    groups: ProductGroup[];
+    onProductGroupUpdated: (
+        productId: string,
+        groupId: string,
+        groupName: string
+    ) => void;    
 }
 
 const formatNumber = (value: number) =>
@@ -44,6 +54,8 @@ function FoldOutRow({
     onToggle,
     onOpen,
     onEntryUpdated,
+    groups,
+    onProductGroupUpdated,
 
 }: Props) {
     // Check if the product is missing its group or material information.
@@ -52,6 +64,12 @@ function FoldOutRow({
 
     // Tracks which period entry is currently being edited.
     const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+
+    // Tracks product group editing.
+    const [isEditingGroup, setIsEditingGroup] = useState(false);
+    const [selectedGroupId, setSelectedGroupId] = useState("");
+    const [savingGroup, setSavingGroup] = useState(false);
+    const [groupError, setGroupError] = useState<string | null>(null);
 
     // Opens the product details and starts editing if there is only one entry.
     function handleEdit() {
@@ -69,6 +87,59 @@ function FoldOutRow({
         }
     }, [isOpen]);
 
+    // Starts editing the product group.
+    function handleEditGroup() {
+        setSelectedGroupId(product.groupId ?? "");
+        setGroupError(null);
+        setIsEditingGroup(true);
+    }
+
+    // Cancels product group editing.
+    function handleCancelGroup() {
+        setIsEditingGroup(false);
+        setGroupError(null);
+    }
+
+    // Saves the selected product group to the backend.
+    async function handleSaveGroup() {
+        if (savingGroup) return;
+
+        const selectedGroup = groups.find(
+            (group) => group.id === selectedGroupId
+        );
+
+        if (!selectedGroup) return;
+
+        setSavingGroup(true);
+        setGroupError(null);
+
+        try {
+            await updateProduct(product.id, {
+                groupId: selectedGroup.id,
+                kwhPerYear: product.kwhPerYear,
+                lifetimeYears: product.lifetimeYears,
+                measurementQuality: product.measurementQuality,
+                comment: product.comment,
+            });
+
+            setIsEditingGroup(false);
+
+            onProductGroupUpdated(
+                product.id,
+                selectedGroup.id,
+                selectedGroup.name
+            );
+        } catch (error) {
+            setGroupError(
+                error instanceof Error
+                    ? error.message
+                    : "Kunde inte spara produktgruppen."
+            );
+        } finally {
+            setSavingGroup(false);
+        }
+    }
+
     return (
         <>
             <tr
@@ -78,6 +149,10 @@ function FoldOutRow({
                         : "energy-row"
                 }
                 onClick={() => {
+                    if (isEditingGroup || savingGroup) {
+                        return;
+                    }
+
                     if (isOpen) {
                         setEditingEntryId(null);
                     }
@@ -94,7 +169,6 @@ function FoldOutRow({
                 </td>
 
                 <td>
-                    {/* Alert warning pops up if product-group is missing */}
                     <div className="fw-semibold d-flex align-items-center gap-1">
                         {missingGroup && (
                             <Info
@@ -114,11 +188,36 @@ function FoldOutRow({
                     )}
                 </td>
 
-                <td>
-                    {missingGroup ? (
-                        <span className="energy-missing-text">
-                            Saknar produktgrupp
-                        </span>
+                <td onClick={(event) => event.stopPropagation()}>
+                    {isEditingGroup ? (
+                        <>
+                            <select
+                                aria-label="Produktgrupp"
+                                className={
+                                    selectedGroupId === ""
+                                        ? "form-select form-select-sm energy-field energy-field-missing"
+                                        : "form-select form-select-sm energy-field"
+                                }
+                                value={selectedGroupId}
+                                disabled={savingGroup}
+                                autoFocus
+                                onChange={(event) =>
+                                    setSelectedGroupId(event.target.value)
+                                }
+                            >
+                                <option value="">Välj grupp</option>
+
+                                {groups.map((group) => (
+                                    <option key={group.id} value={group.id}> {group.name}</option>
+                                ))}
+                            </select>
+
+                            {groupError && (
+                                <div className="small text-danger mt-1">{groupError}</div>
+                            )}
+                        </>
+                    ) : missingGroup ? (
+                        <AddButton text="Lägg till grupp" onClick={handleEditGroup}/>
                     ) : (
                         product.groupName ?? "Okänd grupp"
                     )}
@@ -147,19 +246,32 @@ function FoldOutRow({
                         formatNumber(totalWeight)
                     )}
                 </td>
-                <td className="text-end">
-                    <button
-                        type="button"
-                        aria-label="Redigera periodposter"
-                        className="btn btn-sm energy-edit-button"
-                        disabled={entries.length === 0}
-                        onClick={(event) => {
-                            event.stopPropagation();
-                            handleEdit();
-                        }}
-                    >
-                        <Pencil size={16} />
-                    </button>
+
+                <td className="text-end" onClick={(event) => event.stopPropagation()}>
+                    {isEditingGroup ? (
+                        <div className="d-inline-flex align-items-center gap-1">
+                            <button type="button" aria-label="Avbryt" className="btn btn-sm energy-edit-button" 
+                                disabled={savingGroup}
+                                onClick={handleCancelGroup}>
+                                <X size={18} />
+                            </button>
+
+                            <button type="button" className="btn btn-sm energy-save-button d-inline-flex align-items-center gap-1"
+                                disabled={ savingGroup || selectedGroupId === "" || selectedGroupId === product.groupId }
+                                onClick={handleSaveGroup}
+                            >
+                                <Check size={16} />
+                                Spara
+                            </button>
+                        </div>
+                    ) : (
+                        <button type="button" aria-label="Redigera periodposter" className="btn btn-sm energy-edit-button"
+                            disabled={entries.length === 0}
+                            onClick={handleEdit}
+                        >
+                            <Pencil size={16} />
+                        </button>
+                    )}
                 </td>
             </tr>
             {/* ProductDetails only shows if the FoldOutRow is clicked */}
