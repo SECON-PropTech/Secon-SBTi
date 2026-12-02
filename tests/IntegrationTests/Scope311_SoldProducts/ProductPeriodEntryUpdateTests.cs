@@ -6,7 +6,7 @@ using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Models;
 using tests.IntegrationTests.PostgresTests.Infrastructure;
 
-namespace tests.ControllersTests;
+namespace tests.IntegrationTests.Scope311_SoldProducts;
 
 /// <summary>
 /// Testar uppdatering och radering av manuella och importerade registreringar.

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 using SeconSbtiBackend.Models;
 using tests.IntegrationTests.PostgresTests.Infrastructure;
 
-namespace tests.ControllersTests;
+namespace tests.IntegrationTests.Scope311_SoldProducts;
 
 /// <summary>
 /// Testar validering och felfall för PUT /api/material-lines/{id}.
@@ -108,6 +108,50 @@ public class MaterialLinesHttpTests(PostgresFixture fixture)
 
             Assert.NotNull(problem);
             Assert.Contains("productId", problem.Errors.Keys);
+
+            await AssertEntryUnchangedAsync(entry);
+        }
+        finally
+        {
+            await DeleteTestDataAsync(entry);
+        }
+    }
+
+    [Fact]
+    public async Task Update_returns_400_for_decimal_quantity()
+    {
+        var entry = await AddEntryAsync();
+
+        try
+        {
+            using var factory =
+                new MaterialLinesFactory(Fixture.ConnectionString);
+
+            using var client = factory.CreateClient(
+                new WebApplicationFactoryClientOptions
+                {
+                    BaseAddress = new Uri("https://localhost"),
+                    AllowAutoRedirect = false
+                });
+
+            using var response = await client.PutAsJsonAsync(
+                $"/api/material-lines/{entry.Id}",
+                new
+                {
+                    productId = entry.ProductId,
+                    quantity = 3.5m,
+                    date = "2025-04-01",
+                    measurementQuality = "measured",
+                    comment = "Ska inte sparas"
+                });
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+            var problem = await response.Content
+                .ReadFromJsonAsync<ValidationProblemDetails>();
+
+            Assert.NotNull(problem);
+            Assert.Contains("quantity", problem.Errors.Keys);
 
             await AssertEntryUnchangedAsync(entry);
         }

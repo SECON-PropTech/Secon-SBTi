@@ -43,6 +43,8 @@ export function findLineErrors(draft: MaterialLineDraft): MaterialLineErrors {
         errors.quantity = "Ange 0 eller mer.";
     } else if (quantity > 1_000_000_000) {
         errors.quantity = "Högst 1 000 000 000.";
+    } else if (!Number.isInteger(quantity)) {
+        errors.quantity = "Ange ett helt antal.";
     }
 
     if (draft.date === "") {
