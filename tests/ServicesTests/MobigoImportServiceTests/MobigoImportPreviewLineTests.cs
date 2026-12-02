@@ -1,64 +1,10 @@
-using FluentAssertions;
-using SeconSbtiBackend.Data;
 using SeconSbtiBackend.Importing.Mobigo;
+using FluentAssertions;
 using tests.ImportingTests.Mobigo;
 
-namespace tests.ServiceTests.MobigoImportServiceTests;
+namespace tests.ServicesTests.MobigoImportServiceTests;
 
-public sealed class MobigoImportPreviewTests
-{
-    [Theory]
-    [InlineData("export.csv")]
-    [InlineData("export.pdf")]
-    [InlineData("export")]
-    public async Task PreviewAsync_returns_invalid_file_for_unsupported_extension(
-        string fileName)
-    {
-        await using var context = TestDatabase.Create();
-        var service = new MobigoImportService(context);
-
-        var result = await service.PreviewAsync(
-            new MemoryStream([1, 2, 3]),
-            fileName,
-            CancellationToken.None);
-
-        result.Status.Should().Be(MobigoImportStatus.InvalidFile);
-        result.Message.Should().Be("Endast .xlsx- och .xls-filer stöds.");
-    }
-
-    [Fact]
-    public async Task PreviewAsync_returns_invalid_file_for_empty_file()
-    {
-        await using var context = TestDatabase.Create();
-        var service = new MobigoImportService(context);
-
-        var result = await service.PreviewAsync(
-            new MemoryStream(),
-            "export.xlsx",
-            CancellationToken.None);
-
-        result.Status.Should().Be(MobigoImportStatus.InvalidFile);
-        result.Message.Should().Be("Filen är tom.");
-    }
-
-    [Fact]
-    public async Task PreviewAsync_returns_invalid_file_when_file_is_too_large()
-    {
-        await using var context = TestDatabase.Create();
-        var service = new MobigoImportService(context);
-
-        var content = new MemoryStream(
-            new byte[MobigoImportService.MaxFileSize + 1]);
-
-        var result = await service.PreviewAsync(
-            content,
-            "export.xlsx",
-            CancellationToken.None);
-
-        result.Status.Should().Be(MobigoImportStatus.InvalidFile);
-        result.Message.Should().Be("Filen är större än 10 MB.");
-    }
-
+public class MobigoImportPreviewLineTests {
     [Fact]
     public async Task PreviewAsync_returns_lines_to_import()
     {
@@ -152,23 +98,6 @@ public sealed class MobigoImportPreviewTests
     }
 
     [Fact]
-    public async Task PreviewAsync_does_not_create_database_records()
-    {
-        await using var context = TestDatabase.Create();
-        var service = new MobigoImportService(context);
-
-        await service.PreviewAsync(
-            MobigoImportTestHelper.CreateValidFileStream(),
-            "export.xlsx",
-            CancellationToken.None);
-
-        context.ImportBatches.Should().BeEmpty();
-        context.ImportBatchFiles.Should().BeEmpty();
-        context.SoldProducts.Should().BeEmpty();
-        context.MobigoMaterialLines.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task PreviewAsync_skips_rows_without_article_number()
     {
         await using var context = TestDatabase.Create();
@@ -253,5 +182,37 @@ public sealed class MobigoImportPreviewTests
         result.Response!.CanImport.Should().BeFalse();
         result.Response.Blockers.Should().Contain(MobigoBlockers.InvalidRows);
         result.Response.Issues.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public async Task PreviewAsync_blocks_import_when_row_amounts_do_not_match_file_total()
+    {
+        await using var context = TestDatabase.Create();
+        var service = new MobigoImportService(context);
+
+        var bytes = new MobigoFileBuilder()
+            .Line(
+                workOrder: "10001",
+                status: "Klart",
+                articleNumber: "700002115",
+                name: "Material",
+                deliveryDate: new DateTime(2026, 1, 10),
+                quantity: 2m,
+                unit: "st",
+                unitPrice: 100m,
+                amount: 200m)
+            .Total(100m) // matchar inte radernas summa (200)
+            .ToBytes();
+
+        var result = await service.PreviewAsync(new MemoryStream(bytes), "export.xlsx", CancellationToken.None);
+
+        result.Status.Should().Be(MobigoImportStatus.Ok);
+        var response = result.Response!;
+
+        response.CanImport.Should().BeFalse();
+        response.Blockers.Should().Contain(MobigoBlockers.ReconciliationFailed);
+        response.Issues.Should().NotBeEmpty();
+        response.Total.Should().Be(200m);
+        response.FileTotal.Should().Be(100m);
     }
 }

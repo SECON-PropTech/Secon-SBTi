@@ -293,9 +293,9 @@ public class MobigoImportTests
             Arg.Any<CancellationToken>())
         .Returns(new MobigoImportResult((MobigoImportStatus)999));
 
-        var act = () => _controller.Import(file, CancellationToken.None);
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("Okänt resultat för import från Mobigo.");
+        var result = await _controller.Import(file, CancellationToken.None);
+        var problem = result.Result.Should().BeOfType<ObjectResult>().Subject;
+        problem.StatusCode.Should().Be(StatusCodes.Status500InternalServerError);
     }
 
 }

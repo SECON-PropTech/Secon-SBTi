@@ -1,10 +1,9 @@
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.Models;
 
-namespace tests.ServiceTests.MobigoImportServiceTests;
+namespace tests.ServicesTests.MobigoImportServiceTests;
 
 internal sealed class MobigoImportRaceConditionInterceptor(
     DbContextOptions<ApplicationDbContext> competingOptions,

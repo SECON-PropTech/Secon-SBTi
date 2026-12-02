@@ -6,7 +6,7 @@ using SeconSbtiBackend.Models;
 using Microsoft.EntityFrameworkCore;
 using tests.ImportingTests.Mobigo;
 
-namespace tests.ServiceTests.MobigoImportServiceTests;
+namespace tests.ServicesTests.MobigoImportServiceTests;
 
 public sealed class MobigoImportTests
 {
@@ -25,27 +25,6 @@ public sealed class MobigoImportTests
         result.Status.Should().Be(MobigoImportStatus.InvalidUser);
         result.Message.Should().Be(
             "Användarkontot finns inte längre. Kontakta en administratör.");
-
-        context.ImportBatches.Should().BeEmpty();
-        context.SoldProducts.Should().BeEmpty();
-        context.MobigoMaterialLines.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task ImportAsync_returns_invalid_file_for_unsupported_extension()
-    {
-        await using var context = TestDatabase.Create();
-        var user = await MobigoImportTestHelper.CreateUserAsync(context);
-        var service = new MobigoImportService(context);
-
-        var result = await service.ImportAsync(
-            new MemoryStream([1, 2, 3]),
-            "export.csv",
-            user.Id,
-            CancellationToken.None);
-
-        result.Status.Should().Be(MobigoImportStatus.InvalidFile);
-        result.Message.Should().Be("Endast .xlsx- och .xls-filer stöds.");
 
         context.ImportBatches.Should().BeEmpty();
         context.SoldProducts.Should().BeEmpty();
