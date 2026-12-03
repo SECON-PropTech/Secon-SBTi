@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Models;
@@ -18,6 +20,7 @@ namespace SeconSbtiBackend.Controllers;
 
 
 [ApiController]
+[Authorize]
 [Route("api/material-lines")]
 public class MaterialLinesController(ApplicationDbContext dbContext) : ControllerBase
 {
@@ -26,6 +29,8 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
     /// IsManual tells the frontend which lines can be changed or deleted.
     /// No product id, a year outside 2000–2100, or a month outside 1–12 gives 400 Bad Request.
     /// </summary>
+    // The Scope 3.12 page also reads and edits lines, so either scope's permission is enough for GET and PUT.
+    [HasPermission(Permission.ReadScope311, Permission.ReadScope312)]
     [HttpGet]
     public async Task<IReadOnlyList<MaterialLineResponse>> GetByProductAndYear(
         [FromQuery, BindRequired] Guid productId,
@@ -56,6 +61,7 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
     /// Registers a quantity of a product manually (FK-DI.02).
     /// 201 with the new id when saved, 400 if the request is invalid or the product does not exist.
     /// </summary>
+    [HasPermission(Permission.WriteScope311)]
     [HttpPost]
     public async Task<IActionResult> Create(MaterialLineRequest request)
     {
@@ -87,6 +93,7 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
     /// Replaces editable fields of a manual or imported line.
     /// 204 when saved, 404 if the line does not exist, 400 if the request is invalid or the product does not exist.
     /// </summary>
+    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, MaterialLineRequest request)
     {
@@ -120,6 +127,7 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
     /// 204 when deleted, 404 if the line does not exist.
     /// </summary>
 
+    [HasPermission(Permission.WriteScope311)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {

@@ -36,8 +36,8 @@ function SalesLines({ productId, year, onChanged }: Props) {
             setLines(data);
             setLoadError(null);
         })
-        .catch(() => {
-            setLoadError("Kunde inte hämta försäljningen.");
+        .catch((error: Error) => {
+            setLoadError(error.message);
         });
     }, [productId, year, reloadCount]);
 
