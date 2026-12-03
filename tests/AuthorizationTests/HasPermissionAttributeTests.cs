@@ -19,6 +19,13 @@ public class HasPermissionAttributeTests
     }
 
     [Fact]
+    public void Constructor_StoresAlternativePermissions()
+    {
+        var attribute = new HasPermissionAttribute(Permission.ReadScope311, Permission.ReadScope312);
+        attribute.Permissions.Should().Equal(Permission.ReadScope311, Permission.ReadScope312);
+    }
+
+    [Fact]
     public void GetRequirements_ReturnsExactlyItself()
     {
         var attribute = new HasPermissionAttribute(Permission.ManageRoles);

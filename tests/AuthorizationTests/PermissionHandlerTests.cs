@@ -117,6 +117,31 @@ public class PermissionHandlerTests
         await _permissionService.DidNotReceiveWithAnyArgs().HasPermissionAsync(default, default);
     }
 
+    /*********************One of several permissions*********************/
+
+    [Fact]
+    public async Task HandleAsync_WhenUserHasOnlyTheAlternativePermission_Succeeds()
+    {
+        var userId = Guid.NewGuid();
+        var context = CreateContext(UserWithId(userId), new HasPermissionAttribute(Permission.ReadScope311, Permission.ReadScope312));
+        _permissionService.HasPermissionAsync(userId, Permission.ReadScope311).Returns(false);
+        _permissionService.HasPermissionAsync(userId, Permission.ReadScope312).Returns(true);
+        await _handler.HandleAsync(context);
+
+        context.HasSucceeded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenUserHasNoneOfThePermissions_DoesNotSucceed()
+    {
+        var userId = Guid.NewGuid();
+        var context = CreateContext(UserWithId(userId), new HasPermissionAttribute(Permission.ReadScope311, Permission.ReadScope312));
+        _permissionService.HasPermissionAsync(userId, Arg.Any<Permission>()).Returns(false);
+        await _handler.HandleAsync(context);
+
+        context.HasSucceeded.Should().BeFalse();
+    }
+
     /************************Multiple Requirements***********************/
 
     [Fact]

@@ -1,14 +1,21 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NSubstitute;
+using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Models;
+using tests.ControllersTests;
 using tests.IntegrationTests.PostgresTests.Infrastructure;
 
-namespace tests.ControllersTests;
+namespace tests.IntegrationTests.Scope311_SoldProducts;
 
 /// <summary>
 /// Testar validering och felfall för PUT /api/material-lines/{id}.
@@ -271,6 +278,27 @@ public class MaterialLinesHttpTests(PostgresFixture fixture)
                     }));
 
             return base.CreateHost(builder);
+        }
+
+        // These tests are about validation, so the logged-in test user gets every permission.
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddAuthentication(HeaderAuthenticationHandler.SchemeName)
+                    .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(
+                        HeaderAuthenticationHandler.SchemeName, null);
+
+                var permissionService = Substitute.For<IPermissionService>();
+                permissionService.HasPermissionAsync(default, default).ReturnsForAnyArgs(true);
+                services.AddSingleton(permissionService);
+            });
+        }
+
+        protected override void ConfigureClient(HttpClient client)
+        {
+            base.ConfigureClient(client);
+            client.DefaultRequestHeaders.Add(HeaderAuthenticationHandler.UserHeader, Guid.NewGuid().ToString());
         }
     }
 }

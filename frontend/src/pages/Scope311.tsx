@@ -22,20 +22,25 @@ function Scope311() {
   const [reloadCount, setReloadCount] = useState(0);
 
   //runs when the page opens and again every time the year changes
-  useEffect(() => {
-    let active = true;
-    getEnergyConsumption(year).then((data) => {
+ useEffect(() => {
+  let active = true;
+
+  getEnergyConsumption(year)
+    .then((data) => {
       if (!active) return;
       setReport(data);
       setError(null);
     })
-    .catch(() => {
+    .catch((error: Error) => {
       if (!active) return;
       setReport(null);
-      setError("Kunde inte hämta data. Kontrollera att backend körs och att databasen är igång");
+      setError(error.message);
     });
-    return () => { active = false; };
-  }, [year, reloadCount]);
+
+  return () => {
+    active = false;
+  };
+}, [year, reloadCount]);
   
   //Throws away the old data when a new year is selected
   // the page shows "Hämtar data .." until the new data comes
