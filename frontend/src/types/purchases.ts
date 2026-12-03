@@ -4,7 +4,7 @@ export type Purchase = {
   supplierId: string;
   transactionDate: string;
   value: number;
-  unit: "sek";
+  unit: "sek" | "st";
   measurementQuality: "measured" | "estimated";
   comment: string | null;
   goodsName: string | null;
@@ -44,6 +44,7 @@ export type DemoPurchase = {
   id: string;
   type: PurchaseType;
   data: PurchaseFormData;
+  unit?: Purchase["unit"];
 
   // Keep the supplier's category allocations from the API.
   categories?: Purchase["categories"];
