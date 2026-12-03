@@ -27,9 +27,9 @@ function Scope311() {
       setReport(data);
       setError(null);
     })
-    .catch(() => {
+    .catch((error: Error) => {
       setReport(null);
-      setError("Kunde inte hämta data. Kontrollera att backend körs och att databasen är igång");
+      setError(error.message);
     });
   }, [year, reloadCount]);
   

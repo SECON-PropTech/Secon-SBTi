@@ -59,9 +59,9 @@ function ProductTable({ products, total, year, onSaved }: Props) {
         setGroups(data);
         setGroupsError(null);
       })
-      .catch(() => {
+      .catch((error: Error) => {
         setGroups([]);
-        setGroupsError("Kunde inte hämta produktgrupper. Ladda om sidan.");
+        setGroupsError(error.message);
       });
     }, []);
     
