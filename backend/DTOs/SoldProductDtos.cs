@@ -13,6 +13,12 @@ public record UpdateSoldProductRequest
     /// </summary>
     public Guid? groupId { get; init; }
 
+
+    /// <summary>
+/// True only when the user intentionally changes or clears the product group.
+/// </summary>
+public bool UpdateGroup { get; init; }
+
     /// <summary>
     /// Energy use per year in kWh. 0 is allowed (product uses no electricity).
     /// </summary>

@@ -7,36 +7,44 @@ using SeconSbtiBackend.Models;
 
 namespace tests.ControllersTests;
 
-public class ProductsControllerTests
-{
+public class ProductsControllerTest{
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure all values are saved.
     /// </summary>
     [Fact]
-    public async Task Update_saves_the_new_values()
-    {
-        using var dbContext = TestDatabase.Create();
-        var product = AddEmptyProduct(dbContext);
-        var fansGroup = new ProductGroup { Id = Guid.NewGuid(), Name = "Fläktar" };
-        dbContext.ProductGroups.Add(fansGroup);
-        await dbContext.SaveChangesAsync();
+public async Task Update_saves_the_new_values()
+{
+    using var dbContext = TestDatabase.Create();
+    var product = AddEmptyProduct(dbContext);
 
-        var result = await new ProductsController(dbContext).Update(product.Id, new UpdateSoldProductRequest
+    var fansGroup = new ProductGroup
+    {
+        Id = Guid.NewGuid(),
+        Name = "Fläktar"
+    };
+
+    dbContext.ProductGroups.Add(fansGroup);
+    await dbContext.SaveChangesAsync();
+
+    var result = await new ProductsController(dbContext).Update(
+        product.Id,
+        new UpdateSoldProductRequest
         {
             groupId = fansGroup.Id,
+            UpdateGroup = true,
             KwhPerYear = 50,
             LifetimeYears = 10,
             MeasurementQuality = "measured",
             Comment = "Uppmätt 2025"
         });
 
-        result.Should().BeOfType<NoContentResult>();
-        product.GroupId.Should().Be(fansGroup.Id);
-        product.KwhPerYear.Should().Be(50);
-        product.LifetimeYears.Should().Be(10);
-        product.MeasurementQuality.Should().Be("measured");
-        product.Comment.Should().Be("Uppmätt 2025");
-    }
+    result.Should().BeOfType<NoContentResult>();
+    product.GroupId.Should().Be(fansGroup.Id);
+    product.KwhPerYear.Should().Be(50);
+    product.LifetimeYears.Should().Be(10);
+    product.MeasurementQuality.Should().Be("measured");
+    product.Comment.Should().Be("Uppmätt 2025");
+}
 
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure null clears a value instead of turning it into 0 (IF-SG.03).
@@ -50,7 +58,12 @@ public class ProductsControllerTests
         product.LifetimeYears = 10;
         await dbContext.SaveChangesAsync();
 
-        await new ProductsController(dbContext).Update(product.Id, new UpdateSoldProductRequest { MeasurementQuality = "estimated" });
+        await new ProductsController(dbContext).Update(
+            product.Id,
+            new UpdateSoldProductRequest
+            {
+                MeasurementQuality = "estimated"
+            });
 
         product.KwhPerYear.Should().BeNull();
         product.LifetimeYears.Should().BeNull();
@@ -64,7 +77,12 @@ public class ProductsControllerTests
     {
         using var dbContext = TestDatabase.Create();
 
-        var result = await new ProductsController(dbContext).Update(Guid.NewGuid(), new UpdateSoldProductRequest { MeasurementQuality = "estimated" });
+        var result = await new ProductsController(dbContext).Update(
+            Guid.NewGuid(),
+            new UpdateSoldProductRequest
+            {
+                MeasurementQuality = "estimated"
+            });
 
         result.Should().BeOfType<NotFoundResult>();
     }
@@ -72,39 +90,78 @@ public class ProductsControllerTests
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure an unknown group gives 400 Bad Request and nothing is changed.
     /// </summary>
-    [Fact]
-    public async Task Update_returns_bad_request_for_unknown_group()
-    {
-        using var dbContext = TestDatabase.Create();
-        var product = AddEmptyProduct(dbContext);
-        await dbContext.SaveChangesAsync();
+   [Fact]
+public async Task Update_returns_bad_request_for_unknown_group()
+{
+    using var dbContext = TestDatabase.Create();
+    var product = AddEmptyProduct(dbContext);
+    await dbContext.SaveChangesAsync();
 
-        var result = await new ProductsController(dbContext).Update(product.Id, new UpdateSoldProductRequest
+    var result = await new ProductsController(dbContext).Update(
+        product.Id,
+        new UpdateSoldProductRequest
         {
             groupId = Guid.NewGuid(),
+            UpdateGroup = true,
             MeasurementQuality = "estimated"
         });
 
-        var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
-        errorResult.Value.Should().BeOfType<ValidationProblemDetails>().Which.Errors.Should().ContainKey(nameof(UpdateSoldProductRequest.groupId));
-        product.GroupId.Should().BeNull();
-    }
+    var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
 
-    /// <summary>
-    /// Test helper: adds a product without any data, like one that just came in from Mobigo.
-    /// </summary>
-    private static SoldProduct AddEmptyProduct(ApplicationDbContext dbContext)
+    errorResult.Value.Should()
+        .BeOfType<ValidationProblemDetails>()
+        .Which.Errors.Should()
+        .ContainKey(nameof(UpdateSoldProductRequest.groupId));
+
+    product.GroupId.Should().BeNull();
+}
+
+    [Fact]
+    public async Task UpdateGroup_preserves_other_product_fields()
     {
-        var product = new SoldProduct { Id = Guid.NewGuid(), Name = "Fläkt A", MeasurementQuality = "estimated" };
-        dbContext.SoldProducts.Add(product);
-        return product;
+        using var dbContext = TestDatabase.Create();
+
+        var product = AddEmptyProduct(dbContext);
+        product.KwhPerYear = 50m;
+        product.LifetimeYears = 10m;
+        product.MeasurementQuality = "measured";
+        product.Comment = "Befintlig kommentar";
+
+        var group = new ProductGroup
+        {
+            Id = Guid.NewGuid(),
+            Name = "Fläktar"
+        };
+
+        dbContext.ProductGroups.Add(group);
+        await dbContext.SaveChangesAsync();
+
+        var result = await new ProductsController(dbContext).UpdateGroup(
+            product.Id,
+            new UpdateProductGroupRequest
+            {
+                GroupId = group.Id
+            });
+
+        Assert.IsType<NoContentResult>(result);
+
+        dbContext.ChangeTracker.Clear();
+
+        var savedProduct = await dbContext.SoldProducts.FindAsync(product.Id);
+
+        Assert.NotNull(savedProduct);
+        Assert.Equal(group.Id, savedProduct.GroupId);
+        Assert.Equal(50m, savedProduct.KwhPerYear);
+        Assert.Equal(10m, savedProduct.LifetimeYears);
+        Assert.Equal("measured", savedProduct.MeasurementQuality);
+        Assert.Equal("Befintlig kommentar", savedProduct.Comment);
     }
 
-    /***********************Get*********************/
     [Fact]
     public async Task GetAll_returns_products_sorted_by_name()
     {
         using var dbContext = TestDatabase.Create();
+
         dbContext.SoldProducts.AddRange(
             new SoldProduct
             {
@@ -129,13 +186,16 @@ public class ProductsControllerTests
 
         var controller = new ProductsController(dbContext);
         var result = await controller.GetAll();
-        result.Select(product => product.Name).Should().Equal("Aluminium", "Betong", "Zink");
+
+        result.Select(product => product.Name)
+            .Should().Equal("Aluminium", "Betong", "Zink");
     }
 
     [Fact]
     public async Task GetAll_returns_product_with_group_name()
     {
         using var dbContext = TestDatabase.Create();
+
         var group = new ProductGroup
         {
             Id = Guid.NewGuid(),
@@ -157,6 +217,7 @@ public class ProductsControllerTests
 
         var controller = new ProductsController(dbContext);
         var result = await controller.GetAll();
+
         var response = result.Should().ContainSingle().Subject;
         response.GroupId.Should().Be(group.Id);
         response.GroupName.Should().Be("Fläktar");
@@ -166,6 +227,7 @@ public class ProductsControllerTests
     public async Task GetAll_returns_null_group_name_when_product_has_no_group()
     {
         using var dbContext = TestDatabase.Create();
+
         dbContext.SoldProducts.Add(new SoldProduct
         {
             Id = Guid.NewGuid(),
@@ -173,10 +235,12 @@ public class ProductsControllerTests
             MeasurementQuality = "estimated",
             GroupId = null
         });
+
         await dbContext.SaveChangesAsync();
 
         var controller = new ProductsController(dbContext);
         var result = await controller.GetAll();
+
         var response = result.Should().ContainSingle().Subject;
         response.GroupId.Should().BeNull();
         response.GroupName.Should().BeNull();
@@ -186,8 +250,26 @@ public class ProductsControllerTests
     public async Task GetAll_returns_empty_list_when_no_products_exist()
     {
         using var dbContext = TestDatabase.Create();
+
         var controller = new ProductsController(dbContext);
         var result = await controller.GetAll();
+
         result.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Test helper: adds a product without any data, like one that just came in from Mobigo.
+    /// </summary>
+    private static SoldProduct AddEmptyProduct(ApplicationDbContext dbContext)
+    {
+        var product = new SoldProduct
+        {
+            Id = Guid.NewGuid(),
+            Name = "Fläkt A",
+            MeasurementQuality = "estimated"
+        };
+
+        dbContext.SoldProducts.Add(product);
+        return product;
     }
 }
