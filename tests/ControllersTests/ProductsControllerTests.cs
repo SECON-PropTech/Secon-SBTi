@@ -7,36 +7,44 @@ using SeconSbtiBackend.Models;
 
 namespace tests.ControllersTests;
 
-public class ProductsControllerTests
-{
+public class ProductsControllerTest{
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure all values are saved.
     /// </summary>
     [Fact]
-    public async Task Update_saves_the_new_values()
-    {
-        using var dbContext = TestDatabase.Create();
-        var product = AddEmptyProduct(dbContext);
-        var fansGroup = new ProductGroup { Id = Guid.NewGuid(), Name = "Fläktar" };
-        dbContext.ProductGroups.Add(fansGroup);
-        await dbContext.SaveChangesAsync();
+public async Task Update_saves_the_new_values()
+{
+    using var dbContext = TestDatabase.Create();
+    var product = AddEmptyProduct(dbContext);
 
-        var result = await new ProductsController(dbContext).Update(product.Id, new UpdateSoldProductRequest
+    var fansGroup = new ProductGroup
+    {
+        Id = Guid.NewGuid(),
+        Name = "Fläktar"
+    };
+
+    dbContext.ProductGroups.Add(fansGroup);
+    await dbContext.SaveChangesAsync();
+
+    var result = await new ProductsController(dbContext).Update(
+        product.Id,
+        new UpdateSoldProductRequest
         {
             groupId = fansGroup.Id,
+            UpdateGroup = true,
             KwhPerYear = 50,
             LifetimeYears = 10,
             MeasurementQuality = "measured",
             Comment = "Uppmätt 2025"
         });
 
-        result.Should().BeOfType<NoContentResult>();
-        product.GroupId.Should().Be(fansGroup.Id);
-        product.KwhPerYear.Should().Be(50);
-        product.LifetimeYears.Should().Be(10);
-        product.MeasurementQuality.Should().Be("measured");
-        product.Comment.Should().Be("Uppmätt 2025");
-    }
+    result.Should().BeOfType<NoContentResult>();
+    product.GroupId.Should().Be(fansGroup.Id);
+    product.KwhPerYear.Should().Be(50);
+    product.LifetimeYears.Should().Be(10);
+    product.MeasurementQuality.Should().Be("measured");
+    product.Comment.Should().Be("Uppmätt 2025");
+}
 
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure null clears a value instead of turning it into 0 (IF-SG.03).
@@ -82,30 +90,31 @@ public class ProductsControllerTests
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure an unknown group gives 400 Bad Request and nothing is changed.
     /// </summary>
-    [Fact]
-    public async Task Update_returns_bad_request_for_unknown_group()
-    {
-        using var dbContext = TestDatabase.Create();
-        var product = AddEmptyProduct(dbContext);
-        await dbContext.SaveChangesAsync();
+   [Fact]
+public async Task Update_returns_bad_request_for_unknown_group()
+{
+    using var dbContext = TestDatabase.Create();
+    var product = AddEmptyProduct(dbContext);
+    await dbContext.SaveChangesAsync();
 
-        var result = await new ProductsController(dbContext).Update(
-            product.Id,
-            new UpdateSoldProductRequest
-            {
-                groupId = Guid.NewGuid(),
-                MeasurementQuality = "estimated"
-            });
+    var result = await new ProductsController(dbContext).Update(
+        product.Id,
+        new UpdateSoldProductRequest
+        {
+            groupId = Guid.NewGuid(),
+            UpdateGroup = true,
+            MeasurementQuality = "estimated"
+        });
 
-        var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
+    var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
 
-        errorResult.Value.Should()
-            .BeOfType<ValidationProblemDetails>()
-            .Which.Errors.Should()
-            .ContainKey(nameof(UpdateSoldProductRequest.groupId));
+    errorResult.Value.Should()
+        .BeOfType<ValidationProblemDetails>()
+        .Which.Errors.Should()
+        .ContainKey(nameof(UpdateSoldProductRequest.groupId));
 
-        product.GroupId.Should().BeNull();
-    }
+    product.GroupId.Should().BeNull();
+}
 
     [Fact]
     public async Task UpdateGroup_preserves_other_product_fields()

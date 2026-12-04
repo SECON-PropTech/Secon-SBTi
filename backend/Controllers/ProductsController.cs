@@ -7,7 +7,9 @@ using SeconSbtiBackend.Validation;
 namespace SeconSbtiBackend.Controllers;
 
 /// <summary>
-/// Sold products (sold_product). Shared by scope 3.11 and 3.12.
+/// Replaces energy values, measurement quality and comment.
+/// Changes or clears the group only when UpdateGroup is true.
+/// 204 when saved, 404 if the product does not exist, 400 if the requested group does not exist.
 /// </summary>
 [ApiController]
 [Route("api/products")]
@@ -35,37 +37,43 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
             .ToListAsync();
     }
 
-    /// <summary>
-    /// Saves manually entered data for one product. All fields are replaced, so null clears a value.
-    /// 204 when saved, 404 if the product does not exist, 400 if the group does not exist.
-    /// </summary>
-    [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, UpdateSoldProductRequest request)
+    public async Task<IActionResult> Update(
+    Guid id,
+    UpdateSoldProductRequest request)
+{
+    var product = await dbContext.SoldProducts.FindAsync(id);
+
+    if (product is null)
     {
-        var product = await dbContext.SoldProducts.FindAsync(id);
-
-        if (product is null)
-        {
-            return NotFound();
-        }
-
-        if (request.groupId is not null && !await dbContext.ProductGroups.AnyAsync(productGroup => productGroup.Id == request.groupId))
-        {
-            ModelState.AddModelError(nameof(request.groupId), $"Product group {request.groupId} does not exist.");
-            return ValidationProblem();
-        }
-
-        product.GroupId = request.groupId;
-        product.KwhPerYear = request.KwhPerYear;
-        product.LifetimeYears = request.LifetimeYears;
-        product.MeasurementQuality = request.MeasurementQuality;
-        product.Comment = request.Comment;
-
-        await dbContext.SaveChangesAsync();
-
-        return NoContent();
+        return NotFound();
     }
 
+    if (request.UpdateGroup &&
+        request.groupId is not null &&
+        !await dbContext.ProductGroups.AnyAsync(
+            group => group.Id == request.groupId))
+    {
+        ModelState.AddModelError(
+            nameof(request.groupId),
+            $"Product group {request.groupId} does not exist.");
+
+        return ValidationProblem();
+    }
+
+    if (request.UpdateGroup)
+    {
+        product.GroupId = request.groupId;
+    }
+
+    product.KwhPerYear = request.KwhPerYear;
+    product.LifetimeYears = request.LifetimeYears;
+    product.MeasurementQuality = request.MeasurementQuality;
+    product.Comment = request.Comment;
+
+    await dbContext.SaveChangesAsync();
+
+    return NoContent();
+}
 
 
 
