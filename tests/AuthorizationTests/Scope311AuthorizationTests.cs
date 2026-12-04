@@ -151,6 +151,32 @@ public class Scope311AuthorizationTests
         Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/api/product-materials", false, null, HttpStatusCode.Unauthorized)]
+    [InlineData("/api/product-materials", true, null, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials", true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials", true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials", true, Permission.ReadScope312, HttpStatusCode.OK)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", false, null, HttpStatusCode.Unauthorized)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, null, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.ReadScope312, HttpStatusCode.NotFound)]
+    public async Task Product_materials_require_Scope_312_read_permission(
+    string path,
+    bool loggedIn,
+    Permission? permission,
+    HttpStatusCode expectedStatus)
+    {
+        await using var api = permission.HasValue
+            ? await TestApi.Start(permission.Value)
+            : await TestApi.Start();
+
+        using var response = await api.Send("GET", path, loggedIn: loggedIn);
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
     private sealed class TestApi(WebApplication app, HttpClient client) : IAsyncDisposable
     {
         public static async Task<TestApi> Start(params Permission[] permissions)
@@ -166,6 +192,7 @@ public class Scope311AuthorizationTests
             builder.Services.AddAuthentication(HeaderAuthenticationHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(HeaderAuthenticationHandler.SchemeName, null);
             builder.Services.AddAuthorization();
+            builder.Services.AddScoped<ProductMaterialQueryService>();
 
             var app = builder.Build();
             app.UseAuthentication();
