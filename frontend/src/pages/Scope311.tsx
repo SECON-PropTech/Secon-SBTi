@@ -4,6 +4,7 @@ import type { EnergyConsumptionResponse } from "../types/energyConsumption";
 import "../components/Scope311/EnergyConsumption.css"
 //fetching from backend
 import { getEnergyConsumption } from "../Services/energyConsumptionService";
+import { formatNumber } from "../utils/format";
 //components for this page
 import YearPicker from "../components/Scope311/YearPicker";
 import ProductTable from "../components/Scope311/ProductTable";
@@ -21,16 +22,25 @@ function Scope311() {
   const [reloadCount, setReloadCount] = useState(0);
 
   //runs when the page opens and again every time the year changes
-  useEffect(() => {
-    getEnergyConsumption(year).then((data) => {
+ useEffect(() => {
+  let active = true;
+
+  getEnergyConsumption(year)
+    .then((data) => {
+      if (!active) return;
       setReport(data);
       setError(null);
     })
-    .catch(() => {
+    .catch((error: Error) => {
+      if (!active) return;
       setReport(null);
-      setError("Kunde inte hämta data. Kontrollera att backend körs och att databasen är igång");
+      setError(error.message);
     });
-  }, [year, reloadCount]);
+
+  return () => {
+    active = false;
+  };
+}, [year, reloadCount]);
   
   //Throws away the old data when a new year is selected
   // the page shows "Hämtar data .." until the new data comes
@@ -68,15 +78,22 @@ function Scope311() {
 
   return (
     <div className="energy-page scope311">
-      <div className="d-flex justify-content-between align-items-start mb-4">
+      <div className="d-flex justify-content-between align-items-start gap-3">
         <div>
-          <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>
-          <h1 className="fs-2 my-1">Energiförbrukning per produkt</h1>
-          <p>En översikt över sålda produkter och hur mycket energi de förbrukar under sin livslängd.</p>
+          <h1 className="fs-2 my-1">Energianvändning per produkt</h1>
+          <p className="text-secondary mb-0">Livstidsenergi för produkter sålda under valt år.</p>
+          <p className="text-secondary mb-0">Rapportperiod: {year}-01-01 – {year}-12-31</p>
         </div>
-        <YearPicker year={year} onChange={handleYearChange} />
+        <YearPicker year={year} onChange={handleYearChange}/>
       </div>
 
+      {/*The total for the year*/}
+      {report !== null && (
+        <div className="energy-summary">
+          <p className="small text-secondary mb-1">Beräknad livstidsenergi ({year})</p>
+          <p className="energy-summary-total mb-0">{formatNumber(report.totalActivityKwh)} kWh</p>
+        </div>
+      )}
       {content}
     </div>
   );

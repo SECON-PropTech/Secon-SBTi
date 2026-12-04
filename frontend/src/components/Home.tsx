@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { ComponentType } from "react";
 import type { PageId } from "../types/navigation";
 
 import Sidebar from "../components/Sidebar";
@@ -7,18 +6,22 @@ import Scope31 from "../pages/Scope31";
 import Scope311 from "../pages/Scope311";
 import Scope312 from "../pages/Scope312";
 import Imports from "../pages/Imports";
-
-const pageComponents: Record<PageId, ComponentType> = {
-  "scope-3.1": Scope31,
-  "scope-3.11": Scope311,
-  "scope-3.12": Scope312,
-  "imports": Imports,
-};
+import ImportVisma4010 from "./Imports/ImportVisma4010";
+import ImportMobigo from "./Imports/ImportMobigo";
+import ImportHistory from "./Imports/ImportHistory";
 
 function Home() {
-  const [activePage, setActivePage] = useState<PageId>("scope-3.1");
+  const [activePage, setActivePage] = useState<PageId>("imports");
 
-  const Page = pageComponents[activePage];
+  const pageComponents = {
+      "scope-3.1": <Scope31 />,
+      "scope-3.11": <Scope311 />,
+      "scope-3.12": <Scope312 />,
+      "imports": <Imports onSelect={setActivePage} />,
+      "visma-4010": <ImportVisma4010 onBack={() => setActivePage("imports")} />,
+      "mobigo": <ImportMobigo onBack={() => setActivePage("imports")} />,
+      "history": <ImportHistory onBack={() => setActivePage("imports")} />,
+  };
 
   return (
     <div className="app-layout">
@@ -28,7 +31,7 @@ function Home() {
       />
 
       <main className="app-main">
-        <Page />
+        {pageComponents[activePage]}
       </main>
     </div>
   );

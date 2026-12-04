@@ -3,7 +3,7 @@ import type { EnergyProductRow } from "../../types/energyConsumption";
 import { formatNumber } from "../../utils/format";
 import ProductRow from "./ProductRow"
 import Tooltip from "./Tooltip";
-import { CircleCheck, Info, TriangleAlert } from "lucide-react";
+import { ChevronsDown, CircleCheck, Info, TriangleAlert, Zap } from "lucide-react";
 import type { EditField, ProductDraft } from "../../types/product";
 import type { ProductGroup } from "../../types/soldProducts";
 import {createDraft, draftToRequest, findDraftErrors, isDraftChanged } from "../../utils/productDraft"
@@ -21,11 +21,17 @@ type Props = {
     onSaved: () => void;
 };
 
+// A product uses energy when kWh per year is filled in and above 0
+//0 kWh is a real answer, but it isnt energy
+function usesEnergy(product: EnergyProductRow): boolean {
+    return product.kwhPerYear !== null && product.kwhPerYear > 0;
+}
+
 function ProductTable({ products, total, year, onSaved }: Props) {
     //The ids of the rows that are open. Empty list = all rows close
     const[openIds, setOpenIds] = useState<string[] > ([]);
-    //if True only show the products that need more data
-    const[onlyIncomplete, setOnlyIncomplete] = useState(false);
+    //which filter chip is active
+    const [filter, setFilter] = useState<"all" | "todo" | "energy">("all");
 
     //The product groups for the dropdown
     const [groups, setGroups] = useState<ProductGroup[] > ([]);
@@ -53,21 +59,30 @@ function ProductTable({ products, total, year, onSaved }: Props) {
         setGroups(data);
         setGroupsError(null);
       })
-      .catch(() => {
+      .catch((error: Error) => {
         setGroups([]);
-        setGroupsError("Kunde inte hämta produktgrupper. Ladda om sidan.");
+        setGroupsError(error.message);
       });
     }, []);
     
-    // Products that lack something and products that are part of the total
+    // Products that lack something, products in the total and products that use energy
     const incompleteCount = products.filter((product) => product.missing.length > 0).length;
     const countedCount = products.filter((product) => product.activityKwh !== null).length;
+    const energyCount = products.filter((product) => usesEnergy(product)).length;
 
-    // the filter only works when thre is something to show
-    const showIncomplete = onlyIncomplete && incompleteCount > 0;
-    const visibleProducts = showIncomplete
-      ? products.filter((product) => product.missing.length > 0 || product.productId === editingId)
-      : products;
+    // a filter only kicks in when it has something to show
+    const showIncomplete = filter === "todo" && incompleteCount > 0;
+    const showEnergy = filter === "energy" && energyCount > 0;
+
+    // the row being edited always stays otherwise it vanishes while you type in it
+    let visibleProducts = products;
+    if (showIncomplete) {
+      visibleProducts = products.filter((product) =>
+        product.missing.length > 0 || product.productId === editingId);
+    } else if (showEnergy) {
+      visibleProducts = products.filter((product) =>
+        usesEnergy(product) || product.productId === editingId);
+    }
 
     const allOpen = visibleProducts.every((product) => openIds.includes(product.productId))
 
@@ -179,27 +194,37 @@ function ProductTable({ products, total, year, onSaved }: Props) {
 
     return (
       <div>
-        <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div className="d-flex justify-content-between align-items-start gap-3 mb-2">
           <div>
-            <h3 className="fs-4 fw-bold mb-2">Sålda produkter</h3>
   
             {/* Filter chips and how many products are part of the total */}
             <div className="d-flex flex-wrap align-items-center gap-2">
-              <button
+            <button
                 type="button"
-                className={showIncomplete ? "energy-chip" : "energy-chip energy-chip-active"}
-                onClick={() => setOnlyIncomplete(false)}>
+                className={filter === "all" ? "energy-chip energy-chip-active" : "energy-chip"}
+                onClick={() => setFilter("all")}>
                 Alla <span className="energy-chip-count">{products.length}</span>
               </button>
-  
+
               {/* Hidden when every product is complete */}
               {incompleteCount > 0 && (
                 <button
                   type="button"
                   className={showIncomplete ? "energy-chip energy-chip-warning" : "energy-chip"}
-                  onClick={() => setOnlyIncomplete(true)}>
+                  onClick={() => setFilter("todo")}>
                   <TriangleAlert size={16} className="energy-warning-icon" />
                   Behöver kompletteras <span className="energy-chip-count">{incompleteCount}</span>
+                </button>
+              )}
+
+              {/* Hidden when no product uses energy */}
+              {energyCount > 0 && (
+                <button
+                  type="button"
+                  className={showEnergy ? "energy-chip energy-chip-active" : "energy-chip"}
+                  onClick={() => setFilter("energy")}>
+                  <Zap size={16} className="energy-zap-icon" />
+                  Drar energi <span className="energy-chip-count">{energyCount}</span>
                 </button>
               )}
   
@@ -210,9 +235,18 @@ function ProductTable({ products, total, year, onSaved }: Props) {
             </div>
           </div>
   
-          <button type="button" className="btn energy-outline-button" onClick={toggleAll}>
-            {allOpen ? "Fäll ihop alla" : "Fäll ut alla"}
-          </button>
+          {/* The arrow turns 180 degrees when every row is open */}
+          <Tooltip text={allOpen ? "Fäll ihop alla" : "Fäll ut alla"}>
+            <button
+              type="button"
+              aria-label={allOpen ? "Fäll ihop alla" : "Fäll ut alla"}
+              aria-expanded={allOpen}
+              className="energy-fold-button"
+              onClick={toggleAll}>
+              <ChevronsDown size={18} className="energy-fold-icon"/>
+            </button>
+          </Tooltip>
+
         </div>
 
             {/*Shown when the product groups couldnt be fetched */}
@@ -277,9 +311,11 @@ function ProductTable({ products, total, year, onSaved }: Props) {
               <td></td>
               <td colSpan={3}>Totalt</td>
               <td className="text-end">
+              {countedCount < products.length && (  
                 <Tooltip text={"Beräknat på " + countedCount + " av " + products.length + " produkter"}>
-                  <Info size={16} className="text-secondary" />
-                </Tooltip>{" "}
+                  <Info size={16} className="text-secondary"/>
+                </Tooltip>
+              )}{" "}
                 {formatNumber(total)}
               </td>
               <td></td>

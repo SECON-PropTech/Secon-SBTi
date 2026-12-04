@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Models;
@@ -11,12 +13,14 @@ namespace SeconSbtiBackend.Controllers;
 /// Product groups that sold products are reported in (scope 3.11 and 3.12).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/product-groups")]
 public class ProductGroupsController(ApplicationDbContext dbContext) : ControllerBase
 {
     /// <summary>
     /// All product groups sorted by name.
     /// </summary>
+    [HasPermission(Permission.ReadScope311)]
     [HttpGet]
     public async Task<IReadOnlyList<ProductGroupResponse>> GetAll()
     {
@@ -30,6 +34,7 @@ public class ProductGroupsController(ApplicationDbContext dbContext) : Controlle
     /// Creates a product group (FK-S.05).
     /// 201 with the new id when saved, 400 if the request is invalid or the name is already used.
     /// </summary>
+    [HasPermission(Permission.WriteScope311)]
     [HttpPost]
     public async Task<IActionResult> Create(ProductGroupRequest request)
     {
@@ -57,6 +62,7 @@ public class ProductGroupsController(ApplicationDbContext dbContext) : Controlle
     /// Replaces the name and description of a product group. Null clears the description.
     /// 204 when saved, 404 if the group does not exist, 400 if the request is invalid or the name is already used.
     /// </summary>
+    [HasPermission(Permission.WriteScope311)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, ProductGroupRequest request)
     {
@@ -86,6 +92,7 @@ public class ProductGroupsController(ApplicationDbContext dbContext) : Controlle
     /// Deletes a product group. A group that products still belong to cannot be deleted.
     /// 204 when deleted, 404 if the group does not exist, 409 if products still belong to it.
     /// </summary>
+    [HasPermission(Permission.WriteScope311)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
