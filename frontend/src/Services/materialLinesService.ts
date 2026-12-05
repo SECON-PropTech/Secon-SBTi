@@ -19,6 +19,10 @@ export async function updateMaterialLine(id: string, body: MaterialLineRequest):
 export async function deleteMaterialLine(id: string): Promise<void> {
     const response = await send("/api/material-lines/" + id, "DELETE");
 
+    //404 means the line is already gone
+    if (response.status === 404) {
+        return;
+    }
     await throwIfFailed(response);
 }
 
@@ -60,7 +64,7 @@ async function throwIfFailed(response : Response): Promise<void> {
     if (response.status === 404) {
         throw new Error("Raden finns inte längre. Ladda om sidan.");
     }
-    throw new Error("Kunde inte spara (" + response.status + ")");
+    throw new Error("Något gick fel (" + response.status + ")");
 }
 
 //Picks out the first message from the backend
