@@ -1,5 +1,6 @@
 //Communicates with MaterialLinesController in the backend API
 import type { MaterialLineRequest } from "../types/materialLine";
+import { NO_PERMISSION_MESSAGE } from "../utils/noPermission";
 
 //Adds a new sales line
 export async function createMaterialLine(body: MaterialLineRequest): Promise<void> {
@@ -60,6 +61,10 @@ async function throwIfFailed(response : Response): Promise<void> {
        throw new Error(message);
     }
     
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
     //404. Someone else removed the line while it was open here
     if (response.status === 404) {
         throw new Error("Raden finns inte längre. Ladda om sidan.");
