@@ -174,20 +174,34 @@ type ResultProps = {
 };
 
 function Result({ result, isImported }: ResultProps) {
-  return (
-    <div>
-      <h2 className="fs-4">{isImported ? "Resultat" : "Förhandsgranskning"}</h2>
+    return (
+      <div className="imports-box mb-4">
+          <h2 className="fs-4 mb-4">{isImported ? "Importresultat" : "Förhandsgranskning"}</h2>
 
-      <table className="table table-sm w-auto">
-        <tbody>
-          <tr><th>Fil</th><td>{result.fileName}</td></tr>
-          <tr><th>Leveransdatum</th><td>{result.deliveryDateFrom ?? "–"} – {result.deliveryDateTo ?? "–"}</td></tr>
-          <tr><th>Summa i filen</th><td>{formatSek(result.total)}</td></tr>
-          <tr><th>Raden SUMMA:</th><td>{result.fileTotal === null ? "saknas" : formatSek(result.fileTotal)}</td></tr>
-          {result.importBatchId && <tr><th>Import-id</th><td>{result.importBatchId}</td></tr>}
-        </tbody>
-      </table>
+          {/* Import summary */}
+          <div className="imports-summary">
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">{isImported ? "Sparade rader" : "Rader att spara"}</span>
+              <span className="imports-summary-value">{formatNumber(result.toImport.lines)}</span>
+          </div>
 
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">{isImported ? "Antal importerade produkter" : "Antal produkter att importera"}</span>
+              <span className="imports-summary-value">{formatNumber(result.toImport.quantity)}</span>
+          </div>
+
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">Redan importerade rader</span>
+              <span className="imports-summary-value">{formatNumber(result.alreadyImported.rows)}</span>
+          </div>
+
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">{isImported ? "Nya produkter skapade" : "Nya produkter"}</span>
+              <span className="imports-summary-value">{formatNumber(result.newProducts.length)}</span>
+          </div>
+      </div>
+
+      {/* Blockers */}
       {result.blockers.map((code) => (
         <div key={code} className="alert alert-danger">
           {blockerTexts[code] ?? code}
@@ -197,138 +211,216 @@ function Result({ result, isImported }: ResultProps) {
         </div>
       ))}
 
+      {/* Warnings */}
       {result.warnings.map((code) => (
         <div key={code} className="alert alert-warning">{warningTexts[code] ?? code}</div>
       ))}
 
-      <table className="table table-sm w-auto">
-        <thead>
-          <tr><th></th><th className="text-end">Rader i filen</th><th className="text-end">Rader som sparas</th><th className="text-end">Antal</th></tr>
-        </thead>
-        <tbody>
-          <SummaryRow label={isImported ? "Importerade" : "Importeras"} summary={result.toImport} />
-          <SummaryRow label="Redan importerade (hoppas över)" summary={result.alreadyImported} />
-          <tr>
-            <th>Sparas inte</th>
-            <td className="text-end">{formatNumber(result.skippedRows.length)}</td>
-            <td></td>
-            <td></td>
-          </tr>
-        </tbody>
-      </table>
+      {/* File information */}
+      <details className="imports-details">
+          <summary>Filinformation</summary>
+          <div className="imports-details-content">  
+              <table className="table table-sm w-auto">
+                  <tbody>
+                      <tr>
+                          <th>Fil</th>
+                          <td>{result.fileName}</td>
+                      </tr>
+                      <tr>
+                          <th>Leveransdatum</th>
+                          <td>{result.deliveryDateFrom ?? "–"} – {result.deliveryDateTo ?? "–"}</td>
+                      </tr>
+                      <tr>
+                          <th>Summa i filen</th>
+                          <td>{formatSek(result.total)}</td>
+                      </tr>
+                      <tr>
+                          <th>Raden SUMMA:</th>
+                          <td>{result.fileTotal === null ? "saknas" : formatSek(result.fileTotal)}</td>
+                      </tr>
+                      {result.importBatchId && (
+                          <tr>
+                              <th>Import-id</th>
+                              <td>{result.importBatchId}</td>
+                          </tr>
+                      )}
+                    </tbody>
+                </table>
+          </div>
+      </details>
+            {/* Detailed import summary */}
+            <details className="imports-details">
+                <summary>Detaljerad sammanställning</summary>
 
-      {result.issues.length > 0 && (
-        <>
-          <h3 className="fs-5">Avvikelser i filen</h3>
-          <ul>
-            {result.issues.map((issue) => (
-              <li key={issue.rowNumber + issue.code}>
-                Rad {issue.rowNumber}: {issueTexts[issue.code] ?? issue.code}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+                <div className="imports-details-content">
+                    <table className="table table-sm">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th className="text-end">Rader i filen</th>
+                                <th className="text-end">Rader som sparas</th>
+                                <th className="text-end">Antal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <SummaryRow label={isImported ? "Importerade" : "Importeras"} summary={result.toImport}/>
+                            <SummaryRow label="Redan importerade (hoppas över)" summary={result.alreadyImported}/>
+                            <tr>
+                                <th>Sparas inte</th>
+                                <td className="text-end">
+                                    {formatNumber(result.skippedRows.length)}
+                                </td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
 
-      {result.changedLines.length > 0 && (
-        <>
-          <h3 className="fs-5">Ändrade sedan tidigare import, ändras inte ({result.changedLines.length})</h3>
-          <table className="table table-sm">
-            <thead>
-              <tr>
-                <th>Rad</th><th>Uppdrag</th><th>Artikelnr</th><th>Produkt</th><th>Leveransdatum</th>
-                <th className="text-end">Antal i filen</th><th className="text-end">Antal sparat</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.changedLines.map((line) => (
-                <tr key={line.rowNumbers.join("+")}>
-                  <td>{line.rowNumbers.join(", ")}</td>
-                  <td>{line.workOrder}</td>
-                  <td>{line.articleNumber}</td>
-                  <td>{line.productName}</td>
-                  <td>{line.deliveryDate}</td>
-                  <td className="text-end">{formatNumber(line.quantity)}</td>
-                  <td className="text-end">{formatNumber(line.importedQuantity)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
+            {/* Issues */}
+            {result.issues.length > 0 && (
+                <>
+                    <h3 className="fs-5">Avvikelser i filen</h3>
+                    <ul>
+                        {result.issues.map((issue) => (
+                            <li key={issue.rowNumber + issue.code}>Rad {issue.rowNumber}: {issueTexts[issue.code] ?? issue.code}</li>
+                        ))}
+                    </ul>
+                </>
+            )}
 
-      {result.newProducts.length > 0 && (
-        <>
-          <h3 className="fs-5">
-            {isImported ? "Nya produkter som skapades" : "Nya produkter som skapas"} ({result.newProducts.length})
-          </h3>
-          <ul>
-            {result.newProducts.map((product) => (
-              <li key={product.articleNumber}>{product.articleNumber} {product.name}</li>
-            ))}
-          </ul>
-        </>
-      )}
+            {/* Changed lines */}
+            {result.changedLines.length > 0 && (
+                <details className="imports-details">
+                    <summary>Ändrade sedan tidigare import, ändras inte ({result.changedLines.length})</summary>
 
-      {result.linesToImport.length > 0 && (
-        <>
-          <h3 className="fs-5">{isImported ? "Sparade rader" : "Rader som sparas"} ({result.linesToImport.length})</h3>
-          <table className="table table-sm">
-            <thead>
-              <tr>
-                <th>Rad</th><th>Uppdrag</th><th>Artikelnr</th><th>Produkt</th><th>Leveransdatum</th>
-                <th className="text-end">Antal</th><th>Ny produkt</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.linesToImport.map((line) => (
-                <tr key={line.rowNumbers.join("+")}>
-                  <td>{line.rowNumbers.join(", ")}</td>
-                  <td>{line.workOrder}</td>
-                  <td>{line.articleNumber}</td>
-                  <td>{line.productName}</td>
-                  <td>{line.deliveryDate}</td>
-                  <td className="text-end">{formatNumber(line.quantity)}</td>
-                  <td>{line.isNewProduct ? "Ja" : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
+                    <div className="imports-details-content">
+                        <table className="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Rad</th>
+                                    <th>Uppdrag</th>
+                                    <th>Artikelnr</th>
+                                    <th>Produkt</th>
+                                    <th>Leveransdatum</th>
+                                    <th className="text-end">Antal i filen</th>
+                                    <th className="text-end">Antal sparat</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {result.changedLines.map((line) => (
+                                    <tr key={line.rowNumbers.join("+")}>
+                                        <td>{line.rowNumbers.join(", ")}</td>
+                                        <td>{line.workOrder}</td>
+                                        <td>{line.articleNumber}</td>
+                                        <td>{line.productName}</td>
+                                        <td>{line.deliveryDate}</td>
+                                        <td className="text-end">{formatNumber(line.quantity)}</td>
+                                        <td className="text-end">{formatNumber(line.importedQuantity)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            )}
 
-      {result.skippedRows.length > 0 && (
-        <details>
-          <summary className="fs-5">Rader som inte sparas ({result.skippedRows.length})</summary>
-          <table className="table table-sm">
-            <thead>
-              <tr>
-                <th>Rad</th><th>Orsak</th><th>Uppdrag</th><th>Status</th><th>Artikelnr</th><th>Namn</th>
-                <th>Leveransdatum</th><th className="text-end">Antal</th><th>Enhet</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.skippedRows.map((row) => (
-                <tr key={row.rowNumber}>
-                  <td>{row.rowNumber}</td>
-                  <td>{skipReasonTexts[row.reason] ?? row.reason}</td>
-                  <td>{row.workOrder}</td>
-                  <td>{row.status ?? ""}</td>
-                  <td>{row.articleNumber ?? ""}</td>
-                  <td>{row.name ?? ""}</td>
-                  <td>{row.deliveryDate ?? ""}</td>
-                  <td className="text-end">{row.quantity === null ? "" : formatNumber(row.quantity)}</td>
-                  <td>{row.unit ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
-    </div>
-  );
+            {/* New products */}
+            {result.newProducts.length > 0 && (
+                <details className="imports-details">
+                    <summary>{isImported ? "Nya produkter skapade" : "Nya produkter"} ({result.newProducts.length})</summary>
+
+                    <div className="imports-details-content">
+                        <ul className="mb-0">
+                            {result.newProducts.map((product) => (
+                                <li key={product.articleNumber}>{product.articleNumber} {product.name}</li>
+                            ))}
+                        </ul>
+                    </div>
+                </details>
+            )}
+
+            {/* Lines to import */}
+            {result.linesToImport.length > 0 && (
+                <details className="imports-details">
+                    <summary>{isImported ? "Sparade rader" : "Rader som sparas"} ({result.linesToImport.length})</summary>
+
+                    <div className="imports-details-content">
+                        <table className="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Rad</th>
+                                    <th>Uppdrag</th>
+                                    <th>Artikelnr</th>
+                                    <th>Produkt</th>
+                                    <th>Leveransdatum</th>
+                                    <th className="text-end">Antal</th>
+                                    <th>Ny produkt</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {result.linesToImport.map((line) => (
+                                    <tr key={line.rowNumbers.join("+")}>
+                                        <td>{line.rowNumbers.join(", ")}</td>
+                                        <td>{line.workOrder}</td>
+                                        <td>{line.articleNumber}</td>
+                                        <td>{line.productName}</td>
+                                        <td>{line.deliveryDate}</td>
+                                        <td className="text-end">{formatNumber(line.quantity)}</td>
+                                        <td>{line.isNewProduct ? "Ja" : ""}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            )}
+
+            {/* Skipped rows */}
+            {result.skippedRows.length > 0 && (
+                <details className="imports-details">
+                    <summary>Rader som inte sparas ({result.skippedRows.length})</summary>
+
+                    <div className="imports-details-content">
+                        <table className="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Rad</th>
+                                    <th>Orsak</th>
+                                    <th>Uppdrag</th>
+                                    <th>Status</th>
+                                    <th>Artikelnr</th>
+                                    <th>Namn</th>
+                                    <th>Leveransdatum</th>
+                                    <th className="text-end">Antal</th>
+                                    <th>Enhet</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {result.skippedRows.map((row) => (
+                                    <tr key={row.rowNumber}>
+                                        <td>{row.rowNumber}</td>
+                                        <td>{skipReasonTexts[row.reason] ?? row.reason}</td>
+                                        <td>{row.workOrder}</td>
+                                        <td>{row.status ?? ""}</td>
+                                        <td>{row.articleNumber ?? ""}</td>
+                                        <td>{row.name ?? ""}</td>
+                                        <td>{row.deliveryDate ?? ""}</td>
+                                        <td className="text-end">
+                                            {row.quantity === null ? "" : formatNumber(row.quantity)}
+                                        </td>
+                                        <td>{row.unit ?? ""}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            )}
+        </div>
+    );
 }
-
 type SummaryRowProps = {
   label: string;
   summary: MobigoLinesSummary;

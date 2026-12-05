@@ -215,7 +215,68 @@
     gap: 8px;
 }
 
+/* Import result summary "Förhandsgranskning"*/
+.imports-page .imports-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
 
+.imports-page .imports-summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.imports-page .imports-summary-label {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.imports-page .imports-summary-value {
+    color: var(--secon-blue);
+    font-size: 1.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Expandable import details in "Förhansgranskning"*/
+.imports-page .imports-details {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.imports-page .imports-details > summary {
+    padding: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    background-color: var(--surface);
+    transition: background-color 0.15s;
+}
+
+.imports-page .imports-details > summary:hover {
+    background-color: var(--bg);
+}
+
+.imports-page .imports-details[open] > summary {
+    border-bottom: 1px solid var(--border);
+}
+
+.imports-page .imports-details-content {
+    padding: 16px;
+    overflow-x: auto;
+}
+
+.imports-page .imports-details-content .table {
+    margin-bottom: 0;
+}
 
 /* Smaller screens */
 @media (max-width: 768px) {
@@ -225,5 +286,9 @@
 
     .imports-page .imports-row {
         flex-wrap: wrap;
+    }
+
+    .imports-page .imports-summary {
+        grid-template-columns: 1fr;
     }
 }

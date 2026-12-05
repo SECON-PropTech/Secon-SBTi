@@ -167,20 +167,47 @@ type ResultProps = {
 
 function Result({ result, isImported }: ResultProps) {
   return (
-    <div>
-      <h2 className="fs-4">{isImported ? "Resultat" : "Förhandsgranskning"}</h2>
+      <div className="imports-box mb-4">
+          <h2 className="fs-4 mb-4">{isImported ? "Importresultat" : "Förhandsgranskning"}</h2>
+      {/* Import summary */}
+      <div className="imports-summary">
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">{isImported ? "Importerade rader" : "Rader att importera"}</span>
+              <span className="imports-summary-value">{formatNumber(result.toImport.count)}</span>
+          </div>
 
-      <table className="table table-sm w-auto">
-        <tbody>
-          <tr><th>Fil</th><td>{result.fileName}</td></tr>
-          <tr><th>Företag</th><td>{result.company ?? "–"}</td></tr>
-          <tr><th>Period</th><td>{result.periodFrom ?? "?"} – {result.periodTo ?? "?"}</td></tr>
-          <tr><th>Konton</th><td>{result.accounts.map((account) => account.number + " " + account.name).join(", ")}</td></tr>
-          <tr><th>Preliminär</th><td>{result.isPreliminary ? "Ja" : "Nej"}</td></tr>
-          {result.importBatchId && <tr><th>Import-id</th><td>{result.importBatchId}</td></tr>}
-        </tbody>
-      </table>
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">{isImported ? "Importerat nettobelopp" : "Nettobelopp att importera"}</span>
+              <span className="imports-summary-value">{formatSek(result.toImport.netSek)}</span>
+          </div>
 
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">Redan importerade rader</span> {/* Is this nessesary to show? */}
+              <span className="imports-summary-value">{formatNumber(result.alreadyImported.count)}</span>
+          </div>
+
+          <div className="imports-summary-card">
+              <span className="imports-summary-label">{isImported ? "Nya leverantörer skapade" : "Nya leverantörer"}</span>
+              <span className="imports-summary-value">{formatNumber(result.newSuppliers.length)}</span>
+          </div>
+      </div>
+
+  {/* File information */}
+  <details className="imports-details">
+      <summary>Filinformation</summary>
+      <div className="imports-details-content">
+        <table className="table table-sm w-auto">
+              <tbody>
+                  <tr><th>Fil</th><td>{result.fileName}</td></tr>
+                  <tr><th>Företag</th><td>{result.company ?? "–"}</td></tr>
+                  <tr><th>Period</th><td>{result.periodFrom ?? "?"} – {result.periodTo ?? "?"}</td></tr>
+                  <tr><th>Konton</th><td>{result.accounts.map((account) => account.number + " " + account.name).join(", ")}</td></tr>
+                  <tr><th>Preliminär</th><td>{result.isPreliminary ? "Ja" : "Nej"}</td></tr>
+                  {result.importBatchId && <tr><th>Import-id</th><td>{result.importBatchId}</td></tr>}
+              </tbody>
+          </table>
+      </div>
+  </details>
       {result.blockers.map((code) => (
         <div key={code} className="alert alert-danger">
           {blockerTexts[code] ?? code}
@@ -194,65 +221,91 @@ function Result({ result, isImported }: ResultProps) {
         <div key={code} className="alert alert-warning">{warningTexts[code] ?? code}</div>
       ))}
 
-      <table className="table table-sm w-auto">
-        <thead>
-          <tr><th></th><th className="text-end">Rader</th><th className="text-end">Netto</th></tr>
-        </thead>
-        <tbody>
-          <SummaryRow label={isImported ? "Importerade" : "Importeras"} summary={result.toImport} />
-          <SummaryRow label="Redan importerade (hoppas över)" summary={result.alreadyImported} />
-          <SummaryRow label="Utan leverantör (sparas inte)" summary={result.withoutSupplier} />
-        </tbody>
-      </table>
+  {/* Detailed import summary */}
+  <details className="imports-details">
+      <summary>Detaljerad sammanställning</summary>
 
-      {result.issues.length > 0 && (
-        <>
-          <h3 className="fs-5">Avvikelser i filen</h3>
-          <ul>
-            {result.issues.map((issue) => (
-              <li key={issue.rowNumber + issue.code}>
-                Rad {issue.rowNumber}: {issueTexts[issue.code] ?? issue.code}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {result.newSuppliers.length > 0 && (
-        <>
-          <h3 className="fs-5">
-            {isImported ? "Nya leverantörer som skapades" : "Nya leverantörer som skapas"} ({result.newSuppliers.length})
-          </h3>
-          <ul>
-            {result.newSuppliers.map((name) => <li key={name}>{name}</li>)}
-          </ul>
-        </>
-      )}
-
-      {result.rowsWithoutSupplier.length > 0 && (
-        <>
-          <h3 className="fs-5">Rader utan leverantör ({result.rowsWithoutSupplier.length})</h3>
+      <div className="imports-details-content">
           <table className="table table-sm">
-            <thead>
-              <tr>
-                <th>Rad</th><th>Konto</th><th>Vernr</th><th>Datum</th><th>Text</th><th className="text-end">Netto</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.rowsWithoutSupplier.map((row) => (
-                <tr key={row.rowNumber}>
-                  <td>{row.rowNumber}</td>
-                  <td>{row.account}</td>
-                  <td>{row.voucher}</td>
-                  <td>{row.date}</td>
-                  <td>{row.text}</td>
-                  <td className="text-end">{formatSek(row.netSek)}</td>
-                </tr>
-              ))}
-            </tbody>
+              <thead>
+                  <tr>
+                      <th></th>
+                      <th className="text-end">Rader</th>
+                      <th className="text-end">Netto</th>
+                  </tr>
+              </thead>
+              <tbody>
+                  <SummaryRow label={isImported ? "Importerade" : "Importeras"} summary={result.toImport}/>
+                  <SummaryRow label="Redan importerade (hoppas över)" summary={result.alreadyImported}/>
+                  <SummaryRow label="Utan leverantör (sparas inte)" summary={result.withoutSupplier}/>
+              </tbody>
           </table>
-        </>
-      )}
+      </div>
+  </details>
+
+  {result.issues.length > 0 && (
+    <>
+      <h3 className="fs-5">Avvikelser i filen</h3>
+      <ul>
+        {result.issues.map((issue) => (
+          <li key={issue.rowNumber + issue.code}>
+            Rad {issue.rowNumber}: {issueTexts[issue.code] ?? issue.code}
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  {result.newSuppliers.length > 0 && (
+      <details className="imports-details">
+          <summary>
+              {isImported ? "Nya leverantörer skapade" : "Nya leverantörer"} ({result.newSuppliers.length})
+          </summary>
+
+          <div className="imports-details-content">
+              <ul className="mb-0">
+                  {result.newSuppliers.map((name) => (
+                      <li key={name}>{name}</li>
+                  ))}
+              </ul>
+          </div>
+      </details>
+  )}
+
+  {result.rowsWithoutSupplier.length > 0 && (
+      <details className="imports-details">
+          <summary>Rader utan leverantör ({result.rowsWithoutSupplier.length})</summary>
+
+          <div className="imports-details-content">
+              <table className="table table-sm">
+                  <thead>
+                      <tr>
+                          <th>Rad</th>
+                          <th>Konto</th>
+                          <th>Vernr</th>
+                          <th>Datum</th>
+                          <th>Text</th>
+                          <th className="text-end">Netto</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      {result.rowsWithoutSupplier.map((row) => (
+                          <tr key={row.rowNumber}>
+                              <td>{row.rowNumber}</td>
+                              <td>{row.account}</td>
+                              <td>{row.voucher}</td>
+                              <td>{row.date}</td>
+                              <td>{row.text}</td>
+                              <td className="text-end">
+                                  {formatSek(row.netSek)}
+                              </td>
+                          </tr>
+                      ))}
+                  </tbody>
+              </table>
+          </div>
+      </details>
+  )}
     </div>
   );
 }
