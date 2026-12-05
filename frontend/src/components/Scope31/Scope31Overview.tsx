@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import PurchaseForm from "./PurchaseForm";
 import PurchaseTable from "./PurchaseTable";
 import SupplierAllocationForm from "./SupplierAllocationForm";
+import AnnualPurchaseSummary from "./AnnualPurchaseSummary";
+import "./Scope31.css";
+
 import type {
   DemoPurchase,
   Purchase,
@@ -40,7 +43,10 @@ function toPurchaseRow(good: Purchase): DemoPurchase {
 /** Displays and manages purchased goods and services for a reporting year. */
 export default function Scope31Overview() {
   const [activeTab, setActiveTab] = useState<PurchaseType>("goods");
-  const [selectedPeriod, setSelectedPeriod] = useState("2026");
+  const currentYear = new Date().getFullYear();
+  const [selectedPeriod, setSelectedPeriod] = useState(String(currentYear));
+  const [reportReloadCount, setReportReloadCount] = useState(0);
+
   const [purchases, setPurchases] = useState<DemoPurchase[]>([]);
   const [allocationEditingId, setAllocationEditingId] = useState<string | null>(null);
 
@@ -225,6 +231,7 @@ export default function Scope31Overview() {
         });
 
         setMessage("Varan har sparats.");
+        setReportReloadCount((count) => count + 1);
         handleCancel();
       } catch (error) {
         setSaveError(
@@ -294,9 +301,12 @@ export default function Scope31Overview() {
         disabled={navigationDisabled}
         onChange={(event) => handlePeriodChange(event.target.value)}
       >
-        <option value="2025">2025</option>
-        <option value="2026">2026</option>
+        {Array.from({ length: currentYear - 2019 }, (_, index) => currentYear - index).map((year) => (
+          <option key={year} value={year}>{year}</option>
+        ))}
       </select>
+      <p>Rapportperiod: {selectedPeriod}-01-01 – {selectedPeriod}-12-31</p>
+      <AnnualPurchaseSummary key={`${selectedPeriod}-${reportReloadCount}`} year={selectedPeriod} />
 
       <nav aria-label="Typ av inköp">
         <button
