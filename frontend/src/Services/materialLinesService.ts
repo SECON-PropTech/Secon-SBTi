@@ -1,5 +1,6 @@
 //Communicates with MaterialLinesController in the backend API
 import type { MaterialLineRequest } from "../types/materialLine";
+import { NO_PERMISSION_MESSAGE } from "../utils/noPermission";
 
 //Adds a new sales line
 export async function createMaterialLine(body: MaterialLineRequest): Promise<void> {
@@ -12,6 +13,17 @@ export async function createMaterialLine(body: MaterialLineRequest): Promise<voi
 export async function updateMaterialLine(id: string, body: MaterialLineRequest): Promise<void> {
     const response = await send("/api/material-lines/" + id, "PUT", body);
 
+    await throwIfFailed(response);
+}
+
+// Removes one line
+export async function deleteMaterialLine(id: string): Promise<void> {
+    const response = await send("/api/material-lines/" + id, "DELETE");
+
+    //404 means the line is already gone
+    if (response.status === 404) {
+        return;
+    }
     await throwIfFailed(response);
 }
 
@@ -49,11 +61,15 @@ async function throwIfFailed(response : Response): Promise<void> {
        throw new Error(message);
     }
     
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
     //404. Someone else removed the line while it was open here
     if (response.status === 404) {
         throw new Error("Raden finns inte längre. Ladda om sidan.");
     }
-    throw new Error("Kunde inte spara (" + response.status + ")");
+    throw new Error("Något gick fel (" + response.status + ")");
 }
 
 //Picks out the first message from the backend

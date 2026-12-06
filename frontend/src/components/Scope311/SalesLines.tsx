@@ -3,10 +3,11 @@ import { PackageCheck, CircleCheck } from "lucide-react";
 import type { MaterialLine, MaterialLineDraft } from "../../types/materialLine";
 import { getProductPeriod } from "../../Services/soldProductsService";
 import SalesLineRow from "./SalesLineRow";
-import { createMaterialLine, updateMaterialLine } from "../../Services/materialLinesService";
+import { createMaterialLine, deleteMaterialLine, updateMaterialLine } from "../../Services/materialLinesService";
 import { createLineDraft, createNewDraft, findLineErrors, isLineDraftChanged, lineDraftToRequest } from "../../utils/materialLineDraft";
 import SalesLineForm from "./SalesLineForm";
 import AddButton from "./AddButton";
+import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 
 type Props = {
     productId: string;
@@ -23,11 +24,15 @@ function SalesLines({ productId, year, onChanged }: Props) {
     //new while adding, the line id while editing, null when nothing is edited
     const [editingId, setEditingId] = useState<string | null>(null);
     const [draft, setDraft] = useState<MaterialLineDraft | null>(null);
+    const [lineToDelete, setLineToDelete] = useState<MaterialLine | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [movedToYear, setMovedToYear] = useState<string | null>(null);
 
     //true while a save is on its way to backend
     const [isSaving, setIsSaving] = useState(false);
+    
+    //true while a delete is on its way to backend
+    const [isDeleting, setIsDeleting] = useState(false);
     const [reloadCount, setReloadCount] = useState(0);
 
     //runs when the row is opened and again when the year changes
@@ -36,8 +41,8 @@ function SalesLines({ productId, year, onChanged }: Props) {
             setLines(data);
             setLoadError(null);
         })
-        .catch(() => {
-            setLoadError("Kunde inte hämta försäljningen.");
+        .catch((error: Error) => {
+            setLoadError(error.message);
         });
     }, [productId, year, reloadCount]);
 
@@ -46,6 +51,9 @@ function SalesLines({ productId, year, onChanged }: Props) {
     const errors = draft ? findLineErrors(draft) : {};
     const canSave = !isSaving && draft !== null && Object.keys(errors).length === 0 &&
     (editingLine === null || isLineDraftChanged(draft, editingLine));
+
+    //only used by the dialog, to show what Antal becomes after the removal
+    const total = lines?.reduce((sum, line) => sum + line.quantity, 0) ?? 0;
 
     //Starts a new empty line at the bottom of the list
     function startAdd() {
@@ -100,6 +108,22 @@ function SalesLines({ productId, year, onChanged }: Props) {
         .finally(() => setIsSaving(false));
     }    
 
+    //removes a line
+    function remove(line: MaterialLine) {
+        setIsDeleting(true);
+
+        deleteMaterialLine(line.id).then(() => {
+            setLineToDelete(null);
+            setReloadCount(reloadCount + 1);
+            onChanged();
+        })
+        .catch((error: Error) => {
+            setLineToDelete(null);
+            setSaveError(error.message);
+        })
+        .finally(() => setIsDeleting(false));
+    }
+
     let content;
     if(loadError !== null) {
         content = <div className="alert alert-danger py-2">
@@ -128,7 +152,8 @@ function SalesLines({ productId, year, onChanged }: Props) {
                         <SalesLineForm key={line.id} draft={draft} errors={errors}
                         canSave={canSave} onChange={changeDraft} onSave={save} onCancel={closeEdit}/> ) :
                         (
-                        <SalesLineRow key={line.id} line={line} onEdit={() => startEdit(line)}/>)
+                        <SalesLineRow key={line.id} line={line} onEdit={() => startEdit(line)}
+                        onDelete={() => setLineToDelete(line)}/>)
                     ))}
 
                     {/*new line stays at the bottom until it is saved */}
@@ -165,6 +190,14 @@ function SalesLines({ productId, year, onChanged }: Props) {
                 <div className="energy-saved-toast">
                     <CircleCheck size={16}/> Raden flyttades till {movedToYear}
                 </div>
+            )}
+            
+            {lineToDelete !== null && (
+                <ConfirmDeleteDialog line={lineToDelete}
+                newTotal={total - lineToDelete.quantity}
+                isDeleting={isDeleting}
+                onCancel={() => setLineToDelete(null)}
+                onDelete={() => remove(lineToDelete)}/>
             )}
         </div>
     )
