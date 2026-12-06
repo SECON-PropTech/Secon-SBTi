@@ -14,6 +14,7 @@ namespace SeconSbtiBackend.Controllers;
 public class UsersController(IRoleService roleService, IUserService userService) : ControllerBase
 {
     private const string EmailTakenMessage = "Det finns redan en användare med den e-postadressen.";
+    private const string LastUserManagerMessage = "Minst en användare som kan logga in måste kunna hantera användare.";
 
     [HttpGet]
     [HasAnyPermission(Permission.ManageUsers, Permission.ManageRoles)]
@@ -78,6 +79,7 @@ public class UsersController(IRoleService roleService, IUserService userService)
         {
             UserOutcome.Ok => NoContent(),
             UserOutcome.NotFound => NotFound(),
+            UserOutcome.LastUserManager => Conflict(new { message = LastUserManagerMessage }),
             _ => throw new InvalidOperationException($"Unexpected outcome: {outcome}")
         };
     }
@@ -97,6 +99,7 @@ public class UsersController(IRoleService roleService, IUserService userService)
                 message = "Användaren är kopplad till sparade uppgifter, till exempel importer, och kan inte tas bort. " +
                           "Ta bort lösenordet i stället så kan användaren inte logga in."
             }),
+            UserOutcome.LastUserManager => Conflict(new { message = LastUserManagerMessage }),
             _ => throw new InvalidOperationException($"Unexpected outcome: {outcome}")
         };
     }

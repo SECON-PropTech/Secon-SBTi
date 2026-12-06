@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
@@ -10,9 +11,12 @@ namespace SeconSbtiBackend.Services;
 /// <summary>
 /// Users are created and managed by admins. Email normalization and password hashing are done by the auth service.
 /// A user without a password is not activated and can't log in.
+/// At least one activated user must keep the ManageUsers permission, so admins can't lock everyone out.
 /// </summary>
 public class UserService(ApplicationDbContext dbContext, IAuthService authService) : IUserService
 {
+    private const string ManageUsersPermission = nameof(Permission.ManageUsers);
+
     public async Task<UserDTO?> CreateAsync(CreateUserRequest request)
     {
         var email = authService.NormalizeEmail(request.Email!);
@@ -97,6 +101,9 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
         if (user is null)
             return UserOutcome.NotFound;
 
+        if (await IsLastActiveUserManagerAsync(id))
+            return UserOutcome.LastUserManager;
+
         user.PasswordHash = null;
         await dbContext.SaveChangesAsync();
 
@@ -109,6 +116,10 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
 
         if (user is null)
             return UserOutcome.NotFound;
+
+        // Checked before saving, so the last admin isn't told to remove their password instead (HasData).
+        if (await IsLastActiveUserManagerAsync(id))
+            return UserOutcome.LastUserManager;
 
         dbContext.AppUsers.Remove(user);
 
@@ -126,6 +137,23 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
         }
 
         return UserOutcome.Ok;
+    }
+
+    /// <summary>
+    /// True if the user is the only activated user (has a password) with the ManageUsers permission.
+    /// </summary>
+    private async Task<bool> IsLastActiveUserManagerAsync(Guid userId)
+    {
+        var activeManagerIds = await dbContext.AppUsers
+            .Where(user => user.PasswordHash != null)
+            .Where(user => user.Roles
+                .SelectMany(role => role.RolePermissions)
+                .Any(rolePermission => rolePermission.Permission == ManageUsersPermission))
+            .Select(user => user.Id)
+            .Take(2)
+            .ToListAsync();
+
+        return activeManagerIds is [var onlyId] && onlyId == userId;
     }
 
     private Task<bool> IsEmailTakenAsync(string email, Guid? exceptId = null) =>

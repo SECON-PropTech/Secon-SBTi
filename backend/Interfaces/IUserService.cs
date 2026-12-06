@@ -7,7 +7,8 @@ public enum UserOutcome
     Ok,
     NotFound,
     EmailTaken,
-    HasData
+    HasData,
+    LastUserManager
 }
 
 public interface IUserService

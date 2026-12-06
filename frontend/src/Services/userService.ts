@@ -76,7 +76,8 @@ async function errorMessage(response: Response): Promise<string> {
     const body = await response.json().catch(() => null) as
         { message?: string; errors?: Record<string, string[]> } | null;
 
-    // 409: the email is taken, or the user has saved data and can't be deleted.
+    // 409: the email is taken, the user has saved data and can't be deleted,
+    // or the user is the last one who can log in and manage users.
     if (body?.message) {
         return body.message;
     }
