@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
+using SeconSbtiBackend.Validation;
 
 using SeconSbtiBackend.Models;
 
@@ -14,14 +16,28 @@ namespace SeconSbtiBackend.Controllers;
 [Route("api/auth")]
 public class AuthController(IAuthService authService) : ControllerBase
 {
+    /// <summary>
+    /// Lets developers create a user without logging in, e.g. the first one in a new database.
+    /// </summary>
     [HttpPost("register")]
-    public async Task<ActionResult<UserDTO>> Register(RegisterRequestDTO request)
+    [DevelopmentOnly]
+    [Tags("Dev only")]
+    [EndpointDescription(
+        "Only available in the Development environment.")]
+    [ProducesResponseType(typeof(UserDTO), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UserDTO>> Register(CreateUserRequest request, [FromServices] IUserService userService)
     {
-        var user = await authService.RegisterAsync(request);
-        if(user is null)
-            return Conflict(new { message = "Det finns redan ett konto med den e-postadressen."});
+        // Without a password the new user can't log in, and in a new database nobody else can set one.
+        if (request.Password is null)
+            return this.FieldValidationProblem("password", "Ange ett lösenord.");
 
-        return StatusCode(StatusCodes.Status201Created, ToDto(user));
+        var user = await userService.CreateAsync(request);
+
+        if (user is null)
+            return Conflict(new { message = "Det finns redan en användare med den e-postadressen." });
+
+        return StatusCode(StatusCodes.Status201Created, user);
     }
 
     [HttpPost("login")]

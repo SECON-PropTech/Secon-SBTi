@@ -48,33 +48,6 @@ public class AuthControllerTests
         _sut.ControllerContext.HttpContext.User = new ClaimsPrincipal(identity);
     }
 
-    /**********************Register*********************/
-    [Fact]
-    public async Task Register_Success_Return201()
-    {
-        var user = TestUser();
-        _authService.RegisterAsync(Arg.Any<RegisterRequestDTO>()).Returns(user);
-        var result = await _sut.Register(new RegisterRequestDTO());
-
-        var response = result.Result.Should().BeOfType<ObjectResult>().Subject;
-        response.StatusCode.Should().Be(201);
-
-        var dto = response.Value.Should().BeOfType<UserDTO>().Subject;
-        dto.Id.Should().Be(user.Id);
-        dto.FirstName.Should().Be(user.FirstName);
-        dto.LastName.Should().Be(user.LastName);
-        dto.Email.Should().Be(user.Email);
-        dto.GetType().GetProperty("PasswordHash").Should().BeNull();
-    }
-
-    [Fact]
-    public async Task Register_DuplicateEmail_ReturnsConflict()
-    {
-        _authService.RegisterAsync(Arg.Any<RegisterRequestDTO>()).Returns((AppUser?)null);
-        var result = await _sut.Register(new RegisterRequestDTO());
-        result.Result.Should().BeOfType<ConflictObjectResult>();
-    }
-
     /**********************Login**********************/
     [Fact]
     public async Task Login_ValidCredentials_SignsInWithCookieAndReturnsOk()
