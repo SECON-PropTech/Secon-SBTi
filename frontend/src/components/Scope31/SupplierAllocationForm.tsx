@@ -81,6 +81,9 @@ export default function SupplierAllocationForm({
     const total = allocations.reduce((sum, item) =>
         sum + (Number.isFinite(item.share) ? item.share : 0), 0);
 
+    const remainingPercentage = (1 - total) * 100;
+    const remainingText = percent.format(Math.abs(remainingPercentage));
+
     function updateRow(id: string, change: Partial<Pick<DraftRow, "purchaseCategoryId" | "percentage">>) {
         setRows((current) => current.map((row) => row.id === id ? { ...row, ...change } : row));
         setSaveError("");
@@ -187,7 +190,17 @@ export default function SupplierAllocationForm({
                     >
                         Lägg till kategori
                     </button>
-                    <p className="mt-3"><strong>Totalt</strong> {percent.format(total * 100)} %</p>
+                    <p className="mt-3">
+
+                        <strong>Totalt</strong> {percent.format(total * 100)} %
+                        {remainingText !== "0" && (
+                            <span className="ms-2">
+                                {remainingPercentage > 0
+                                    ? `, ${remainingText} % kvar att fördela`
+                                    : `Minska med ${remainingText} procentenheter`}
+                            </span>
+                        )}
+                    </p>
                 </>
             )}
 

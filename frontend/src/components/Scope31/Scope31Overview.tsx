@@ -19,7 +19,7 @@ import {
   getSuppliers,
   type SupplierOption,
 } from "../../Services/suppliersService";
-import "./Scope31.css";
+
 
 /** Converts a saved good to the row format shared by the table and form. */
 function toPurchaseRow(good: Purchase): DemoPurchase {
