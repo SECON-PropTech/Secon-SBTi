@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ChevronRight, Info, TriangleAlert, Pencil, Check, X } from "lucide-react";
 
 import AddButton from "../Scope311/AddButton";
@@ -34,7 +34,9 @@ type Props = {
         productId: string,
         groupId: string,
         groupName: string
-    ) => void;    
+    ) => void;  
+    editingEntryId: string | null;
+    setEditingEntryId: (entryId: string | null) => void;  
 }
 
 const formatNumber = (value: number) =>
@@ -56,14 +58,13 @@ function FoldOutRow({
     onEntryUpdated,
     groups,
     onProductGroupUpdated,
+    editingEntryId,
+    setEditingEntryId,
 
 }: Props) {
     // Check if the product is missing its group or material information.
     const missingGroup = product.groupId === null;
     const missingMaterials = materials.length === 0;
-
-    // Tracks which period entry is currently being edited.
-    const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
 
     // Tracks product group editing.
     const [isEditingGroup, setIsEditingGroup] = useState(false);
@@ -77,15 +78,10 @@ function FoldOutRow({
 
         if (entries.length === 1) {
             setEditingEntryId(entries[0].id);
-        }
-    }
-
-    // Resets editing when the product row is closed.
-    useEffect(() => {
-        if (!isOpen) {
+        } else {
             setEditingEntryId(null);
         }
-    }, [isOpen]);
+    }
 
     // Starts editing the product group.
     function handleEditGroup() {
@@ -153,9 +149,9 @@ function FoldOutRow({
                         return;
                     }
 
-                    if (isOpen) {
-                        setEditingEntryId(null);
-                    }
+                if (isOpen && entries.some((entry) => entry.id === editingEntryId)) {
+                    setEditingEntryId(null);
+                }
 
                     onToggle();
                 }}
@@ -208,7 +204,7 @@ function FoldOutRow({
                                 <option value="">Välj grupp</option>
 
                                 {groups.map((group) => (
-                                    <option key={group.id} value={group.id}> {group.name}</option>
+                                    <option key={group.id} value={group.id}>{group.name}</option>
                                 ))}
                             </select>
 

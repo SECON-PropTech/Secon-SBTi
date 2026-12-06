@@ -1,6 +1,7 @@
-import { Calculator, Recycle, TriangleAlert, Pencil } from "lucide-react";
+import { Calculator, Recycle, TriangleAlert, Pencil, CircleCheckBig, EqualApproximately } from "lucide-react";
 import EditPeriodEntry from "./EditPeriodEntry";
 import { updateProductPeriodEntry } from "../../Services/soldProductsService";
+import { formatDate } from "../../utils/format";
 import type { SoldProducts, ProductMaterial, ProductPeriodEntry, UpdateProductPeriodEntry} from "../../types/soldProducts";
 
 // Data sent from FoldOutRow
@@ -98,8 +99,14 @@ function ProductDetails({
                 </div>
 
                 <div>
-                    <dt>Kommentar</dt>
-                    <dd>{product.comment ?? "Ingen kommentar"}</dd>
+                    <div>
+                        <dt>Kommentar</dt>
+                        <dd>
+                            {product.comment?.trim() || (
+                                <span className="energy-no-comment">Ingen kommentar</span>
+                            )}
+                        </dd>
+                    </div>
                 </div>
             </dl>
             {/* A list of the materiala and their end-of-life treatment*/}
@@ -174,14 +181,21 @@ function ProductDetails({
                                     />
                                 ) : (
                                     <tr key={entry.id}>
-                                        <td>{entry.date}</td>
+                                        <td>{formatDate(entry.date)}</td>
                                         <td className="text-end">{formatNumber(entry.quantity)}</td>
                                         <td>
-                                            {entry.measurementQuality === "measured"
-                                                ? "Uppmätt"
-                                                : "Uppskattad"}
+                                            <span className="energy-sales-quality">
+                                                {entry.measurementQuality === "measured"
+                                                    ? <CircleCheckBig size={14} />
+                                                    : <EqualApproximately size={14} />}
+                                                {entry.measurementQuality === "measured"
+                                                    ? "Uppmätt"
+                                                    : "Uppskattad"}
+                                            </span>
                                         </td>
-                                        <td>{entry.comment ?? "–"}</td>
+                                        <td>
+                                            {entry.comment?.trim() || <span className="energy-no-comment">Ingen kommentar</span>}
+                                        </td>
                                         <td className="text-end">
                                             <button
                                                 type="button"

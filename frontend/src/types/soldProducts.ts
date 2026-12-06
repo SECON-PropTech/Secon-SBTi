@@ -48,10 +48,7 @@ export type ProductGroup = {
 
 // Available filters for the product table.
 export type ProductFilter =
-    | "all"
-    | "incomplete"
-    | "missingMaterials"
-    | "missingGroup";
+    | "all" | "incomplete" ;
 
 // Available views in the sold products management section.
 export type SoldProductsManagementView =

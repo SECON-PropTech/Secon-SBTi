@@ -6,6 +6,7 @@ import type { SoldProducts, ProductMaterials } from "../types/soldProducts";
 
 import Table from "../components/Scope312/Table";
 import YearPicker from "../components/Scope311/YearPicker";
+import "../components/Scope311/EnergyConsumption.css";
 import "../components/Scope312/Scope312.css";
 
 // Months for filtering the report.
@@ -115,7 +116,7 @@ function Scope312HomePage() {
     }
 
   return (
-      <div className="energy-page">
+      <div className="energy-page scope312">
           <div className="d-flex justify-content-between align-items-start mb-4">
               <div>
                   <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>

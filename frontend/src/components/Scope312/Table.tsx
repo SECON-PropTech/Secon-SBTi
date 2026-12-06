@@ -26,10 +26,13 @@ const formatNumber = (value: number) =>
 function Table({ products, productMaterials, year, selectedMonth, onProductGroupUpdated }: Props) {
     // Folded out product-rows.
     const [openIds, setOpenIds] = useState<string[]>([]);
+
+    // Tracks which period entry is currently being edited.
+    const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
     
     // Tracks the selected product filter.
     const [productFilter, setProductFilter] = useState<ProductFilter>("all");
-    const productIds = products.map((product) => product.id);
+    const productIds = useMemo( () => products.map((product) => product.id), [products]);
     const [entries, setEntries] = useState<ProductPeriodEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -84,7 +87,7 @@ function Table({ products, productMaterials, year, selectedMonth, onProductGroup
         loadEntries();
 
         return () => { active = false; };
-    }, [productIds.join(","), year]);
+    }, [productIds, year]);
 
     // Filters periodposter after chosen time-period.
     const filteredEntries = useMemo(() => {
@@ -131,17 +134,11 @@ function Table({ products, productMaterials, year, selectedMonth, onProductGroup
     // Counts all the product with missing data and complete data.
     const incompleteCount = rows.filter((row) => row.incomplete).length;
     // Counts products with missing material or product group.
-    const missingMaterialsCount = rows.filter((row) => row.materials.length === 0).length;
-    const missingGroupCount = rows.filter((row) => row.product.groupId === null).length;
     const countedCount = rows.filter((row) => row.materials.length > 0).length;
-    // Filters witch products that will be shown in the table.
-    const visibleRows = rows.filter((row) => {switch (productFilter) {
-            case "incomplete": return row.incomplete;
-            case "missingMaterials": return row.materials.length === 0;
-            case "missingGroup": return row.product.groupId === null;
-            default: return true;
-        }
-    });
+    // Filters which products will be shown in the table.
+    const visibleRows = productFilter === "incomplete"
+        ? rows.filter((row) => row.incomplete)
+        : rows;
     // allOpen will be true when all the FoldOutRows are open.
     const allOpen = visibleRows.length > 0 &&
         visibleRows.every((row) => openIds.includes(row.product.id));
@@ -164,6 +161,12 @@ function Table({ products, productMaterials, year, selectedMonth, onProductGroup
         );
     }
 
+    // Changes the product filter and closes active editing.
+    function handleFilterChange(filter: ProductFilter) {
+        setProductFilter(filter);
+        setEditingEntryId(null);
+    }    
+
     // Will fold out or in a spedcifik row.
     function toggleRow(productId: string) {
         setOpenIds((previous) =>
@@ -176,6 +179,7 @@ function Table({ products, productMaterials, year, selectedMonth, onProductGroup
     function toggleAll() {
         if (allOpen) {
             setOpenIds([]);
+            setEditingEntryId(null);
         } else {
             setOpenIds(visibleRows.map((row) => row.product.id));
         }
@@ -223,7 +227,7 @@ function Table({ products, productMaterials, year, selectedMonth, onProductGroup
                                     ? "energy-chip energy-chip-active"
                                     : "energy-chip"
                             }
-                            onClick={() => setProductFilter("all")}
+                            onClick={() => handleFilterChange("all")}
                         >
                             Alla
                             <span className="energy-chip-count">{rows.length}</span>
@@ -236,43 +240,11 @@ function Table({ products, productMaterials, year, selectedMonth, onProductGroup
                                     ? "energy-chip energy-chip-warning"
                                     : "energy-chip"
                             }
-                            onClick={() => setProductFilter("incomplete")}
+                            onClick={() => handleFilterChange("incomplete")}
                         >
                             <TriangleAlert size={16} className="energy-warning-icon" />
                             Behöver kompletteras
                             <span className="energy-chip-count">{incompleteCount}</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            className={
-                                productFilter === "missingMaterials"
-                                    ? "energy-chip energy-chip-warning"
-                                    : "energy-chip"
-                            }
-                            onClick={() => setProductFilter("missingMaterials")}
-                        >
-                            <TriangleAlert size={16} className="energy-warning-icon" />
-                            Saknar materialuppgifter
-                            <span className="energy-chip-count">
-                                {missingMaterialsCount}
-                            </span>
-                        </button>
-
-                        <button
-                            type="button"
-                            className={
-                                productFilter === "missingGroup"
-                                    ? "energy-chip energy-chip-warning"
-                                    : "energy-chip"
-                            }
-                            onClick={() => setProductFilter("missingGroup")}
-                        >
-                            <TriangleAlert size={16} className="energy-warning-icon" />
-                            Saknar produktgrupp
-                            <span className="energy-chip-count">
-                                {missingGroupCount}
-                            </span>
                         </button>
 
                         <span className="d-flex align-items-center gap-1 text-secondary">
@@ -332,6 +304,8 @@ function Table({ products, productMaterials, year, selectedMonth, onProductGroup
                                     onEntryUpdated={handleEntryUpdated}
                                     groups={groups}
                                     onProductGroupUpdated={onProductGroupUpdated}
+                                    editingEntryId={editingEntryId}
+                                    setEditingEntryId={setEditingEntryId}
                                 />
                             ))}
                         </tbody>
