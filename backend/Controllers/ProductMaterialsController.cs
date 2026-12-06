@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.DTOs.Scope312;
 using SeconSbtiBackend.Services;
 
@@ -10,6 +11,7 @@ public sealed class ProductMaterialsController(
     ProductMaterialQueryService productMaterialQueryService) : ControllerBase
 {
     // Hämtar materialuppgifter för en enskild produkt.
+    [HasPermission(Permission.ReadScope312)]
     [HttpGet("{productId:guid}")]
     public async Task<ActionResult<ProductMaterialsResponse>> GetProductMaterials(
         Guid productId,
@@ -27,6 +29,7 @@ public sealed class ProductMaterialsController(
     }
 
     // Hämtar alla produkter med deras materialuppgifter.
+    [HasPermission(Permission.ReadScope312)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProductMaterialsResponse>>> GetAllProductMaterials(
         CancellationToken cancellationToken)
@@ -36,6 +39,4 @@ public sealed class ProductMaterialsController(
 
         return Ok(products);
     }
-
-
 }
