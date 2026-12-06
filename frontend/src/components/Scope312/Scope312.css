@@ -200,16 +200,75 @@
     top: calc(100% + 8px);
 }
 
-.btn.btn-sm.btn-outline-secondary {
-    color: rgb(65, 69, 74);
-    border-color: white;
+/* Period entries table */
+.energy-page .energy-sales-table {
+    width: 100%;
+    font-size: 0.875rem;
 }
 
-.btn.btn-sm.btn-outline-secondary:hover {
+.energy-page .energy-sales-table th {
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.energy-page .energy-sales-table td {
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.energy-page .energy-sales-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* Editable fields */
+.energy-page .energy-field {
+    max-width: 100%;
+}
+
+.energy-page .energy-number-field {
+    width: 90px;
+}
+
+.energy-page .energy-sales-date-field {
+    width: 150px;
+}
+
+.energy-page select.energy-field {
+    width: 170px;
+}
+
+/* Edit and cancel buttons */
+.energy-page .energy-edit-button {
+    border: none;
+    color: var(--text-muted);
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.energy-page .energy-edit-button:hover:not(:disabled) {
+    background-color: rgb(0 0 0 / 3%);
+    color: var(--secon-blue);
+}
+
+/* Save button */
+.energy-page .energy-save-button {
+    border: 1px solid var(--secon-blue);
+    background-color: var(--secon-blue);
     color: white;
-    border-color: white;
 }
 
+.energy-page .energy-save-button:hover:not(:disabled) {
+    background-color: #26478a;
+    border-color: #26478a;
+    color: white;
+}
+
+.energy-page .energy-save-button:disabled {
+    opacity: 0.45;
+}
 
 /* Anpassning för mindre skärmar */
 @media (max-width: 768px) {
