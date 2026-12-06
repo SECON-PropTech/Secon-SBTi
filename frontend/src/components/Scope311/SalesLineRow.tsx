@@ -1,14 +1,15 @@
-import { CircleCheckBig, EqualApproximately, Pencil } from "lucide-react";
+import { CircleCheckBig, EqualApproximately, Pencil, Trash2 } from "lucide-react";
 import type { MaterialLine } from "../../types/materialLine";
 import { formatDate, formatNumber } from "../../utils/format";
 
 type Props = {
     line: MaterialLine;
     onEdit: () => void;
+    onDelete: () => void;
 };
 
 //One sales line in the list under a product
-function SalesLineRow({ line, onEdit }: Props) {
+function SalesLineRow({ line, onEdit, onDelete }: Props) {
     const isMeasured = line.measurementQuality === "measured";
 
     return (
@@ -20,7 +21,7 @@ function SalesLineRow({ line, onEdit }: Props) {
             <td>
                 <span className="energy-sales-quality">
                     {isMeasured ? <CircleCheckBig size={14}/> : <EqualApproximately size={14}/>}
-                    {isMeasured ? "Verifierad" : "Uppskattad"}
+                    {isMeasured ? "Verifierat" : "Uppskattat"}
                 </span>
             </td>
 
@@ -33,6 +34,12 @@ function SalesLineRow({ line, onEdit }: Props) {
                 onClick={onEdit}>
                     <Pencil size={16}/>
                 </button>
+
+                <button type="button" aria-label="Ta bort försäljning"
+                className="btn btn-sm energy-edit-button" onClick={onDelete}>
+                    <Trash2 size={16}/>
+                </button>
+
             </td>
         </tr>
     );

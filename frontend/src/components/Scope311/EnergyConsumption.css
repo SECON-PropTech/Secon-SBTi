@@ -19,12 +19,75 @@
   padding: 24px;
 }
 
+/*      THE YEAR'S TOTAL UNDER THE HEADING */
+.energy-page .energy-summary {
+  margin: 20px 0 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
 
+.energy-page .energy-summary-total {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
 
 .energy-page .energy-table-header th {
   background-color: var(--secon-blue-soft);
   color: white;
   white-space: nowrap;
+}
+
+
+/*      THE YEAR PICKER */
+.energy-page .energy-year-picker {
+  display: inline-flex;
+  align-items: stretch;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--surface);
+  overflow: hidden;
+}
+
+.energy-page .energy-year-arrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border: none;
+  background-color: transparent;
+  color: var(--text-muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.energy-page .energy-year-arrow:hover:not(:disabled) {
+  background-color: var(--secon-blue-light-background);
+  color: var(--secon-blue);
+}
+
+.energy-page .energy-year-arrow:disabled {
+  opacity: 0.4;
+}
+
+.energy-page .energy-year-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+.energy-page .energy-year-select {
+  border: none;
+  background-color: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.energy-page .energy-year-select:focus {
+  outline: none;
 }
 
 
@@ -63,7 +126,14 @@
 .energy-page .energy-edit-button {
   border: none;
   color: var(--text-muted);
+  transition: background-color 0.15s, color 0.15s;
 }
+
+.energy-page .energy-edit-button:hover:not(:disabled) {
+  background-color: rgb(0 0 0 / 3%);
+  color: var(--secon-blue);
+}
+
 
  /*     DETAILS UNDER A ROW*/
 .energy-page .energy-details-row > td {
@@ -107,11 +177,13 @@
   border-radius: 999px;
   background-color: var(--surface);
   color: var(--text);
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
 
-.energy-page .energy-chip-count {
-  color: var(--text-muted);
+.energy-page .energy-chip:hover {
+  border-color: var(--energy-dashed);
+  background-color: rgb(0 0 0 / 4%);
 }
 
 
@@ -125,6 +197,9 @@
   background-color: var(--energy-warning-light);
 }
 
+.energy-page .energy-zap-icon {
+  color: var(--secon-blue);
+}
 
 .energy-page .energy-outline-button {
   background-color: var(--surface);
@@ -132,6 +207,33 @@
   border-radius: 8px;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.energy-page .energy-fold-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
+  color: var(--text-muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.energy-page .energy-fold-button:hover {
+  background-color: rgb(0 0 0 / 6%);
+  color: var(--secon-blue);
+}
+
+.energy-page .energy-fold-icon {
+  transition: transform 0.2s ease;
+}
+
+.energy-page .energy-fold-button[aria-expanded="true"] .energy-fold-icon {
+  transform: rotate(180deg);
 }
 
 /*      VALUES THAT ARE MISSING */
@@ -156,8 +258,8 @@
   color: var(--text-muted);
   font-size: 0.85rem;
   white-space: nowrap;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
-
 
 .energy-page .energy-add-button-warning {
   border-color: var(--energy-warning);
@@ -165,6 +267,19 @@
   color: var(--text);
   font-weight: 600;
 }
+
+.energy-page .energy-add-button:hover {
+  border-color: var(--secon-blue);
+  background-color: var(--secon-blue-light-background);
+  color: var(--secon-blue);
+}
+
+.energy-page .energy-add-button-warning:hover {
+  border-color: var(--energy-warning);
+  background-color: #f8e7c4;
+  color: var(--text);
+}
+
 
 /*        MEASUREMENT QUALITY (UPPMÄTT/UPPSKATTAD) */
 .energy-page .energy-pill {
@@ -370,6 +485,24 @@
   --bs-backdrop-opacity: 0.45;
 }
 
+/*        DELETE BUTTON   */
+
+.energy-page .energy-delete-button {
+  border: 1px solid var(--text);
+  background-color: var(--text);
+  color: white;
+}
+
+.energy-page .energy-delete-button:hover:not(:disabled) {
+  background-color: #12161f;
+  border-color: #12161f;
+  color: white;
+}
+
+.energy-page .energy-delete-button:disabled {
+  opacity: 0.45;
+}
+
 /*        CONFIRMATION AFTER SAVING */
 
 .energy-page .energy-saved-toast {
@@ -465,6 +598,26 @@
 .energy-page.scope311 .energy-details-grid dd.energy-details-number {
   font-weight: 600;
 }
+
+/*      SCOPE 3.11 ONLY     */
+/* ask frontend about these color changes before applying em for the rest of the team */
+.energy-page.scope311 {
+  --energy-row-hover: #eceef1;
+  --energy-details-bg: #f6f7f9;
+}
+
+.energy-page.scope311 .energy-row > td {
+  transition: background-color 0.15s ease;
+}
+
+.energy-page.scope311 .energy-details-row > td {
+  background-color: var(--energy-details-bg);
+}
+
+.energy-page.scope311 .energy-row-open:not(.energy-row-editing) > td {
+  background-color: var(--energy-row-hover);
+}
+
 
 /*        SMALL SCREENS */
 @media (max-width: 768px) {

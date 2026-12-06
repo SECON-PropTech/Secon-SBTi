@@ -7,6 +7,7 @@ import type {
     ProductPeriodEntry,
     UpdateProductPeriodEntry,
 } from "../types/soldProducts";
+import { NO_PERMISSION_MESSAGE } from "../utils/noPermission";
 
 // Fetch all product groups.
 export async function getProductGroups(): Promise<ProductGroup[]> {
@@ -15,8 +16,12 @@ export async function getProductGroups(): Promise<ProductGroup[]> {
         credentials: "include",
     });
 
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
     if (!response.ok) {
-        throw new Error("Kunde inte hämta produktgrupper");
+        throw new Error("Kunde inte hämta produktgrupper. Ladda om sidan.");
     }
 
     return await response.json() as ProductGroup[];
@@ -48,6 +53,10 @@ export async function getProductPeriod(
             credentials: "include",
         }
     );
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
 
     if (!response.ok) {
         throw new Error("Kunde inte hämta produktens periodposter");

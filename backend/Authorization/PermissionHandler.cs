@@ -17,9 +17,13 @@ public class PermissionHandler(IPermissionService permissionService) : Authoriza
             return;
         }
 
-        if (await permissionService.HasPermissionAsync(userId, requirement.Permission))
+        foreach (var permission in requirement.Permissions)
         {
-            context.Succeed(requirement);
+            if (await permissionService.HasPermissionAsync(userId, permission))
+            {
+                context.Succeed(requirement);
+                return;
+            }
         }
     }
 }
