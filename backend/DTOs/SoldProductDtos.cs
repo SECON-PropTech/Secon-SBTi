@@ -15,9 +15,9 @@ public record UpdateSoldProductRequest
 
 
     /// <summary>
-/// True only when the user intentionally changes or clears the product group.
-/// </summary>
-public bool UpdateGroup { get; init; }
+    /// True only when the user intentionally changes or clears the product group.
+    /// </summary>
+    public bool UpdateGroup { get; init; }
 
     /// <summary>
     /// Energy use per year in kWh. 0 is allowed (product uses no electricity).

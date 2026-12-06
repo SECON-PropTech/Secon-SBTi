@@ -7,44 +7,45 @@ using SeconSbtiBackend.Models;
 
 namespace tests.ControllersTests;
 
-public class ProductsControllerTest{
+public class ProductsControllerTests
+{
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure all values are saved.
     /// </summary>
     [Fact]
-public async Task Update_saves_the_new_values()
-{
-    using var dbContext = TestDatabase.Create();
-    var product = AddEmptyProduct(dbContext);
-
-    var fansGroup = new ProductGroup
+    public async Task Update_saves_the_new_values()
     {
-        Id = Guid.NewGuid(),
-        Name = "Fläktar"
-    };
+        using var dbContext = TestDatabase.Create();
+        var product = AddEmptyProduct(dbContext);
 
-    dbContext.ProductGroups.Add(fansGroup);
-    await dbContext.SaveChangesAsync();
-
-    var result = await new ProductsController(dbContext).Update(
-        product.Id,
-        new UpdateSoldProductRequest
+        var fansGroup = new ProductGroup
         {
-            groupId = fansGroup.Id,
-            UpdateGroup = true,
-            KwhPerYear = 50,
-            LifetimeYears = 10,
-            MeasurementQuality = "measured",
-            Comment = "Uppmätt 2025"
-        });
+            Id = Guid.NewGuid(),
+            Name = "Fläktar"
+        };
 
-    result.Should().BeOfType<NoContentResult>();
-    product.GroupId.Should().Be(fansGroup.Id);
-    product.KwhPerYear.Should().Be(50);
-    product.LifetimeYears.Should().Be(10);
-    product.MeasurementQuality.Should().Be("measured");
-    product.Comment.Should().Be("Uppmätt 2025");
-}
+        dbContext.ProductGroups.Add(fansGroup);
+        await dbContext.SaveChangesAsync();
+
+        var result = await new ProductsController(dbContext).Update(
+            product.Id,
+            new UpdateSoldProductRequest
+            {
+                groupId = fansGroup.Id,
+                UpdateGroup = true,
+                KwhPerYear = 50,
+                LifetimeYears = 10,
+                MeasurementQuality = "measured",
+                Comment = "Uppmätt 2025"
+            });
+
+        result.Should().BeOfType<NoContentResult>();
+        product.GroupId.Should().Be(fansGroup.Id);
+        product.KwhPerYear.Should().Be(50);
+        product.LifetimeYears.Should().Be(10);
+        product.MeasurementQuality.Should().Be("measured");
+        product.Comment.Should().Be("Uppmätt 2025");
+    }
 
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure null clears a value instead of turning it into 0 (IF-SG.03).
@@ -90,31 +91,31 @@ public async Task Update_saves_the_new_values()
     /// <summary>
     /// Tests the Update method of the ProductsController class to make sure an unknown group gives 400 Bad Request and nothing is changed.
     /// </summary>
-   [Fact]
-public async Task Update_returns_bad_request_for_unknown_group()
-{
-    using var dbContext = TestDatabase.Create();
-    var product = AddEmptyProduct(dbContext);
-    await dbContext.SaveChangesAsync();
+    [Fact]
+    public async Task Update_returns_bad_request_for_unknown_group()
+    {
+        using var dbContext = TestDatabase.Create();
+        var product = AddEmptyProduct(dbContext);
+        await dbContext.SaveChangesAsync();
 
-    var result = await new ProductsController(dbContext).Update(
-        product.Id,
-        new UpdateSoldProductRequest
-        {
-            groupId = Guid.NewGuid(),
-            UpdateGroup = true,
-            MeasurementQuality = "estimated"
-        });
+        var result = await new ProductsController(dbContext).Update(
+            product.Id,
+            new UpdateSoldProductRequest
+            {
+                groupId = Guid.NewGuid(),
+                UpdateGroup = true,
+                MeasurementQuality = "estimated"
+            });
 
-    var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
+        var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
 
-    errorResult.Value.Should()
-        .BeOfType<ValidationProblemDetails>()
-        .Which.Errors.Should()
-        .ContainKey(nameof(UpdateSoldProductRequest.groupId));
+        errorResult.Value.Should()
+            .BeOfType<ValidationProblemDetails>()
+            .Which.Errors.Should()
+            .ContainKey(nameof(UpdateSoldProductRequest.groupId));
 
-    product.GroupId.Should().BeNull();
-}
+        product.GroupId.Should().BeNull();
+    }
 
     [Fact]
     public async Task UpdateGroup_preserves_other_product_fields()
@@ -257,6 +258,134 @@ public async Task Update_returns_bad_request_for_unknown_group()
         result.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Update_energy_edit_preserves_group_changed_after_form_opened(
+    bool initiallyUngrouped,
+    bool changeGroupThroughGeneralUpdate)
+    {
+        using var dbContext = TestDatabase.Create();
+
+        var originalGroup = new ProductGroup
+        {
+            Id = Guid.NewGuid(),
+            Name = "Ursprunglig grupp"
+        };
+
+        var currentGroup = new ProductGroup
+        {
+            Id = Guid.NewGuid(),
+            Name = "Ny grupp"
+        };
+
+        dbContext.ProductGroups.AddRange(originalGroup, currentGroup);
+
+        var product = AddEmptyProduct(dbContext);
+        product.GroupId = initiallyUngrouped ? null : originalGroup.Id;
+        product.KwhPerYear = 50m;
+        product.LifetimeYears = 10m;
+        await dbContext.SaveChangesAsync();
+
+        // Formuläret har kvar gruppen som gällde när redigeringen började.
+        var energyRequest = new UpdateSoldProductRequest
+        {
+            groupId = product.GroupId,
+            KwhPerYear = 75m,
+            LifetimeYears = 10m,
+            MeasurementQuality = "measured",
+            Comment = "Uppdaterad energi"
+        };
+
+        var controller = new ProductsController(dbContext);
+
+        IActionResult groupResult;
+
+        if (changeGroupThroughGeneralUpdate)
+        {
+            groupResult = await controller.Update(
+                product.Id,
+                new UpdateSoldProductRequest
+                {
+                    groupId = currentGroup.Id,
+                    UpdateGroup = true,
+                    KwhPerYear = 50m,
+                    LifetimeYears = 10m,
+                    MeasurementQuality = "estimated"
+                });
+        }
+        else
+        {
+            groupResult = await controller.UpdateGroup(
+                product.Id,
+                new UpdateProductGroupRequest
+                {
+                    GroupId = currentGroup.Id
+                });
+        }
+
+        groupResult.Should().BeOfType<NoContentResult>();
+        dbContext.ChangeTracker.Clear();
+
+        var result = await controller.Update(product.Id, energyRequest);
+
+        result.Should().BeOfType<NoContentResult>();
+        dbContext.ChangeTracker.Clear();
+
+        var saved = await dbContext.SoldProducts.FindAsync(product.Id);
+
+        saved.Should().NotBeNull();
+        saved!.GroupId.Should().Be(currentGroup.Id);
+        saved.KwhPerYear.Should().Be(75m);
+        saved.LifetimeYears.Should().Be(10m);
+        saved.MeasurementQuality.Should().Be("measured");
+        saved.Comment.Should().Be("Uppdaterad energi");
+    }
+
+
+    [Fact]
+    public async Task Update_can_intentionally_clear_the_group()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        var group = new ProductGroup
+        {
+            Id = Guid.NewGuid(),
+            Name = "Fläktar"
+        };
+
+        dbContext.ProductGroups.Add(group);
+
+        var product = AddEmptyProduct(dbContext);
+        product.GroupId = group.Id;
+        product.KwhPerYear = 50m;
+        product.LifetimeYears = 10m;
+        await dbContext.SaveChangesAsync();
+
+        var result = await new ProductsController(dbContext).Update(
+            product.Id,
+            new UpdateSoldProductRequest
+            {
+                groupId = null,
+                UpdateGroup = true,
+                KwhPerYear = 50m,
+                LifetimeYears = 10m,
+                MeasurementQuality = "measured"
+            });
+
+        result.Should().BeOfType<NoContentResult>();
+        dbContext.ChangeTracker.Clear();
+
+        var saved = await dbContext.SoldProducts.FindAsync(product.Id);
+
+        saved.Should().NotBeNull();
+        saved!.GroupId.Should().BeNull();
+        saved.KwhPerYear.Should().Be(50m);
+        saved.LifetimeYears.Should().Be(10m);
+    }
+
     /// <summary>
     /// Test helper: adds a product without any data, like one that just came in from Mobigo.
     /// </summary>
@@ -272,4 +401,6 @@ public async Task Update_returns_bad_request_for_unknown_group()
         dbContext.SoldProducts.Add(product);
         return product;
     }
+
+
 }
