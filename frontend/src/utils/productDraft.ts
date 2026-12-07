@@ -23,14 +23,14 @@ function toText(value: number | null): string {
 const maxKwhPerYear = 1_000_000_000;
 const maxLifetimeYears = 1_000;
 
-//Builds the first draft from the product the user clicked on
 export function createDraft(product: EnergyProductRow): ProductDraft {
     return {
         groupId: product.groupId,
+        originalGroupId: product.groupId,
         kwhPerYear: toText(product.kwhPerYear),
         lifetimeYears: toText(product.lifetimeYears),
         measurementQuality: product.measurementQuality,
-        comment: product.comment ?? "", 
+        comment: product.comment ?? "",
     };
 }
 
@@ -68,11 +68,12 @@ export function findDraftErrors(draft: ProductDraft): DraftErrors {
     return errors;
 }
 
-// True when the user has changed something, so Spara is only on
-//when there is something to save
-export function isDraftChanged(draft: ProductDraft, product: EnergyProductRow): boolean {
+export function isDraftChanged(
+    draft: ProductDraft,
+    product: EnergyProductRow
+): boolean {
     return (
-        draft.groupId !== product.groupId ||
+        draft.groupId !== draft.originalGroupId ||
         toNumber(draft.kwhPerYear) !== product.kwhPerYear ||
         toNumber(draft.lifetimeYears) !== product.lifetimeYears ||
         draft.measurementQuality !== product.measurementQuality ||
@@ -80,14 +81,16 @@ export function isDraftChanged(draft: ProductDraft, product: EnergyProductRow): 
     );
 }
 
-// The body for PUT /api/products/{id}. All five fields
+
+
+// The original group is captured when editing starts, so later refreshes do not change the user's intent.
 export function draftToRequest(draft: ProductDraft): UpdateProductRequest {
     return {
         groupId: draft.groupId,
+        updateGroup: draft.groupId !== draft.originalGroupId,
         kwhPerYear: toNumber(draft.kwhPerYear),
         lifetimeYears: toNumber(draft.lifetimeYears),
         measurementQuality: draft.measurementQuality,
-        comment: draft.comment.trim() === "" ? null: draft.comment.trim(),
-    
+        comment: draft.comment.trim() === "" ? null : draft.comment.trim(),
     };
 }
