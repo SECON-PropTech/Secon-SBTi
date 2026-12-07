@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SeconSbtiBackend.Controllers;
 using SeconSbtiBackend.Data;
@@ -107,12 +108,9 @@ public class ProductsControllerTests
                 MeasurementQuality = "estimated"
             });
 
-        var errorResult = result.Should().BeOfType<ObjectResult>().Subject;
-
-        errorResult.Value.Should()
-            .BeOfType<ValidationProblemDetails>()
-            .Which.Errors.Should()
-            .ContainKey(nameof(UpdateSoldProductRequest.groupId));
+        ErrorsOf(result).Should()
+            .ContainKey(nameof(UpdateSoldProductRequest.groupId))
+            .WhoseValue.Should().Equal("Produktgruppen finns inte.");
 
         product.GroupId.Should().BeNull();
     }
@@ -389,6 +387,136 @@ public class ProductsControllerTests
     /// <summary>
     /// Test helper: adds a product without any data, like one that just came in from Mobigo.
     /// </summary>
+    /// <summary>
+    /// Tests the UpdateGroup method to make sure an unknown product gives 404 Not Found.
+    /// </summary>
+    [Fact]
+    public async Task UpdateGroup_returns_not_found_for_unknown_product()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        var result = await new ProductsController(dbContext).UpdateGroup(
+            Guid.NewGuid(),
+            new UpdateProductGroupRequest { GroupId = Guid.NewGuid() });
+
+        result.Should().BeOfType<NotFoundResult>();
+    }
+
+    /// <summary>
+    /// Tests the UpdateGroup method to make sure an unknown group gives 400 Bad Request and the product keeps its group.
+    /// </summary>
+    [Fact]
+    public async Task UpdateGroup_returns_bad_request_for_unknown_group()
+    {
+        using var dbContext = TestDatabase.Create();
+        var product = AddEmptyProduct(dbContext);
+        await dbContext.SaveChangesAsync();
+
+        var result = await new ProductsController(dbContext).UpdateGroup(
+            product.Id,
+            new UpdateProductGroupRequest { GroupId = Guid.NewGuid() });
+
+        ErrorsOf(result).Should().ContainKey("groupId");
+        product.GroupId.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Tests the Create method to make sure a product added from Scope 3.11 gets its energy values,
+    /// and that the Scope 3.12 values are left empty for the Scope 3.12 page to fill in.
+    /// </summary>
+    [Fact]
+    public async Task Create_from_Scope_311_saves_energy_values_and_leaves_materials_empty()
+    {
+        using var dbContext = TestDatabase.Create();
+        var group = new ProductGroup { Id = Guid.NewGuid(), Name = "Fläktar" };
+        dbContext.ProductGroups.Add(group);
+        await dbContext.SaveChangesAsync();
+
+        var result = await new ProductsController(dbContext).Create(new CreateSoldProductRequest
+        {
+            Name = " Fläkt Z ",
+            ArticleNo = " FZ-200 ",
+            GroupId = group.Id,
+            KwhPerYear = 45,
+            LifetimeYears = 15
+        });
+
+        var created = result.Should().BeOfType<ObjectResult>().Subject;
+        created.StatusCode.Should().Be(StatusCodes.Status201Created);
+
+        var product = dbContext.SoldProducts.Single();
+        product.Name.Should().Be("Fläkt Z");
+        product.ArticleNo.Should().Be("FZ-200");
+        product.GroupId.Should().Be(group.Id);
+        product.KwhPerYear.Should().Be(45);
+        product.LifetimeYears.Should().Be(15);
+        product.MeasurementQuality.Should().Be("estimated");
+        dbContext.SoldProductMaterials.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Tests the Create method to make sure a product added from Scope 3.12 keeps kWh and lifetime as null,
+    /// so the Scope 3.11 report shows them as missing instead of 0 (IF-SG.03).
+    /// </summary>
+    [Fact]
+    public async Task Create_from_Scope_312_leaves_energy_values_null()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        await new ProductsController(dbContext).Create(new CreateSoldProductRequest { Name = "Kylrör K", ArticleNo = " " });
+
+        var product = dbContext.SoldProducts.Single();
+        product.ArticleNo.Should().BeNull();
+        product.GroupId.Should().BeNull();
+        product.KwhPerYear.Should().BeNull();
+        product.LifetimeYears.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Tests the Create method to make sure an unknown group gives 400 Bad Request and nothing is saved.
+    /// </summary>
+    [Fact]
+    public async Task Create_returns_bad_request_for_unknown_group()
+    {
+        using var dbContext = TestDatabase.Create();
+
+        var result = await new ProductsController(dbContext).Create(new CreateSoldProductRequest
+        {
+            Name = "Fläkt Z",
+            GroupId = Guid.NewGuid()
+        });
+
+        ErrorsOf(result).Should().ContainKey("groupId");
+        dbContext.SoldProducts.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Tests the Create method to make sure an article number that is already used gives 400 Bad Request instead of a 500 from the database.
+    /// </summary>
+    [Fact]
+    public async Task Create_returns_bad_request_when_article_number_is_used()
+    {
+        using var dbContext = TestDatabase.Create();
+        var existing = AddEmptyProduct(dbContext);
+        existing.ArticleNo = "FZ-200";
+        await dbContext.SaveChangesAsync();
+
+        var result = await new ProductsController(dbContext).Create(new CreateSoldProductRequest
+        {
+            Name = "Fläkt Z",
+            ArticleNo = "FZ-200"
+        });
+
+        ErrorsOf(result)["articleNo"].Should().Equal("Artikelnumret används redan av en annan produkt.");
+        dbContext.SoldProducts.Should().ContainSingle();
+    }
+
+    private static IDictionary<string, string[]> ErrorsOf(IActionResult result)
+    {
+        return result.Should().BeOfType<BadRequestObjectResult>().Subject
+            .Value.Should().BeOfType<ValidationProblemDetails>().Subject.Errors;
+    }
+
     private static SoldProduct AddEmptyProduct(ApplicationDbContext dbContext)
     {
         var product = new SoldProduct
