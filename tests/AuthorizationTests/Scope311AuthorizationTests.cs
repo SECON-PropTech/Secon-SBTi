@@ -37,12 +37,17 @@ public class Scope311AuthorizationTests
 
     public static TheoryData<string, string> WriteEndpoints => new()
     {
-        { "POST", "/api/product-groups" },
-        { "PUT", $"/api/product-groups/{AnyId}" },
-        { "DELETE", $"/api/product-groups/{AnyId}" },
         { "PUT", $"/api/products/{AnyId}" },
         { "POST", "/api/material-lines" },
         { "DELETE", $"/api/material-lines/{AnyId}" },
+    };
+
+    // Only the CEO manages product groups, so these need ManageProductGroups and not WriteScope311.
+    public static TheoryData<string, string> ProductGroupWriteEndpoints => new()
+    {
+        { "POST", "/api/product-groups" },
+        { "PUT", $"/api/product-groups/{AnyId}" },
+        { "DELETE", $"/api/product-groups/{AnyId}" },
     };
 
     // The Scope 3.12 page uses these too, so either scope's permission lets the user in.
@@ -70,6 +75,7 @@ public class Scope311AuthorizationTests
     [Theory]
     [MemberData(nameof(ReadEndpoints))]
     [MemberData(nameof(WriteEndpoints))]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
     [MemberData(nameof(SharedReadEndpoints))]
     [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Returns_401_when_not_logged_in(string method, string path)
@@ -84,6 +90,7 @@ public class Scope311AuthorizationTests
     [Theory]
     [MemberData(nameof(ReadEndpoints))]
     [MemberData(nameof(WriteEndpoints))]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
     [MemberData(nameof(SharedReadEndpoints))]
     [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Returns_403_without_permissions(string method, string path)
@@ -97,6 +104,7 @@ public class Scope311AuthorizationTests
 
     [Theory]
     [MemberData(nameof(WriteEndpoints))]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
     [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Read_permission_does_not_allow_writing(string method, string path)
     {
@@ -118,10 +126,21 @@ public class Scope311AuthorizationTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Write_permission_allows_creating_a_product_group()
+    [Theory]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
+    public async Task Scope_311_write_permission_does_not_allow_managing_product_groups(string method, string path)
     {
-        await using var api = await TestApi.Start(Permission.WriteScope311);
+        await using var api = await TestApi.Start(Permission.ReadScope311, Permission.WriteScope311);
+
+        using var response = await api.Send(method, path, new { name = "Fläktar" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Manage_product_groups_permission_allows_creating_a_product_group()
+    {
+        await using var api = await TestApi.Start(Permission.ManageProductGroups);
 
         using var response = await api.Send("POST", "/api/product-groups", new { name = "Fläktar" });
 

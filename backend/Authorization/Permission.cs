@@ -26,8 +26,11 @@ public enum Permission
     /// <summary>Read sold products, product groups and material lines in Scope 3.11.</summary>
     ReadScope311,
 
-    /// <summary>Create, edit and delete sold products, product groups and material lines in Scope 3.11.</summary>
+    /// <summary>Create, edit and delete sold products and material lines in Scope 3.11.</summary>
     WriteScope311,
+
+    /// <summary>Create, rename and delete product groups. Meant for the CEO only.</summary>
+    ManageProductGroups,
 
     /// <summary>Read sold products and material lines in Scope 3.12.</summary>
     ReadScope312,
