@@ -1,27 +1,32 @@
-import {useEffect, useRef, useState} from "react";
+import { useEffect, useRef, useState } from "react";
 import PurchaseForm from "./PurchaseForm";
 import PurchaseTable from "./PurchaseTable";
+import SupplierAllocationForm from "./SupplierAllocationForm";
 import AnnualPurchaseSummary from "./AnnualPurchaseSummary";
 import "./Scope31.css";
 
 import type {
+  DemoPurchase,
   Purchase,
   PurchaseFormData,
   PurchaseType,
-  DemoPurchase,
 } from "../../types/purchases";
-
 import {
   getPurchasedGoods,
   savePurchasedGood,
 } from "../../Services/purchasedGoodsService";
+import {
+  getSuppliers,
+  type SupplierOption,
+} from "../../Services/suppliersService";
 
-// Convert the API response to the format used by the table.
-// Used after both fetching and saving a purchase.
+
+/** Converts a saved good to the row format shared by the table and form. */
 function toPurchaseRow(good: Purchase): DemoPurchase {
   return {
     id: good.id,
     type: "goods",
+    unit: good.unit,
     categories: good.categories,
     data: {
       name: good.goodsName ?? "",
@@ -35,19 +40,20 @@ function toPurchaseRow(good: Purchase): DemoPurchase {
   };
 }
 
-//**Main page for the scope 3.1
-// Displays purchased goods and services. */
-
+/** Displays and manages purchased goods and services for a reporting year. */
 export default function Scope31Overview() {
-  //**The tab in which the user starts by default */
   const [activeTab, setActiveTab] = useState<PurchaseType>("goods");
   const currentYear = new Date().getFullYear();
   const [selectedPeriod, setSelectedPeriod] = useState(String(currentYear));
   const [reportReloadCount, setReportReloadCount] = useState(0);
 
   const [purchases, setPurchases] = useState<DemoPurchase[]>([]);
+  const [allocationEditingId, setAllocationEditingId] = useState<string | null>(null);
 
-  //**for controlling whether the form is open & which row is being currently edited */
+  // null means the list is unavailable. [] means it loaded without suppliers.
+  const [suppliers, setSuppliers] = useState<SupplierOption[] | null>(null);
+  const [supplierLoadError, setSupplierLoadError] = useState("");
+
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -56,12 +62,36 @@ export default function Scope31Overview() {
   const [loadError, setLoadError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-
-  // Keep field errors from the API and prevent duplicate save requests.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const savingRef = useRef(false);
 
-  // Fetch saved goods when the Goods tab or report year changes.
+  // The table and form share one supplier list across reporting years.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSuppliers() {
+      try {
+        const result = await getSuppliers(controller.signal);
+
+        if (!controller.signal.aborted) {
+          setSuppliers(result);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        setSupplierLoadError(
+          error instanceof Error
+            ? error.message
+            : "Kunde inte hämta leverantörer."
+        );
+      }
+    }
+
+    void loadSuppliers();
+    return () => controller.abort();
+  }, []);
+
+  // Reload goods when the user opens the goods tab or changes the year.
   useEffect(() => {
     if (activeTab !== "goods") return;
 
@@ -71,7 +101,7 @@ export default function Scope31Overview() {
       setIsLoading(true);
       setLoadError("");
 
-      // Clear previously loaded goods but keep demo services.
+      // Remove goods from the previous period and keep local demo services.
       setPurchases((currentPurchases) =>
         currentPurchases.filter((purchase) => purchase.type === "services")
       );
@@ -82,24 +112,18 @@ export default function Scope31Overview() {
           controller.signal
         );
 
-        const savedPurchases = goods.map(toPurchaseRow);
-
         if (controller.signal.aborted) return;
 
         setPurchases((currentPurchases) => [
-          ...currentPurchases.filter(
-            (purchase) => purchase.type === "services"
-          ),
-          ...savedPurchases,
+          ...currentPurchases.filter((purchase) => purchase.type === "services"),
+          ...goods.map(toPurchaseRow),
         ]);
       } catch (error) {
         if (controller.signal.aborted) return;
 
-        if (error instanceof Error) {
-          setLoadError(error.message);
-        } else {
-          setLoadError("Kunde inte hämta varor.");
-        }
+        setLoadError(
+          error instanceof Error ? error.message : "Kunde inte hämta varor."
+        );
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -108,25 +132,29 @@ export default function Scope31Overview() {
     }
 
     void loadGoods();
-
-    // Cancel the request if the user changes tab or reporting year.
     return () => controller.abort();
   }, [activeTab, selectedPeriod]);
 
-  //**Shows only rows from selected tab and reporting year chosen by the user */
-  const visiblePurchases = purchases.filter((purchase) => {
-    return (
+  const visiblePurchases = purchases.filter(
+    (purchase) =>
       purchase.type === activeTab &&
       purchase.data.transactionDate.startsWith(selectedPeriod)
-    );
-  });
+  );
 
-  // Find the row that the user wants to edit, if there is any.
   const editingPurchase = visiblePurchases.find(
     (purchase) => purchase.id === editingId
   );
 
-  //**open a completely empty form for NEW registration and clear error for save attempt */
+  // Goods edits replace the details in the open table row.
+  const inlineEditingId =
+    activeTab === "goods" && isFormOpen ? editingId : null;
+
+  const allocationPurchase = visiblePurchases.find(
+    (purchase) => purchase.id === allocationEditingId
+  );
+  const navigationDisabled =
+    isSaving || inlineEditingId !== null || allocationEditingId !== null;
+
   function handleAdd() {
     if (savingRef.current || (activeTab === "goods" && isLoading)) return;
 
@@ -137,9 +165,12 @@ export default function Scope31Overview() {
     setMessage("");
   }
 
-  /** Open form with existing registration (editing) */
+  
   function handleEdit(id: string) {
     if (savingRef.current) return;
+
+    const purchase = visiblePurchases.find((row) => row.id === id);
+    if (purchase?.unit === "st") return;
 
     setFieldErrors({});
     setSaveError("");
@@ -148,7 +179,6 @@ export default function Scope31Overview() {
     setMessage("");
   }
 
-  /** close the form without saving. */
   function handleCancel() {
     setFieldErrors({});
     setSaveError("");
@@ -156,27 +186,24 @@ export default function Scope31Overview() {
     setEditingId(null);
   }
 
-  /** for the change between Goods and Services. */
   function handleTabChange(type: PurchaseType) {
     setActiveTab(type);
     handleCancel();
     setMessage("");
   }
 
-  //*Reporting year change*/
   function handlePeriodChange(year: string) {
     setSelectedPeriod(year);
     handleCancel();
     setMessage("");
   }
 
-  // Save goods through the API.
   async function handleSave(formData: PurchaseFormData) {
     if (savingRef.current || (activeTab === "goods" && isLoading)) return;
 
     if (activeTab === "goods") {
-      setIsSaving(true);
       savingRef.current = true;
+      setIsSaving(true);
       setFieldErrors({});
       setSaveError("");
       setMessage("");
@@ -184,39 +211,32 @@ export default function Scope31Overview() {
       try {
         const result = await savePurchasedGood(formData, editingId);
 
-        // Keep the form open if the backend rejects the registration.
+        // Keep the form mounted so the user can correct the draft.
         if (result.purchase === null) {
           setFieldErrors(result.fieldErrors);
           setSaveError(result.message);
           return;
         }
 
-        // Use the saved values and ID returned by the backend.
         const savedPurchase = toPurchaseRow(result.purchase);
 
         setPurchases((currentPurchases) => {
-          if (editingId !== null) {
-            return currentPurchases.map((purchase) => {
-              if (purchase.id === editingId) {
-                return savedPurchase;
-              }
-
-              return purchase;
-            });
+          if (editingId === null) {
+            return [...currentPurchases, savedPurchase];
           }
 
-          return [...currentPurchases, savedPurchase];
+          return currentPurchases.map((purchase) =>
+            purchase.id === editingId ? savedPurchase : purchase
+          );
         });
 
         setMessage("Varan har sparats.");
         setReportReloadCount((count) => count + 1);
         handleCancel();
       } catch (error) {
-        if (error instanceof Error) {
-          setSaveError(error.message);
-        } else {
-          setSaveError("Kunde inte spara varan.");
-        }
+        setSaveError(
+          error instanceof Error ? error.message : "Kunde inte spara varan."
+        );
       } finally {
         savingRef.current = false;
         setIsSaving(false);
@@ -225,35 +245,45 @@ export default function Scope31Overview() {
       return;
     }
 
-    //For service API (WIP)
+    // Services stay in local state until the service API is connected.
     if (editingId !== null) {
-      // Update selected row in the local list.
       setPurchases((currentPurchases) =>
-        currentPurchases.map((purchase) => {
-          if (purchase.id === editingId) {
-            return {...purchase, data: {...formData}};
-          }
-
-          return purchase;
-        })
+        currentPurchases.map((purchase) =>
+          purchase.id === editingId
+            ? { ...purchase, data: { ...formData } }
+            : purchase
+        )
       );
     } else {
-      // Add new row to the local list.
       const newPurchase: DemoPurchase = {
         id: crypto.randomUUID(),
         type: activeTab,
-        data: {...formData},
+        data: { ...formData },
       };
 
-      setPurchases((currentPurchases) => [
-        ...currentPurchases,
-        newPurchase,
-      ]);
+      setPurchases((currentPurchases) => [...currentPurchases, newPurchase]);
     }
 
     setMessage("Tjänsten visas i demoläge och är inte sparad i databasen.");
     handleCancel();
   }
+
+  const purchaseForm = isFormOpen ? (
+    <PurchaseForm
+      key={`${activeTab}-${editingId ?? "new"}`}
+      type={activeTab}
+      initialData={editingPurchase?.data}
+      isEditing={editingId !== null}
+      selectedPeriod={selectedPeriod}
+      onSave={handleSave}
+      onCancel={handleCancel}
+      isSaving={isSaving}
+      error={saveError}
+      fieldErrors={fieldErrors}
+      suppliers={suppliers}
+      supplierLoadError={supplierLoadError}
+    />
+  ) : null;
 
   return (
     <main className="scope31">
@@ -264,12 +294,11 @@ export default function Scope31Overview() {
         <p>(Just nu i demoläge. Allt försvinner när sidan laddas om.)</p>
       )}
 
-      {/* Reporting period */}
       <label htmlFor="period">Rapporteringsperiod</label>
       <select
         id="period"
         value={selectedPeriod}
-        disabled={isSaving}
+        disabled={navigationDisabled}
         onChange={(event) => handlePeriodChange(event.target.value)}
       >
         {Array.from({ length: currentYear - 2019 }, (_, index) => currentYear - index).map((year) => (
@@ -279,12 +308,11 @@ export default function Scope31Overview() {
       <p>Rapportperiod: {selectedPeriod}-01-01 – {selectedPeriod}-12-31</p>
       <AnnualPurchaseSummary key={`${selectedPeriod}-${reportReloadCount}`} year={selectedPeriod} />
 
-      {/* Tabs for goods and services */}
       <nav aria-label="Typ av inköp">
         <button
           type="button"
           aria-pressed={activeTab === "goods"}
-          disabled={isSaving}
+          disabled={navigationDisabled}
           onClick={() => handleTabChange("goods")}
         >
           Varor
@@ -293,22 +321,22 @@ export default function Scope31Overview() {
         <button
           type="button"
           aria-pressed={activeTab === "services"}
-          disabled={isSaving}
+          disabled={navigationDisabled}
           onClick={() => handleTabChange("services")}
         >
           Tjänster
         </button>
       </nav>
 
-      {/* Open the form for a new registration */}
       <button
         type="button"
         className="scope31__primary"
         onClick={handleAdd}
-        disabled={isSaving || (activeTab === "goods" && isLoading)}
+        disabled={navigationDisabled || (activeTab === "goods" && isLoading)}
       >
         Lägg till {activeTab === "goods" ? "vara" : "tjänst"}
       </button>
+      {activeTab === "goods" && inlineEditingId === null && purchaseForm}
 
       {message && <p role="status">{message}</p>}
 
@@ -320,11 +348,46 @@ export default function Scope31Overview() {
         <p role="alert">{loadError}</p>
       )}
 
+      {/* When the form is open, it shows this error by the supplier field. */}
+      {activeTab === "goods" && supplierLoadError && !isFormOpen && (
+        <p role="alert">{supplierLoadError}</p>
+      )}
+
       <PurchaseTable
+        key={`${activeTab}-${selectedPeriod}`}
         purchases={visiblePurchases}
+        suppliers={suppliers}
         activeTab={activeTab}
         isSaving={isSaving}
         onEdit={handleEdit}
+        editingPurchaseId={inlineEditingId}
+        editForm={inlineEditingId !== null ? purchaseForm : null}
+        canEditAllocation={!isFormOpen && !isSaving}
+        onEditAllocation={(id) => {
+          setMessage("");
+          setAllocationEditingId(id);
+        }}
+        allocationEditingId={allocationEditingId}
+        allocationForm={allocationPurchase && (
+          <SupplierAllocationForm
+            supplierId={allocationPurchase.data.supplierId}
+            supplierName={suppliers?.find(
+              (supplier) => supplier.id === allocationPurchase.data.supplierId
+            )?.name}
+            onCancel={() => setAllocationEditingId(null)}
+            onSaved={(allocations) => {
+              const supplierId = allocationPurchase.data.supplierId;
+
+              setPurchases((current) => current.map((purchase) =>
+                purchase.type === "goods" && purchase.data.supplierId === supplierId
+                  ? { ...purchase, categories: allocations }
+                  : purchase
+              ));
+              setAllocationEditingId(null);
+              setMessage("Leverantörens fördelning har sparats.");
+            }}
+          />
+        )}
       />
 
       {visiblePurchases.length === 0 &&
@@ -332,21 +395,9 @@ export default function Scope31Overview() {
           <p>Inga registreringar för den valda perioden.</p>
         )}
 
-      {/* Reuse the same form for adding and editing goods or services. */}
-      {isFormOpen && (
-        <PurchaseForm
-          key={`${activeTab}-${editingId ?? "new"}`}
-          type={activeTab}
-          initialData={editingPurchase?.data}
-          isEditing={editingId !== null}
-          selectedPeriod={selectedPeriod}
-          onSave={handleSave}
-          onCancel={handleCancel}
-          isSaving={isSaving}
-          error={saveError}
-          fieldErrors={fieldErrors}
-        />
-      )}
+      {/* New entries and service edits open below the table. */}
+      {activeTab === "services" && purchaseForm}
     </main>
   );
 }
+
