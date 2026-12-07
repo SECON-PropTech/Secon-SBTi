@@ -32,22 +32,28 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
         let active = true;
 
         async function loadEntries() {
-            setLoading(true);
-            setError(null);
-            setEntries([]);
+    setLoading(true);
+    setError(null);
+    setEntries([]);
 
-            try {
-                const results = await Promise.all(
-                    products.map((product) => getProductPeriod(product.id, year))
-                );
-                // Prevents outdated API requests from updating the component.
-                if (active) setEntries(results.flat());
-            } catch {
-                if (active) setError("Kunde inte hämta periodposter.");
-            } finally {
-                if (active) setLoading(false);
-            }
+    try {
+        const results = await Promise.all(
+            products.map((product) => getProductPeriod(product.id, year))
+        );
+
+        if (active) setEntries(results.flat());
+    } catch (error: unknown) {
+        if (active) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Kunde inte hämta periodposter."
+            );
         }
+    } finally {
+        if (active) setLoading(false);
+    }
+}
 
         loadEntries();
 

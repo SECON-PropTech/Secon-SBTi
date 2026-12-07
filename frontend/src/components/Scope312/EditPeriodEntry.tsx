@@ -19,42 +19,49 @@ function EditPeriodEntry({ entry, onSave, onCancel }: Props) {
 
     // Validates the form and sends the updated values to the parent.
     async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-        event.preventDefault();
+    event.preventDefault();
 
-        const parsedQuantity = Number(quantity);
+    const parsedQuantity = Number(quantity);
 
-        if (
-            quantity.trim() === "" ||
-            !Number.isFinite(parsedQuantity) ||
-            parsedQuantity < 0 ||
-            parsedQuantity > 1_000_000_000
-        ) {
-            setError("Ange ett antal mellan 0 och 1 000 000 000.");
-            return;
-        }
-
-        if (!date || Number(date.slice(0, 4)) < 2000 ||
-            Number(date.slice(0, 4)) > 2100) {
-            setError("Ange ett datum med ett år mellan 2000 och 2100.");
-            return;
-        }
-
-        setSaving(true);
-        setError(null);
-
-        try {
-            await onSave({
-                date,
-                quantity: parsedQuantity,
-                measurementQuality,
-                comment: comment.trim() || null,
-            });
-        } catch {
-            setError("Kunde inte spara ändringarna. Försök igen.");
-        } finally {
-            setSaving(false);
-        }
+    if (
+        quantity.trim() === "" ||
+        !Number.isFinite(parsedQuantity) ||
+        parsedQuantity < 0 ||
+        parsedQuantity > 1_000_000_000
+    ) {
+        setError("Ange ett antal mellan 0 och 1 000 000 000.");
+        return;
     }
+
+    if (
+        !date ||
+        Number(date.slice(0, 4)) < 2000 ||
+        Number(date.slice(0, 4)) > 2100
+    ) {
+        setError("Ange ett datum med ett år mellan 2000 och 2100.");
+        return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    try {
+        await onSave({
+            date,
+            quantity: parsedQuantity,
+            measurementQuality,
+            comment: comment.trim() || null,
+        });
+    } catch (error: unknown) {
+        setError(
+            error instanceof Error
+                ? error.message
+                : "Kunde inte spara ändringarna. Försök igen."
+        );
+    } finally {
+        setSaving(false);
+    }
+}
 
     return (
         <form onSubmit={handleSubmit} className="border rounded p-3 mt-2">

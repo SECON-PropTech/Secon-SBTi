@@ -20,9 +20,9 @@ using Xunit;
 namespace tests.AuthorizationTests;
 
 /// <summary>
-/// Sends real HTTP requests to the Scope 3.11 endpoints and checks who gets in:
-/// not logged in gives 401, logged in without the right permission gives 403.
-/// Endpoints that the Scope 3.12 page also uses accept either the Scope 3.11 or the Scope 3.12 permission.
+/// HTTP authorization tests for Scope 3.11 and endpoints shared with Scope 3.12.
+/// Also verifies that Scope 3.12 product materials require ReadScope312.
+/// Anonymous requests return 401 and missing permissions return 403.
 /// </summary>
 public class Scope311AuthorizationTests
 {
@@ -163,10 +163,10 @@ public class Scope311AuthorizationTests
     [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
     [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.ReadScope312, HttpStatusCode.NotFound)]
     public async Task Product_materials_require_Scope_312_read_permission(
-    string path,
-    bool loggedIn,
-    Permission? permission,
-    HttpStatusCode expectedStatus)
+        string path,
+        bool loggedIn,
+        Permission? permission,
+        HttpStatusCode expectedStatus)
     {
         await using var api = permission.HasValue
             ? await TestApi.Start(permission.Value)
