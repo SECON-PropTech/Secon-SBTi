@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
+using SeconSbtiBackend.Models;
 using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.Controllers;
@@ -39,6 +41,54 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
     }
 
     /// <summary>
+    /// Adds a sold product from Scope 3.11 or Scope 3.12. Only the fields the user fills in are set,
+    /// the rest stay null until they are filled in from the other scope, like products from the Mobigo import.
+    /// 201 with the new id, 400 if the group does not exist, the article number is already used,
+    /// or a product without an article number already has the same name.
+    /// </summary>
+    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateSoldProductRequest request)
+    {
+        var articleNo = string.IsNullOrWhiteSpace(request.ArticleNo) ? null : request.ArticleNo.Trim();
+
+        if (request.GroupId is not null &&
+            !await dbContext.ProductGroups.AnyAsync(group => group.Id == request.GroupId))
+        {
+            return this.FieldValidationProblem("groupId", "Produktgruppen finns inte.");
+        }
+
+        var product = new SoldProduct
+        {
+            Id = Guid.NewGuid(),
+            Name = request.Name!.Trim(),
+            ArticleNo = articleNo,
+            GroupId = request.GroupId,
+            KwhPerYear = request.KwhPerYear,
+            LifetimeYears = request.LifetimeYears,
+            MeasurementQuality = "estimated"
+        };
+
+        dbContext.SoldProducts.Add(product);
+
+        // The database decides what a duplicate is: article_no is unique, and so is the name
+        // (ignoring case and extra spaces) for products without an article number.
+        try
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } duplicate)
+        {
+            return duplicate.ConstraintName == "sold_product_name_key_uq"
+                ? this.FieldValidationProblem("name", "Det finns redan en produkt utan artikelnummer med det namnet.")
+                : this.FieldValidationProblem("articleNo", "Artikelnumret används redan av en annan produkt.");
+        }
+
+        return StatusCode(StatusCodes.Status201Created, new { product.Id });
+    }
+
+    /// <summary>
     /// Replaces energy values, measurement quality and comment.
     /// Changes or clears the group only when UpdateGroup is true.
     /// </summary>
@@ -60,11 +110,7 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
             !await dbContext.ProductGroups.AnyAsync(
                 group => group.Id == request.groupId))
         {
-            ModelState.AddModelError(
-                nameof(request.groupId),
-                $"Product group {request.groupId} does not exist.");
-
-            return ValidationProblem();
+            return this.FieldValidationProblem("groupId", "Produktgruppen finns inte.");
         }
 
         if (request.UpdateGroup)
@@ -74,7 +120,7 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
 
         product.KwhPerYear = request.KwhPerYear;
         product.LifetimeYears = request.LifetimeYears;
-        product.MeasurementQuality = request.MeasurementQuality;
+        product.MeasurementQuality = request.MeasurementQuality!;
         product.Comment = request.Comment;
 
         await dbContext.SaveChangesAsync();

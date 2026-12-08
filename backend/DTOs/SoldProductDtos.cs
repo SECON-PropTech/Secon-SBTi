@@ -22,25 +22,55 @@ public record UpdateSoldProductRequest
     /// <summary>
     /// Energy use per year in kWh. 0 is allowed (product uses no electricity).
     /// </summary>
-    [Range(0d, 1_000_000_000d)]
+    [Range(0d, 1_000_000_000d, ErrorMessage = "Ange kWh per år mellan 0 och 1 000 000 000.")]
     public decimal? KwhPerYear { get; init; }
 
     /// <summary>
     /// Lifetime in years. Must be above 0, same rule as the database.
     /// </summary>
-    [Range(0d, 1_000d, MinimumIsExclusive = true)]
+    [Range(0d, 1_000d, MinimumIsExclusive = true, ErrorMessage = "Ange en livslängd över 0 och högst 1 000 år.")]
     public decimal? LifetimeYears { get; init; }
 
     /// <summary>
     /// "measured" or "estimated" (FK-DI.08).
     /// </summary>
-    [AllowedValues("measured", "estimated")]
-    public required string MeasurementQuality { get; init; }
+    [Required(ErrorMessage = "Ange om värdet är uppmätt eller uppskattat.")]
+    [AllowedValues("measured", "estimated", ErrorMessage = "Välj uppmätt eller uppskattat.")]
+    public string? MeasurementQuality { get; init; }
 
     /// <summary>
     /// Free text, e.g. where an estimate comes from (FK-DI.08).
     /// </summary>
     public string? Comment { get; init; }
+}
+
+/// <summary>
+/// Request body for POST /api/products: a new sold product added from Scope 3.11 or Scope 3.12.
+/// Fields the user leaves empty stay null and are filled in later from the other scope.
+/// </summary>
+public record CreateSoldProductRequest
+{
+    [Required(ErrorMessage = "Ange ett namn på produkten.")]
+    public string? Name { get; init; }
+
+    /// <summary>
+    /// Optional. The Mobigo import finds products by article number, so it should be set when known.
+    /// </summary>
+    public string? ArticleNo { get; init; }
+
+    public Guid? GroupId { get; init; }
+
+    /// <summary>
+    /// Scope 3.11 only. Same rule as UpdateSoldProductRequest.
+    /// </summary>
+    [Range(0d, 1_000_000_000d, ErrorMessage = "Ange kWh per år mellan 0 och 1 000 000 000.")]
+    public decimal? KwhPerYear { get; init; }
+
+    /// <summary>
+    /// Scope 3.11 only. Same rule as UpdateSoldProductRequest.
+    /// </summary>
+    [Range(0d, 1_000d, MinimumIsExclusive = true, ErrorMessage = "Ange en livslängd över 0 och högst 1 000 år.")]
+    public decimal? LifetimeYears { get; init; }
 }
 
 /// <summary>

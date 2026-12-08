@@ -12,7 +12,7 @@ public class SoldProductDtosTests
     /// <summary>
     /// Test helper: runs the same validation rules as the API and returns the validation results.
     /// </summary>
-    private static List<ValidationResult> Validate(UpdateSoldProductRequest request)
+    private static List<ValidationResult> Validate(object request)
     {
         var results = new List<ValidationResult>();
         Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true);
@@ -248,5 +248,31 @@ public class SoldProductDtosTests
         lifetime.Should().Be(10m);
         quality.Should().Be("measured");
         comment.Should().Be("Uppmätt");
+    }
+
+    /************************CreateSoldProductRequest: validation************************/
+
+    /// <summary>
+    /// Tests the validation of CreateSoldProductRequest to make sure only the name is required,
+    /// so Scope 3.12 can add a product without the Scope 3.11 values.
+    /// </summary>
+    [Fact]
+    public void Create_request_only_requires_a_name()
+    {
+        Validate(new CreateSoldProductRequest { Name = "Kylrör K" }).Should().BeEmpty();
+
+        Validate(new CreateSoldProductRequest { Name = " " })
+            .Select(result => result.ErrorMessage).Should().Equal("Ange ett namn på produkten.");
+    }
+
+    /// <summary>
+    /// Tests the validation of CreateSoldProductRequest to make sure it uses the same kWh and lifetime rules as the update.
+    /// </summary>
+    [Fact]
+    public void Create_request_rejects_invalid_energy_values()
+    {
+        Validate(new CreateSoldProductRequest { Name = "Fläkt Z", KwhPerYear = -1, LifetimeYears = 0 })
+            .SelectMany(result => result.MemberNames)
+            .Should().BeEquivalentTo(nameof(CreateSoldProductRequest.KwhPerYear), nameof(CreateSoldProductRequest.LifetimeYears));
     }
 }

@@ -54,6 +54,7 @@ public class Scope311AuthorizationTests
 
     public static TheoryData<string, string> SharedWriteEndpoints => new()
     {
+        { "POST", "/api/products" },
         { "PUT", $"/api/material-lines/{AnyId}" },
     };
 
@@ -63,6 +64,8 @@ public class Scope311AuthorizationTests
         { Permission.ReadScope312, "GET", "/api/products" },
         { Permission.ReadScope311, "GET", $"/api/material-lines?productId={AnyId}&year=2025" },
         { Permission.ReadScope312, "GET", $"/api/material-lines?productId={AnyId}&year=2025" },
+        { Permission.WriteScope311, "POST", "/api/products" },
+        { Permission.WriteScope312, "POST", "/api/products" },
         { Permission.WriteScope311, "PUT", $"/api/material-lines/{AnyId}" },
         { Permission.WriteScope312, "PUT", $"/api/material-lines/{AnyId}" },
     };
@@ -149,6 +152,20 @@ public class Scope311AuthorizationTests
 
         Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // The year check runs in the HTTP pipeline, so it is tested here where real requests are sent.
+    [Theory]
+    [InlineData("/api/scope311")]
+    [InlineData("/api/scope311?year=1999")]
+    [InlineData("/api/scope311?year=2101")]
+    public async Task Report_without_a_year_between_2000_and_2100_gives_400(string path)
+    {
+        await using var api = await TestApi.Start(Permission.ReadScope311);
+
+        using var response = await api.Send("GET", path);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     private sealed class TestApi(WebApplication app, HttpClient client) : IAsyncDisposable
