@@ -9,18 +9,23 @@ using SeconSbtiBackend.Controllers;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 using Xunit;
+using System.Reflection;
 
 namespace tests.ControllersTests;
 
 public class UsersControllerTests
 {
     private const string LastRoleManagerMessage = "Minst en användare måste kunna hantera roller.";
+    private const string EmailTakenMessage = "Det finns redan en användare med den e-postadressen.";
+    private const string LastUserManagerMessage = "Minst en användare som kan logga in måste kunna hantera användare.";
+
     private readonly IRoleService _roleService = Substitute.For<IRoleService>();
+    private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly UsersController _controller;
 
     public UsersControllerTests()
     {
-        _controller = new UsersController(_roleService, Substitute.For<IUserService>())
+        _controller = new UsersController(_roleService, _userService)
         {
             //A simple stand-in to control both error message and field name "roleIds"
             ProblemDetailsFactory = CreateProblemDetailsFactory()
@@ -49,6 +54,23 @@ public class UsersControllerTests
     }
 
     private static UserRolesRequest CreateRequest() => new() { RoleIds = [Guid.NewGuid(), Guid.NewGuid()] };
+    private static CreateUserRequest CreateUserRequest() => new()
+    {
+        FirstName = "Anna",
+        LastName = "Testsson",
+        Email = "anna@secon.se",
+        Password = "password111"
+    };
+
+    private static UpdateUserRequest CreateUpdateRequest() => new()
+    {
+        FirstName = "Anna",
+        LastName = "Testsson",
+        Email = "anna@secon.se"
+    };
+
+    private static SetPasswordRequest CreatePasswordRequest() => new() { Password = "password111" };
+    private static MethodInfo Method(string name) => typeof(UsersController).GetMethod(name)!;
 
     /**********************GetAll Users*************************/
     [Fact]
@@ -71,6 +93,218 @@ public class UsersControllerTests
         _roleService.GetUsersAsync().Returns(new List<UserWithRolesResponse>());
         var result = await _controller.GetAll();
         result.Should().BeEmpty();
+    }
+
+    /*************************Create****************************/
+    [Fact]
+    public async Task Create_WhenSuccessful_Returns201WithUser()
+    {
+        var request = CreateUserRequest();
+        var user = new UserDTO { Id = Guid.NewGuid(), FirstName = "Anna", LastName = "Testsson", Email = "anna@secon.se" };
+        _userService.CreateAsync(request).Returns(user);
+
+        var result = await _controller.Create(request);
+
+        var objectResult = result.Result.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status201Created);
+        objectResult.Value.Should().BeSameAs(user);
+    }
+
+    [Fact]
+    public async Task Create_PassesRequestToService()
+    {
+        var request = CreateUserRequest();
+        _userService.CreateAsync(request).Returns(new UserDTO());
+        await _controller.Create(request);
+        await _userService.Received(1).CreateAsync(request);
+    }
+
+    [Fact]
+    public async Task Create_WhenEmailIsTaken_ReturnsConflictWithMessage()
+    {
+        var request = CreateUserRequest();
+        _userService.CreateAsync(request).Returns(Task.FromResult<UserDTO?>(null));
+        var result = await _controller.Create(request);
+        var conflict = result.Result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflict.Value.Should().BeEquivalentTo(new { message = EmailTakenMessage });
+    }
+
+    /*************************Update****************************/
+    [Fact]
+    public async Task Update_WhenOk_ReturnsNoContent()
+    {
+        var id = Guid.NewGuid();
+        var request = CreateUpdateRequest();
+        _userService.UpdateAsync(id, request).Returns(UserOutcome.Ok);
+
+        var result = await _controller.Update(id, request);
+        result.Should().BeOfType<NoContentResult>();
+        await _userService.Received(1).UpdateAsync(id, request);
+    }
+
+    [Fact]
+    public async Task Update_WhenNotFound_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+        var request = CreateUpdateRequest();
+        _userService.UpdateAsync(id, request).Returns(UserOutcome.NotFound);
+
+        var result = await _controller.Update(id, request);
+        result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [Fact]
+    public async Task Update_WhenEmailTaken_ReturnsConflictWithMessage()
+    {
+        var id = Guid.NewGuid();
+        var request = CreateUpdateRequest();
+        _userService.UpdateAsync(id, request).Returns(UserOutcome.EmailTaken);
+
+        var result = await _controller.Update(id, request);
+        var conflict = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflict.Value.Should().BeEquivalentTo(new { message = EmailTakenMessage });
+    }
+
+    [Theory]
+    [InlineData(UserOutcome.HasData)]
+    [InlineData(UserOutcome.LastUserManager)]
+    public async Task Update_WhenOutcomeIsUnexpected_Throws(UserOutcome outcome)
+    {
+        var id = Guid.NewGuid();
+        var request = CreateUpdateRequest();
+        _userService.UpdateAsync(id, request).Returns(outcome);
+        var act = () => _controller.Update(id, request);
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{outcome}*");
+    }
+
+    /*************************SetPassword****************************/
+    [Fact]
+    public async Task SetPassword_WhenOk_ReturnsNoContent()
+    {
+        var id = Guid.NewGuid();
+        var request = CreatePasswordRequest();
+        _userService.SetPasswordAsync(id, request).Returns(UserOutcome.Ok);
+
+        var result = await _controller.SetPassword(id, request);
+        result.Should().BeOfType<NoContentResult>();
+        await _userService.Received(1).SetPasswordAsync(id, request);
+    }
+
+    [Fact]
+    public async Task SetPassword_WhenNotFound_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+        var request = CreatePasswordRequest();
+        _userService.SetPasswordAsync(id, request).Returns(UserOutcome.NotFound);
+        var result = await _controller.SetPassword(id, request);
+        result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [Theory]
+    [InlineData(UserOutcome.EmailTaken)]
+    [InlineData(UserOutcome.HasData)]
+    [InlineData(UserOutcome.LastUserManager)]
+    public async Task SetPassword_WhenOutcomeIsUnexpected_Throws(UserOutcome outcome)
+    {
+        var id = Guid.NewGuid();
+        var request = CreatePasswordRequest();
+        _userService.SetPasswordAsync(id, request).Returns(outcome);
+        var act = () => _controller.SetPassword(id, request);
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{outcome}*");
+    }
+
+    /*************************RemovePassword****************************/
+    [Fact]
+    public async Task RemovePassword_WhenOk_ReturnsNoContent()
+    {
+        var id = Guid.NewGuid();
+        _userService.RemovePasswordAsync(id).Returns(UserOutcome.Ok);
+        var result = await _controller.RemovePassword(id);
+        result.Should().BeOfType<NoContentResult>();
+        await _userService.Received(1).RemovePasswordAsync(id);
+    }
+
+    [Fact]
+    public async Task RemovePassword_WhenNotFound_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+        _userService.RemovePasswordAsync(id).Returns(UserOutcome.NotFound);
+        var result = await _controller.RemovePassword(id);
+        result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [Fact]
+    public async Task RemovePassword_WhenLastUserManager_ReturnsConflictWithMessage()
+    {
+        var id = Guid.NewGuid();
+        _userService.RemovePasswordAsync(id).Returns(UserOutcome.LastUserManager);
+        var result = await _controller.RemovePassword(id);
+        var conflict = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflict.Value.Should().BeEquivalentTo(new { message = LastUserManagerMessage });
+    }
+
+    [Theory]
+    [InlineData(UserOutcome.EmailTaken)]
+    [InlineData(UserOutcome.HasData)]
+    public async Task RemovePassword_WhenOutcomeIsUnexpected_Throws(UserOutcome outcome)
+    {
+        var id = Guid.NewGuid();
+        _userService.RemovePasswordAsync(id).Returns(outcome);
+        var act = () => _controller.RemovePassword(id);
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{outcome}*");
+    }
+
+    /*************************Delete****************************/
+    [Fact]
+    public async Task Delete_WhenOk_ReturnsNoContent()
+    {
+        var id = Guid.NewGuid();
+        _userService.DeleteAsync(id).Returns(UserOutcome.Ok);
+        var result = await _controller.Delete(id);
+        result.Should().BeOfType<NoContentResult>();
+        await _userService.Received(1).DeleteAsync(id);
+    }
+
+    [Fact]
+    public async Task Delete_WhenNotFound_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+        _userService.DeleteAsync(id).Returns(UserOutcome.NotFound);
+        var result = await _controller.Delete(id);
+        result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [Fact]
+    public async Task Delete_WhenUserHasData_ReturnsConflictSuggestingPasswordRemoval()
+    {
+        var id = Guid.NewGuid();
+        _userService.DeleteAsync(id).Returns(UserOutcome.HasData);
+
+        var result = await _controller.Delete(id);
+
+        var conflict = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        var message = conflict.Value!.GetType().GetProperty("message")!.GetValue(conflict.Value) as string;
+        message.Should().Contain("kan inte tas bort");
+        message.Should().Contain("Ta bort lösenordet");
+    }
+
+    [Fact]
+    public async Task Delete_WhenLastUserManager_ReturnsConflictWithMessage()
+    {
+        var id = Guid.NewGuid();
+        _userService.DeleteAsync(id).Returns(UserOutcome.LastUserManager);
+        var result = await _controller.Delete(id);
+        var conflict = result.Should().BeOfType<ConflictObjectResult>().Subject;
+        conflict.Value.Should().BeEquivalentTo(new { message = LastUserManagerMessage });
+    }
+
+    [Fact]
+    public async Task Delete_WhenOutcomeIsUnexpected_Throws()
+    {
+        var id = Guid.NewGuid();
+        _userService.DeleteAsync(id).Returns(UserOutcome.EmailTaken);
+        var act = () => _controller.Delete(id);
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*EmailTaken*");
     }
 
     /*************************SetRoles****************************/
@@ -140,7 +374,7 @@ public class UsersControllerTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*NameTaken*");
     }
 
-    /**************************Routing**************************/
+    /**************************Routing and permissions**************************/
     [Fact]
     public void Controller_IsApiControllerWithExpectedRoute()
     {
@@ -150,16 +384,59 @@ public class UsersControllerTests
     }
 
     [Fact]
+    public void GetAll_IsHttpGetAndRequiresManageUsersOrManageRoles()
+    {
+        var method = Method(nameof(UsersController.GetAll));
+
+        method.Should().BeDecoratedWith<HttpGetAttribute>();
+        method.Should().BeDecoratedWith<HasAnyPermissionAttribute>(attribute =>
+            attribute.Permissions.Count == 2
+            && attribute.Permissions.Contains(Permission.ManageUsers)
+            && attribute.Permissions.Contains(Permission.ManageRoles));
+    }
+
+    [Theory]
+    [InlineData(nameof(UsersController.Create))]
+    [InlineData(nameof(UsersController.Update))]
+    [InlineData(nameof(UsersController.SetPassword))]
+    [InlineData(nameof(UsersController.RemovePassword))]
+    [InlineData(nameof(UsersController.Delete))]
+    public void UserManagementEndpoints_RequireManageUsersPermission(string methodName)
+    {
+        Method(methodName).Should().BeDecoratedWith<HasPermissionAttribute>(
+            attribute => attribute.Permission == Permission.ManageUsers);
+    }
+
+    [Fact]
     public void SetRoles_RequiresManageRolesPermission()
     {
-        typeof(UsersController).GetMethod(nameof(UsersController.SetRoles))!.Should().BeDecoratedWith<HasPermissionAttribute>(
+        Method(nameof(UsersController.SetRoles)).Should().BeDecoratedWith<HasPermissionAttribute>(
             attribute => attribute.Permission == Permission.ManageRoles);
     }
 
     [Fact]
-    public void SetRoles_IsHttpPutOnIdRolesRoute()
+    public void Create_IsHttpPostWithoutTemplate()
     {
-        var method = typeof(UsersController).GetMethod(nameof(UsersController.SetRoles))!;
-        method.Should().BeDecoratedWith<HttpPutAttribute>(attribute => attribute.Template == "{id:guid}/roles");
+        Method(nameof(UsersController.Create)).Should().BeDecoratedWith<HttpPostAttribute>(
+            attribute => attribute.Template == null);
+    }
+
+    [Theory]
+    [InlineData(nameof(UsersController.Update), "{id:guid}")]
+    [InlineData(nameof(UsersController.SetPassword), "{id:guid}/password")]
+    [InlineData(nameof(UsersController.SetRoles), "{id:guid}/roles")]
+    public void PutEndpoints_HaveExpectedRoutes(string methodName, string template)
+    {
+        Method(methodName).Should().BeDecoratedWith<HttpPutAttribute>(
+            attribute => attribute.Template == template);
+    }
+
+    [Theory]
+    [InlineData(nameof(UsersController.RemovePassword), "{id:guid}/password")]
+    [InlineData(nameof(UsersController.Delete), "{id:guid}")]
+    public void DeleteEndpoints_HaveExpectedRoutes(string methodName, string template)
+    {
+        Method(methodName).Should().BeDecoratedWith<HttpDeleteAttribute>(
+            attribute => attribute.Template == template);
     }
 }
