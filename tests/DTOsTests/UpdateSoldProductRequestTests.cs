@@ -74,6 +74,31 @@ public class UpdateSoldProductRequestTests
             .Should().Equal(nameof(UpdateSoldProductRequest.LifetimeYears));
     }
 
+    /// <summary>
+    /// Tests that the error messages are in Swedish (IF-G.01), since the frontend shows them to the user.
+    /// </summary>
+    [Fact]
+    public void Error_messages_are_in_swedish()
+    {
+        ErrorMessages(new UpdateSoldProductRequest { KwhPerYear = -1, LifetimeYears = 0, MeasurementQuality = "guessed" })
+            .Should().BeEquivalentTo(
+                "Ange kWh per år mellan 0 och 1 000 000 000.",
+                "Ange en livslängd över 0 och högst 1 000 år.",
+                "Välj uppmätt eller uppskattat.");
+
+        ErrorMessages(new UpdateSoldProductRequest())
+            .Should().Equal("Ange om värdet är uppmätt eller uppskattat.");
+    }
+
+    /// <summary>
+    /// Test helper: runs the same validation rules as the API and returns the error messages.
+    /// </summary>
+    private static List<string?> ErrorMessages(UpdateSoldProductRequest request)
+    {
+        var validationResults = new List<ValidationResult>();
+        Validator.TryValidateObject(request, new ValidationContext(request), validationResults, validateAllProperties: true);
+        return validationResults.Select(validationResult => validationResult.ErrorMessage).ToList();
+    }
 
     /// <summary>
     /// Test helper: runs the same validation rules as the API and returns the names of the invalid fields.
