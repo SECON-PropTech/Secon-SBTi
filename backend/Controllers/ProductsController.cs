@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
@@ -42,7 +43,8 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
     /// <summary>
     /// Adds a sold product from Scope 3.11 or Scope 3.12. Only the fields the user fills in are set,
     /// the rest stay null until they are filled in from the other scope, like products from the Mobigo import.
-    /// 201 with the new id, 400 if the group does not exist or the article number is already used.
+    /// 201 with the new id, 400 if the group does not exist, the article number is already used,
+    /// or a product without an article number already has the same name.
     /// </summary>
     [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
     [HttpPost]
@@ -54,14 +56,6 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
             !await dbContext.ProductGroups.AnyAsync(group => group.Id == request.GroupId))
         {
             return this.FieldValidationProblem("groupId", "Produktgruppen finns inte.");
-        }
-
-        // article_no is unique, so without this check a used number would throw a 500 on save.
-        // shortcut: two saves of the same number at the same moment can still give a 500, add a catch if that ever happens.
-        if (articleNo is not null &&
-            await dbContext.SoldProducts.AnyAsync(product => product.ArticleNo == articleNo))
-        {
-            return this.FieldValidationProblem("articleNo", "Artikelnumret används redan av en annan produkt.");
         }
 
         var product = new SoldProduct
@@ -76,7 +70,20 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
         };
 
         dbContext.SoldProducts.Add(product);
-        await dbContext.SaveChangesAsync();
+
+        // The database decides what a duplicate is: article_no is unique, and so is the name
+        // (ignoring case and extra spaces) for products without an article number.
+        try
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } duplicate)
+        {
+            return duplicate.ConstraintName == "sold_product_name_key_uq"
+                ? this.FieldValidationProblem("name", "Det finns redan en produkt utan artikelnummer med det namnet.")
+                : this.FieldValidationProblem("articleNo", "Artikelnumret används redan av en annan produkt.");
+        }
 
         return StatusCode(StatusCodes.Status201Created, new { product.Id });
     }

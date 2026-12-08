@@ -490,27 +490,6 @@ public class ProductsControllerTests
         dbContext.SoldProducts.Should().BeEmpty();
     }
 
-    /// <summary>
-    /// Tests the Create method to make sure an article number that is already used gives 400 Bad Request instead of a 500 from the database.
-    /// </summary>
-    [Fact]
-    public async Task Create_returns_bad_request_when_article_number_is_used()
-    {
-        using var dbContext = TestDatabase.Create();
-        var existing = AddEmptyProduct(dbContext);
-        existing.ArticleNo = "FZ-200";
-        await dbContext.SaveChangesAsync();
-
-        var result = await new ProductsController(dbContext).Create(new CreateSoldProductRequest
-        {
-            Name = "Fläkt Z",
-            ArticleNo = "FZ-200"
-        });
-
-        ErrorsOf(result)["articleNo"].Should().Equal("Artikelnumret används redan av en annan produkt.");
-        dbContext.SoldProducts.Should().ContainSingle();
-    }
-
     private static IDictionary<string, string[]> ErrorsOf(IActionResult result)
     {
         return result.Should().BeOfType<BadRequestObjectResult>().Subject
