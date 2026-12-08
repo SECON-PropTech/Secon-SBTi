@@ -9,6 +9,7 @@ import Imports from "../pages/Imports";
 import ImportVisma4010 from "./Imports/ImportVisma4010";
 import ImportMobigo from "./Imports/ImportMobigo";
 import ImportHistory from "./Imports/ImportHistory";
+import Users from "../pages/Users";
 
 function Home() {
   const [activePage, setActivePage] = useState<PageId>("imports");
@@ -21,6 +22,7 @@ function Home() {
       "visma-4010": <ImportVisma4010 onBack={() => setActivePage("imports")} />,
       "mobigo": <ImportMobigo onBack={() => setActivePage("imports")} />,
       "history": <ImportHistory onBack={() => setActivePage("imports")} />,
+      "users": <Users />,
   };
 
   return (

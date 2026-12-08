@@ -85,6 +85,16 @@ function Sidebar({activePage, onSelect}: Props){
                 </button>
             ))}
             </nav>
+
+            {/* Shown to everyone; the page says so if the user lacks the permission */}
+            <button
+                type="button"
+                className={activePage === "users" ? "sidebar-link active" : "sidebar-link"}
+                onClick={() => onSelect("users")}
+            >
+                <span>Användare</span>
+            </button>
+
             <div className="sidebar-bottom">
                 <button
                     type="button"
