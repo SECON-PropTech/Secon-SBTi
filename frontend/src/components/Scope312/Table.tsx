@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { CircleCheck, TriangleAlert, Info } from "lucide-react";
 
 import Tooltip from "../Scope311/Tooltip";
-import type { SoldProducts, ProductMaterials, ProductPeriodEntry, ProductFilter, UpdateProductPeriodEntry } from "../../types/soldProducts";
-import { getProductPeriod } from "../../Services/soldProductsService";
+import type { SoldProducts, ProductMaterials, ProductPeriodEntry, ProductFilter, UpdateProductPeriodEntry, ProductGroup, } from "../../types/soldProducts";
+import { getProductPeriod, getProductGroups, } from "../../Services/soldProductsService";
 import FoldOutRow from "./FoldOutRow";
 
 // Data and filter sent from Scope312HomePage.
@@ -12,20 +12,55 @@ type Props = {
     productMaterials: ProductMaterials[];
     year: number;
     selectedMonth: string;
+    onProductGroupUpdated: (
+        productId: string,
+        groupId: string,
+        groupName: string
+    ) => void;
 };
 
 const formatNumber = (value: number) =>
     new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 }).format(value);
 
 // Table shows sold products for the chosen time-period.
-function Table({ products, productMaterials, year, selectedMonth }: Props) {
+function Table({ products, productMaterials, year, selectedMonth, onProductGroupUpdated }: Props) {
     // Folded out product-rows.
     const [openIds, setOpenIds] = useState<string[]>([]);
-// Tracks the selected product filter.
+
+    // Tracks which period entry is currently being edited.
+    const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+    
+    // Tracks the selected product filter.
     const [productFilter, setProductFilter] = useState<ProductFilter>("all");
+    const productIds = useMemo( () => products.map((product) => product.id), [products]);
     const [entries, setEntries] = useState<ProductPeriodEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    
+    // Available product groups.
+    const [groups, setGroups] = useState<ProductGroup[]>([]);
+    const [groupsError, setGroupsError] = useState<string | null>(null);
+
+    // Fetches available product groups from the backend.
+    useEffect(() => {
+        let active = true;
+
+        async function loadGroups() {
+            try {
+                const result = await getProductGroups();
+
+                if (active) setGroups(result);
+            } catch {
+                if (active) {
+                    setGroupsError("Kunde inte hämta produktgrupper.");
+                }
+            }
+        }
+
+        loadGroups();
+
+        return () => { active = false; };
+}, []);    
 
     // Fetches period entries from the backend when products or year change.
     useEffect(() => {
@@ -38,7 +73,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
 
             try {
                 const results = await Promise.all(
-                    products.map((product) => getProductPeriod(product.id, year))
+                    productIds.map((id) => getProductPeriod(id, year))
                 );
                 // Prevents outdated API requests from updating the component.
                 if (active) setEntries(results.flat());
@@ -52,7 +87,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
         loadEntries();
 
         return () => { active = false; };
-    }, [products, year]);
+    }, [productIds, year]);
 
     // Filters periodposter after chosen time-period.
     const filteredEntries = useMemo(() => {
@@ -92,23 +127,18 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
             totalWeight: quantity * weightPerUnit,
             incomplete: product.groupId === null || materials.length === 0,
         };
-    // Products that has not been sold will not show.
+    
+        // Products that has not been sold will not show.
     }).filter((row) => row.quantity > 0),
     [products, productMaterials, filteredEntries]);
     // Counts all the product with missing data and complete data.
     const incompleteCount = rows.filter((row) => row.incomplete).length;
     // Counts products with missing material or product group.
-    const missingMaterialsCount = rows.filter((row) => row.materials.length === 0).length;
-    const missingGroupCount = rows.filter((row) => row.product.groupId === null).length;
     const countedCount = rows.filter((row) => row.materials.length > 0).length;
-    // Filters witch products that will be shown in the table.
-    const visibleRows = rows.filter((row) => {switch (productFilter) {
-            case "incomplete": return row.incomplete;
-            case "missingMaterials": return row.materials.length === 0;
-            case "missingGroup": return row.product.groupId === null;
-            default: return true;
-        }
-    });
+    // Filters which products will be shown in the table.
+    const visibleRows = productFilter === "incomplete"
+        ? rows.filter((row) => row.incomplete)
+        : rows;
     // allOpen will be true when all the FoldOutRows are open.
     const allOpen = visibleRows.length > 0 &&
         visibleRows.every((row) => openIds.includes(row.product.id));
@@ -131,6 +161,12 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
         );
     }
 
+    // Changes the product filter and closes active editing.
+    function handleFilterChange(filter: ProductFilter) {
+        setProductFilter(filter);
+        setEditingEntryId(null);
+    }    
+
     // Will fold out or in a spedcifik row.
     function toggleRow(productId: string) {
         setOpenIds((previous) =>
@@ -143,9 +179,19 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
     function toggleAll() {
         if (allOpen) {
             setOpenIds([]);
+            setEditingEntryId(null);
         } else {
             setOpenIds(visibleRows.map((row) => row.product.id));
         }
+    }
+
+    // Opens a specific product row if it is not already open.
+    function openRow(productId: string) {
+        setOpenIds((previous) =>
+            previous.includes(productId)
+                ? previous
+                : [...previous, productId]
+        );
     }
 
      // Shows if the page is loading or if an error accured or text saying no product was found.
@@ -162,6 +208,11 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
 
     return (
         <div>
+            {groupsError && (
+                <div className="alert alert-warning">
+                    {groupsError}
+                </div>
+            )}            
             <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
                 <div>
                     <h3 className="fs-4 fw-bold mb-2">Sålda produkter</h3>
@@ -176,7 +227,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                     ? "energy-chip energy-chip-active"
                                     : "energy-chip"
                             }
-                            onClick={() => setProductFilter("all")}
+                            onClick={() => handleFilterChange("all")}
                         >
                             Alla
                             <span className="energy-chip-count">{rows.length}</span>
@@ -189,43 +240,11 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                     ? "energy-chip energy-chip-warning"
                                     : "energy-chip"
                             }
-                            onClick={() => setProductFilter("incomplete")}
+                            onClick={() => handleFilterChange("incomplete")}
                         >
                             <TriangleAlert size={16} className="energy-warning-icon" />
                             Behöver kompletteras
                             <span className="energy-chip-count">{incompleteCount}</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            className={
-                                productFilter === "missingMaterials"
-                                    ? "energy-chip energy-chip-warning"
-                                    : "energy-chip"
-                            }
-                            onClick={() => setProductFilter("missingMaterials")}
-                        >
-                            <TriangleAlert size={16} className="energy-warning-icon" />
-                            Saknar materialuppgifter
-                            <span className="energy-chip-count">
-                                {missingMaterialsCount}
-                            </span>
-                        </button>
-
-                        <button
-                            type="button"
-                            className={
-                                productFilter === "missingGroup"
-                                    ? "energy-chip energy-chip-warning"
-                                    : "energy-chip"
-                            }
-                            onClick={() => setProductFilter("missingGroup")}
-                        >
-                            <TriangleAlert size={16} className="energy-warning-icon" />
-                            Saknar produktgrupp
-                            <span className="energy-chip-count">
-                                {missingGroupCount}
-                            </span>
                         </button>
 
                         <span className="d-flex align-items-center gap-1 text-secondary">
@@ -264,6 +283,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                         <Info size={14} />
                                     </Tooltip>
                                 </th>
+                                <th className="text-end">Åtgärder</th>
                             </tr>
                         </thead>
 
@@ -280,7 +300,12 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                     totalWeight={row.totalWeight}
                                     isOpen={openIds.includes(row.product.id)}
                                     onToggle={() => toggleRow(row.product.id)}
+                                    onOpen={() => openRow(row.product.id)}
                                     onEntryUpdated={handleEntryUpdated}
+                                    groups={groups}
+                                    onProductGroupUpdated={onProductGroupUpdated}
+                                    editingEntryId={editingEntryId}
+                                    setEditingEntryId={setEditingEntryId}
                                 />
                             ))}
                         </tbody>
@@ -295,6 +320,7 @@ function Table({ products, productMaterials, year, selectedMonth }: Props) {
                                         ? "Ej beräknad"
                                         : formatNumber(totalWeight)}
                                 </td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>

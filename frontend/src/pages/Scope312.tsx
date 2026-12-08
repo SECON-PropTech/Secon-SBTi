@@ -6,6 +6,7 @@ import type { SoldProducts, ProductMaterials } from "../types/soldProducts";
 
 import Table from "../components/Scope312/Table";
 import YearPicker from "../components/Scope311/YearPicker";
+import "../components/Scope311/EnergyConsumption.css";
 import "../components/Scope312/Scope312.css";
 
 // Months for filtering the report.
@@ -72,10 +73,25 @@ function Scope312HomePage() {
       };
   }, []);
 
-  // Update the selected reporting year.
-  function handleYearChange(newYear: number) {
-      setYear(newYear);
-  }
+    // Update the selected reporting year.
+    function handleYearChange(newYear: number) {
+        setYear(newYear);
+    }
+
+    // Updates the product group after a successful save.
+    function handleProductGroupUpdated(
+        productId: string,
+        groupId: string,
+        groupName: string
+    ) {
+        setProducts((previous) =>
+            previous.map((product) =>
+                product.id === productId
+                    ? { ...product, groupId, groupName }
+                    : product
+            )
+        );
+    }
     // Decides what to display while loading, on error or when no products exist.
     let content;
 
@@ -93,13 +109,14 @@ function Scope312HomePage() {
                     productMaterials={productMaterials}
                     year={year}
                     selectedMonth={selectedMonth}
+                    onProductGroupUpdated={handleProductGroupUpdated}    
                 />
             </section>
         );
     }
 
   return (
-      <div className="energy-page">
+      <div className="energy-page scope312">
           <div className="d-flex justify-content-between align-items-start mb-4">
               <div>
                   <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>
