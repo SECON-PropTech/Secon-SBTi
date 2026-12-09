@@ -74,7 +74,9 @@ public class Visma4010ImportsController(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger?.LogError(exception, "Visma 4010 import could not be completed.");
+            logger?.LogError(
+                "Visma 4010 import could not be completed. Error type: {ErrorType}.",
+                exception.GetType().Name);
 
             return Problem(
                 statusCode: StatusCodes.Status500InternalServerError,
