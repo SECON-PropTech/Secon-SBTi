@@ -41,7 +41,6 @@ public class Scope311AuthorizationTests
         { "PUT", $"/api/product-groups/{AnyId}" },
         { "DELETE", $"/api/product-groups/{AnyId}" },
         { "PUT", $"/api/products/{AnyId}" },
-        { "POST", "/api/material-lines" },
         { "DELETE", $"/api/material-lines/{AnyId}" },
     };
 
@@ -53,10 +52,11 @@ public class Scope311AuthorizationTests
     };
 
     public static TheoryData<string, string> SharedWriteEndpoints => new()
-    {
-        { "POST", "/api/products" },
-        { "PUT", $"/api/material-lines/{AnyId}" },
-    };
+{
+    { "POST", "/api/products" },
+    { "POST", "/api/material-lines" },
+    { "PUT", $"/api/material-lines/{AnyId}" },
+};
 
     public static TheoryData<Permission, string, string> SharedEndpointsWithAllowedPermission => new()
     {
@@ -68,6 +68,8 @@ public class Scope311AuthorizationTests
         { Permission.WriteScope312, "POST", "/api/products" },
         { Permission.WriteScope311, "PUT", $"/api/material-lines/{AnyId}" },
         { Permission.WriteScope312, "PUT", $"/api/material-lines/{AnyId}" },
+        { Permission.WriteScope311, "POST", "/api/material-lines" },
+        { Permission.WriteScope312, "POST", "/api/material-lines" },
     };
 
     [Theory]
@@ -166,6 +168,46 @@ public class Scope311AuthorizationTests
         using var response = await api.Send("GET", path);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+
+    /// <summary>
+    /// Either scope's write permission allows registering a manual material line.
+    /// No read permission is needed to create it.
+    /// </summary>
+    [Theory]
+    [InlineData(Permission.WriteScope311)]
+    [InlineData(Permission.WriteScope312)]
+    public async Task Write_permission_allows_creating_a_manual_material_line(
+        Permission permission)
+    {
+        await using var api = await TestApi.Start(permission);
+
+        using var productResponse = await api.Send(
+            "POST",
+            "/api/products",
+            new { name = "Testprodukt för manuell registrering" });
+
+        Assert.Equal(HttpStatusCode.Created, productResponse.StatusCode);
+
+        var product = await productResponse.Content
+            .ReadFromJsonAsync<Dictionary<string, Guid>>();
+
+        Assert.NotNull(product);
+
+        using var response = await api.Send(
+            "POST",
+            "/api/material-lines",
+            new
+            {
+                productId = product["id"],
+                quantity = 5,
+                date = "2026-12-09",
+                measurementQuality = "estimated",
+                comment = "Manuell registrering"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     private sealed class TestApi(WebApplication app, HttpClient client) : IAsyncDisposable
