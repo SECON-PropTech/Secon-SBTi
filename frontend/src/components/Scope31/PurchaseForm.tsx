@@ -1,4 +1,10 @@
-import { useState} from "react";
+import { useEffect, useState } from "react";
+import {
+    getSupplierAllocation,
+    type SupplierAllocation,
+    type SupplierOption,
+} from "../../Services/suppliersService";
+import SupplierAllocationList from "./SupplierAllocationList";
 import type {FormEvent} from "react";
 import type {PurchaseFormData, PurchaseType } from "../../types/purchases";
 import {Save, X} from "lucide-react";
@@ -6,6 +12,8 @@ import {Save, X} from "lucide-react";
 /**Information that the form gets from Scope31Overview --- */
 type Scope31FormProps = {
     fieldErrors?: Record<string, string[]>;
+    suppliers: SupplierOption[] | null;
+    supplierLoadError: string;
     type: PurchaseType;
     initialData?: PurchaseFormData;
     isEditing: boolean;
@@ -29,7 +37,7 @@ const emptyForm: PurchaseFormData = {
 }
 
 const fieldLabels: Record<string, string> = {
-  supplierId: "Leverantörens ID (UUID)",
+  supplierId: "Leverantör",
   transactionDate: "Datum",
   value: "Belopp (SEK)",
   unit: "Enhet",
@@ -51,6 +59,8 @@ export default function PurchaseForm({
     isSaving = false,
     error = "",
     fieldErrors = {},
+    suppliers,
+    supplierLoadError,
 }: Scope31FormProps) {
     //**Storing what the user types into the form */
     const [formData, setFormData] = useState<PurchaseFormData>(
@@ -59,6 +69,15 @@ export default function PurchaseForm({
     const [localFieldErrors, setLocalFieldErrors] = useState<
         Record<string, string>
     >({});
+
+    const supplierOptions = suppliers ?? [];
+    const selectedSupplierExists = supplierOptions.some(
+        (supplier) => supplier.id === formData.supplierId
+    );
+    const supplierSelectDisabled =
+        isSaving || suppliers === null || supplierOptions.length === 0;
+    const saveDisabled =
+        isSaving || (type === "goods" && supplierSelectDisabled);
 
     // Match backend field names regardless of their first letter's casing.
     function getFieldError(field: string): string {
@@ -122,7 +141,7 @@ export default function PurchaseForm({
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (isSaving) return;
+        if (saveDisabled) return;
 
         const errors: Record<string, string> = {};
 
@@ -135,8 +154,8 @@ export default function PurchaseForm({
             errors.goodsName = "Ange tjänstens namn.";
         }
 
-        if (type === "goods" && !formData.supplierId.trim()) {
-            errors.supplierId = "Ange leverantörens ID.";
+        if (type === "goods" && !selectedSupplierExists) {
+            errors.supplierId = "Välj en leverantör från listan.";
         }
 
         if (!normalizedAmount) {
@@ -158,18 +177,6 @@ export default function PurchaseForm({
             // Check that the purchase date matches the selected reporting year.
             errors.transactionDate =
                 "Datumet måste tillhöra den valda rapporteringsperioden.";
-        }
-
-        //check supplier ID format before sending to the backend
-        const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-        if (
-            type === "goods" &&
-            formData.supplierId.trim() &&
-            !uuidPattern.test(formData.supplierId.trim())
-        ) {
-            errors.supplierId =
-                "Ange ett giltigt leverantörs-ID i UUID-format.";
         }
 
         setLocalFieldErrors(errors);
@@ -236,41 +243,60 @@ export default function PurchaseForm({
                         {showFieldError("goodsName")}
                     </div>
 
-                    {/* Reminder: Goods currently use a supplier ID. Potential dropdown later. */}
                     {type === "goods" && (
                         <div className="col-12">
                             <label htmlFor="supplierId" className="form-label">
-                                Leverantörens ID (UUID)
-                                <span
-                                    className="scope31__required ms-1"
-                                    aria-hidden="true"
-                                >
-                                    *
-                                </span>
+                                Leverantör <span className="scope31__required" aria-hidden="true">*</span>
                             </label>
-
-                            <input
+                            <select
                                 id="supplierId"
-                                className={getFieldClass("supplierId")}
-                                type="text"
+                                className={getFieldError("supplierId") ? "form-select is-invalid" : "form-select"}
                                 value={formData.supplierId}
+                                onChange={(event) => handleChange("supplierId", event.target.value)}
+                                disabled={supplierSelectDisabled}
                                 required
                                 aria-invalid={Boolean(getFieldError("supplierId"))}
-                                aria-describedby={
-                                    getFieldError("supplierId")
-                                        ? "supplier-help supplierId-error"
-                                        : "supplier-help"
-                                }
-                                onChange={(event) =>
-                                    handleChange("supplierId", event.target.value)
-                                }
-                            />
+                                aria-describedby={getFieldError("supplierId") ? "supplier-help supplierId-error" : "supplier-help"}
+                            >
+                                <option value="" disabled>
+                                    Välj leverantör
+                                </option>
 
+                                {/* Keep the saved ID selected while the list loads. */}
+                                {formData.supplierId && !selectedSupplierExists && (
+                                    <option value={formData.supplierId} disabled>
+                                        {suppliers === null
+                                            ? "Befintlig leverantör"
+                                            : "Befintlig leverantör saknas i listan"}
+                                    </option>
+                                )}
+
+                                {supplierOptions.map((supplier) => (
+                                    <option key={supplier.id} value={supplier.id}>
+                                        {supplier.name}
+                                    </option>
+                                ))}
+                            </select>
                             {showFieldError("supplierId")}
 
-                            <p id="supplier-help" className="form-text mb-0">
-                                Ange ID för en befintlig leverantör.
-                            </p>
+                            <div id="supplier-help" className="form-text">
+                                {supplierLoadError ? (
+                                    <p className="text-danger mb-0" role="alert">
+                                        {supplierLoadError}
+                                    </p>
+                                ) : suppliers === null ? (
+                                    <span role="status">Hämtar leverantörer…</span>
+                                ) : supplierOptions.length === 0 ? (
+                                    "Det finns inga leverantörer att välja."
+                                ) : null}
+                            </div>
+
+                            {selectedSupplierExists && (
+                                <SupplierAllocationPreview
+                                    key={formData.supplierId}
+                                    supplierId={formData.supplierId}
+                                />
+                            )}
                         </div>
                     )}
 
@@ -443,7 +469,9 @@ export default function PurchaseForm({
                 )}
 
                 {/* Keep the backend's field errors and Swedish field labels. */}
-                {Object.entries(fieldErrors).map(([field, messages]) => (
+                {Object.entries(fieldErrors)
+                    .filter(([field]) => type !== "goods" || field.toLowerCase() !== "supplierid")
+                    .map(([field, messages]) => (
                     <p
                         className="alert alert-danger mt-3 mb-0"
                         role="alert"
@@ -461,7 +489,7 @@ export default function PurchaseForm({
                     <button
                         type="submit"
                         className="btn scope31__primary d-inline-flex align-items-center gap-2"
-                        disabled={isSaving}
+                        disabled={saveDisabled}
                     >
                         <Save size={18} aria-hidden="true" />
                         {isSaving
@@ -482,6 +510,51 @@ export default function PurchaseForm({
                     </button>
                 </div>
             </form>
+        </section>
+    );
+}
+
+/** Loads the allocation for the supplier selected in the form. */
+function SupplierAllocationPreview({ supplierId }: { supplierId: string }) {
+    const [result, setResult] = useState<
+        { allocations: SupplierAllocation[] } | { error: string } | null
+    >(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadAllocation() {
+            try {
+                const allocations = await getSupplierAllocation(supplierId, controller.signal);
+                if (!controller.signal.aborted) setResult({ allocations });
+            } catch (error) {
+                if (controller.signal.aborted) return;
+
+                setResult({
+                    error: error instanceof Error
+                        ? error.message
+                        : "Kunde inte hämta kategorifördelningen.",
+                });
+            }
+        }
+
+        void loadAllocation();
+        return () => controller.abort();
+    }, [supplierId]);
+
+    return (
+        <section className="border rounded p-3 mt-2">
+            <h3 className="h6">Leverantörens kategorifördelning</h3>
+
+            {result === null ? (
+                <p className="text-secondary mb-0" role="status">
+                    Hämtar kategorifördelning…
+                </p>
+            ) : "error" in result ? (
+                <p className="text-danger mb-0" role="alert">{result.error}</p>
+            ) : (
+                <SupplierAllocationList allocations={result.allocations} />
+            )}
         </section>
     );
 }

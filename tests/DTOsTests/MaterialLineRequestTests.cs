@@ -41,6 +41,60 @@ public class MaterialLineRequestTests
     }
 
     /// <summary>
+    /// Tests the validation of MaterialLineRequest to make sure an empty product id is rejected.
+    /// </summary>
+    [Fact]
+    public void Empty_product_id_is_rejected()
+    {
+        var request = new MaterialLineRequest
+        {
+            ProductId = Guid.Empty,
+            Quantity = 3,
+            Date = new DateOnly(2025, 4, 1),
+            MeasurementQuality = "measured"
+        };
+
+        InvalidFields(request).Should().Equal(nameof(MaterialLineRequest.ProductId));
+    }
+
+    /// <summary>
+    /// Tests the validation of MaterialLineRequest to make sure a date outside 2000–2100 is rejected,
+    /// the same range GET /api/material-lines accepts.
+    /// </summary>
+    [Theory]
+    [InlineData(1999, 12, 31)]
+    [InlineData(2101, 1, 1)]
+    public void Date_outside_2000_to_2100_is_rejected(int year, int month, int day)
+    {
+        var request = new MaterialLineRequest
+        {
+            ProductId = Guid.NewGuid(),
+            Quantity = 3,
+            Date = new DateOnly(year, month, day),
+            MeasurementQuality = "measured"
+        };
+
+        InvalidFields(request).Should().Equal(nameof(MaterialLineRequest.Date));
+    }
+
+    /// <summary>
+    /// Tests the validation of MaterialLineRequest to make sure only "measured" and "estimated" are accepted.
+    /// </summary>
+    [Fact]
+    public void Unknown_measurement_quality_is_rejected()
+    {
+        var request = new MaterialLineRequest
+        {
+            ProductId = Guid.NewGuid(),
+            Quantity = 3,
+            Date = new DateOnly(2025, 4, 1),
+            MeasurementQuality = "guessed"
+        };
+
+        InvalidFields(request).Should().Equal(nameof(MaterialLineRequest.MeasurementQuality));
+    }
+
+    /// <summary>
     /// Test helper: a request where every field except the quantity is valid.
     /// </summary>
     private static MaterialLineRequest ValidRequest(decimal? quantity) => new()

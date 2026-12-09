@@ -202,6 +202,10 @@ flyway.conf
 appsettings.Local.json
 appsettings.Development.json
 
+# PostgreSQL backups contain application data
+*.dump
+*.dump.partial
+
 # Test output
 TestResults/
 

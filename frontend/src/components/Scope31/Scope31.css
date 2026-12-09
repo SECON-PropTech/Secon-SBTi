@@ -163,9 +163,9 @@
   border-color: var(--border);
 }
 
-/* Highlight row when the pointer is over it */
-.scope31 .scope31__table-scroll tbody tr:hover > td,
-.scope31 .scope31__table-scroll tbody tr:focus-within > td {
+/* Highlight purchase rows while keeping expanded panels stable. */
+.scope31 .scope31__table-scroll tbody tr:not(.scope31__details-row):hover > td,
+.scope31 .scope31__table-scroll tbody tr:not(.scope31__details-row):focus-within > td {
   background-color: var(--scope31-row-hover);
 }
 
@@ -265,4 +265,19 @@
   .scope31 .scope31__form-panel {
     padding: 1rem;
   }
+}
+/* Keep the expanded panel visually connected to the selected purchase. */
+.scope31 tr.scope31__details-row > td {
+  background-color: var(--bg);
+}
+
+.scope31 tr.scope31__details-row--editing > td {
+  background-color: var(--secon-blue-light-background);
+}
+
+.scope31 .scope31__details-row .scope31__form-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
 }

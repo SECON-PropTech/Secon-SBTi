@@ -83,3 +83,7 @@ The frontend gets its data from the backend, so the backend has to be running at
 3. Run `npm run dev` in `frontend/`.
 
 If new migration files have been added since last time, run them first (see step 3).
+
+## Database backup and restore
+
+See [Säkerhetskopiering och återställning](docs/backup-restore.md) for the PostgreSQL backup and restore commands, prerequisites and verification record.
