@@ -19,33 +19,43 @@ namespace SeconSbtiBackend.Controllers;
 public class EnergyConsumptionController(ApplicationDbContext dbContext) : ControllerBase
 {
     /// <summary>
-    /// Report for one calendar year (FK-RE.3), based on the products sold that year.
-    /// A year outside 2000–2100, or no year at all, gives 400 Bad Request.
+    /// Report for one calendar year or month, based on the products sold in that period.
+    /// An invalid year or month, or no year at all, gives 400 Bad Request.
     /// </summary>
     [HasPermission(Permission.ReadScope311)]
     [HttpGet]
-    public async Task<EnergyConsumptionResponse> GetEnergyConsumption([FromQuery, BindRequired, Range(2000, 2100, ErrorMessage = "Ange ett år mellan 2000 och 2100.")] int year)
+    public async Task<EnergyConsumptionResponse> GetEnergyConsumption(
+        [FromQuery, BindRequired, Range(2000, 2100, ErrorMessage = "Ange ett år mellan 2000 och 2100.")] int year,
+        [FromQuery, Range(1, 12, ErrorMessage = "Ange en månad mellan 1 och 12.")] int? month = null)
     {
-        var yearStart = new DateOnly(year, 1, 1);
-        var nextYearStart = new DateOnly(year + 1, 1, 1);
+        var periodStart = new DateOnly(year, month ?? 1, 1);
+        var nextPeriodStart = month.HasValue
+            ? periodStart.AddMonths(1)
+            : periodStart.AddYears(1);
 
-        var productsSoldThisYear = await dbContext.SoldProducts
+        var productsSoldInPeriod = await dbContext.SoldProducts
             .Include(product => product.Group)
             .Where(product => product.MobigoMaterialLines
-                .Any(materialLine => materialLine.Date >= yearStart && materialLine.Date < nextYearStart))
+                .Any(materialLine => materialLine.Date >= periodStart && materialLine.Date < nextPeriodStart))
             .Select(product => new
             {
                 Product = product,
                 Quantity = product.MobigoMaterialLines
-                    .Where(materialLine => materialLine.Date >= yearStart && materialLine.Date < nextYearStart)
+                    .Where(materialLine => materialLine.Date >= periodStart && materialLine.Date < nextPeriodStart)
                     .Sum(materialLine => materialLine.Quantity)
             })
             .ToListAsync();
 
-        var soldProducts = productsSoldThisYear
+        var soldProducts = productsSoldInPeriod
             .Select(soldProduct => (soldProduct.Product, soldProduct.Quantity))
             .ToList();
 
-        return EnergyConsumptionCalculator.BuildReport(year, soldProducts);
+        var report = EnergyConsumptionCalculator.BuildReport(year, soldProducts);
+
+        return new EnergyConsumptionResponse(
+            report.Year, report.TotalActivityKwh, report.Groups, report.Products)
+        {
+            Month = month
+        };
     }
 }
