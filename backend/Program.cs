@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
@@ -19,10 +21,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPurchasedGoodsService, PurchasedGoodsService>();
+builder.Services.AddScoped<AnnualPurchaseReportService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, AnyPermissionHandler>();
 builder.Services.AddScoped<
     IPurchasedServicesService,
     PurchasedServicesService>();
@@ -76,6 +81,19 @@ builder.Services
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
+        };
+
+        // Ends the session right away if the user has been deleted or had their password removed since logging in.
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var userIdClaim = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var authService = ctx.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+
+            if (!Guid.TryParse(userIdClaim, out var userId) || !await authService.IsActivatedAsync(userId))
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
         };
     });
 

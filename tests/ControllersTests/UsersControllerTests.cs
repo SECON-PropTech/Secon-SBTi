@@ -20,7 +20,7 @@ public class UsersControllerTests
 
     public UsersControllerTests()
     {
-        _controller = new UsersController(_roleService)
+        _controller = new UsersController(_roleService, Substitute.For<IUserService>())
         {
             //A simple stand-in to control both error message and field name "roleIds"
             ProblemDetailsFactory = CreateProblemDetailsFactory()
@@ -150,9 +150,9 @@ public class UsersControllerTests
     }
 
     [Fact]
-    public void Controller_RequiresManageRolesPermission()
+    public void SetRoles_RequiresManageRolesPermission()
     {
-        typeof(UsersController).Should().BeDecoratedWith<HasPermissionAttribute>(
+        typeof(UsersController).GetMethod(nameof(UsersController.SetRoles))!.Should().BeDecoratedWith<HasPermissionAttribute>(
             attribute => attribute.Permission == Permission.ManageRoles);
     }
 

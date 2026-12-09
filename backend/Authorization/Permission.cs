@@ -17,6 +17,9 @@ public enum Permission
     /// <summary>Create, edit, delete roles and choose which permissions they give. Assign roles to users.</summary>
     ManageRoles,
 
+    /// <summary>Create, edit and delete users, and set or remove their passwords.</summary>
+    ManageUsers,
+
     /// <summary>Read purchased goods in Scope 3.1.</summary>
     ReadScope31,
 
@@ -26,8 +29,11 @@ public enum Permission
     /// <summary>Read sold products, product groups and material lines in Scope 3.11.</summary>
     ReadScope311,
 
-    /// <summary>Create, edit and delete sold products, product groups and material lines in Scope 3.11.</summary>
+    /// <summary>Create, edit and delete sold products and material lines in Scope 3.11.</summary>
     WriteScope311,
+
+    /// <summary>Create, rename and delete product groups. Meant for the CEO only.</summary>
+    ManageProductGroups,
 
     /// <summary>Read sold products and material lines in Scope 3.12.</summary>
     ReadScope312,

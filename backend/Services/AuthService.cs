@@ -10,38 +10,9 @@ namespace SeconSbtiBackend.Services;
 
 public class AuthService(ApplicationDbContext db) : IAuthService
 {
-    public async Task<AppUser?> RegisterAsync(RegisterRequestDTO request)
-    {
-        var email = Normalize(request.Email);
-
-        if (await db.AppUsers.AnyAsync(u => u.Email == email))
-            return null;
-
-        var user = new AppUser
-        {
-            FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim(),
-            Email = email,
-            PasswordHash = BCryptNet.HashPassword(request.Password)
-        };
-
-        db.AppUsers.Add(user);
-
-        try
-        {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            return null;
-        }
-
-        return user;
-    }
-
     public async Task<AppUser?> ValidateCredentialsAsync(string email, string password)
     {
-        var normalized = Normalize(email);
+        var normalized = NormalizeEmail(email);
 
         var user = await db.AppUsers
             .FirstOrDefaultAsync(u => u.Email == normalized);
@@ -90,5 +61,16 @@ public class AuthService(ApplicationDbContext db) : IAuthService
         };
     }
 
-    private static string Normalize(string email) => email.Trim().ToLowerInvariant();
+    /// <summary>
+    /// True if the user exists and has a password. Without a password the user is not activated and can't log in.
+    /// </summary>
+    public Task<bool> IsActivatedAsync(Guid userId) =>
+        db.AppUsers.AnyAsync(u => u.Id == userId && u.PasswordHash != null);
+
+    /// <summary>
+    /// The form emails are stored in, so the same address always matches at login.
+    /// </summary>
+    public string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+    public string HashPassword(string password) => BCryptNet.HashPassword(password);
 }

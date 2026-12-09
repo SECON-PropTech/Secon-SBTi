@@ -1,5 +1,9 @@
 import { useState } from "react";
-import type { ProductPeriodEntry, UpdateProductPeriodEntry } from "../../types/soldProducts";
+import { Check, X } from "lucide-react";
+import type {
+    ProductPeriodEntry,
+    UpdateProductPeriodEntry,
+} from "../../types/soldProducts";
 
 type Props = {
     entry: ProductPeriodEntry;
@@ -18,147 +22,160 @@ function EditPeriodEntry({ entry, onSave, onCancel }: Props) {
     const [error, setError] = useState<string | null>(null);
 
     // Validates the form and sends the updated values to the parent.
-    async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+    async function handleSubmit() {
+        if (saving) return;
 
-    const parsedQuantity = Number(quantity);
+        const parsedQuantity = Number(quantity);
 
-    if (
-        quantity.trim() === "" ||
-        !Number.isFinite(parsedQuantity) ||
-        parsedQuantity < 0 ||
-        parsedQuantity > 1_000_000_000
-    ) {
-        setError("Ange ett antal mellan 0 och 1 000 000 000.");
-        return;
+        if (
+            quantity.trim() === "" ||
+            !Number.isFinite(parsedQuantity) ||
+            parsedQuantity < 0 ||
+            parsedQuantity > 1_000_000_000
+        ) {
+            setError("Ange ett antal mellan 0 och 1 000 000 000.");
+            return;
+        }
+
+        if (
+            !date ||
+            Number(date.slice(0, 4)) < 2000 ||
+            Number(date.slice(0, 4)) > 2100
+        ) {
+            setError("Ange ett datum med ett år mellan 2000 och 2100.");
+            return;
+        }
+
+        setSaving(true);
+        setError(null);
+
+        try {
+            await onSave({
+                date,
+                quantity: parsedQuantity,
+                measurementQuality,
+                comment: comment.trim() || null,
+            });
+        } catch (error: unknown) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Kunde inte spara ändringarna. Försök igen."
+            );
+        } finally {
+            setSaving(false);
+        }
     }
 
-    if (
-        !date ||
-        Number(date.slice(0, 4)) < 2000 ||
-        Number(date.slice(0, 4)) > 2100
-    ) {
-        setError("Ange ett datum med ett år mellan 2000 och 2100.");
-        return;
-    }
+    // Enter saves, Escape cancels.
+    function handleKeyDown(event: React.KeyboardEvent) {
+        if (saving) return;
 
-    setSaving(true);
-    setError(null);
+        if (event.key === "Escape") {
+            event.preventDefault();
+            onCancel();
+        }
 
-    try {
-        await onSave({
-            date,
-            quantity: parsedQuantity,
-            measurementQuality,
-            comment: comment.trim() || null,
-        });
-    } catch (error: unknown) {
-        setError(
-            error instanceof Error
-                ? error.message
-                : "Kunde inte spara ändringarna. Försök igen."
-        );
-    } finally {
-        setSaving(false);
+        if (
+            event.key === "Enter" &&
+            (event.target as HTMLElement).tagName !== "BUTTON"
+        ) {
+            event.preventDefault();
+            void handleSubmit();
+        }
     }
-}
 
     return (
-        <form onSubmit={handleSubmit} className="border rounded p-3 mt-2">
-            <h5 className="fs-6 fw-bold mb-3">Redigera periodpost</h5>
+        <tr className="energy-sales-editing" onKeyDown={handleKeyDown}>
+            <td>
+                <input
+                    type="date"
+                    aria-label="Datum"
+                    className="form-control form-control-sm energy-field energy-sales-date-field"
+                    min="2000-01-01"
+                    max="2100-12-31"
+                    value={date}
+                    disabled={saving}
+                    onChange={(event) => setDate(event.target.value)}
+                />
+            </td>
 
-            <div className="row g-3">
-                <div className="col-md-6">
-                    <label className="form-label" htmlFor="entry-date">
-                        Datum
-                    </label>
-                    <input
-                        id="entry-date"
-                        type="date"
-                        className="form-control"
-                        min="2000-01-01"
-                        max="2100-12-31"
-                        value={date}
-                        onChange={(event) => setDate(event.target.value)}
-                        required
-                    />
-                </div>
+            <td>
+                <input
+                    type="number"
+                    aria-label="Antal"
+                    className="form-control form-control-sm energy-field energy-number-field text-end"
+                    min="0"
+                    max="1000000000"
+                    step="any"
+                    value={quantity}
+                    disabled={saving}
+                    autoFocus
+                    onFocus={(event) => event.target.select()}
+                    onChange={(event) => setQuantity(event.target.value)}
+                />
+            </td>
 
-                <div className="col-md-6">
-                    <label className="form-label" htmlFor="entry-quantity">
-                        Antal
-                    </label>
-                    <input
-                        id="entry-quantity"
-                        type="number"
-                        className="form-control"
-                        min="0"
-                        max="1000000000"
-                        step="any"
-                        value={quantity}
-                        onChange={(event) => setQuantity(event.target.value)}
-                        required
-                    />
-                </div>
+            <td>
+                <select
+                    aria-label="Mätkvalitet"
+                    className="form-select form-select-sm energy-field"
+                    value={measurementQuality}
+                    disabled={saving}
+                    onChange={(event) =>
+                        setMeasurementQuality(
+                            event.target.value as "measured" | "estimated"
+                        )
+                    }
+                >
+                    <option value="measured">Uppmätt</option>
+                    <option value="estimated">Uppskattad</option>
+                </select>
+            </td>
 
-                <div className="col-md-6">
-                    <label className="form-label" htmlFor="entry-quality">
-                        Mätkvalitet
-                    </label>
-                    <select
-                        id="entry-quality"
-                        className="form-select"
-                        value={measurementQuality}
-                        onChange={(event) =>
-                            setMeasurementQuality(
-                                event.target.value as "measured" | "estimated"
-                            )
-                        }
-                    >
-                        <option value="measured">Uppmätt</option>
-                        <option value="estimated">Uppskattad</option>
-                    </select>
-                </div>
+            <td>
+                <input
+                    type="text"
+                    aria-label="Kommentar"
+                    className="form-control form-control-sm energy-field"
+                    value={comment}
+                    placeholder="Valfritt"
+                    disabled={saving}
+                    onChange={(event) => setComment(event.target.value)}
+                />
+            </td>
 
-                <div className="col-12">
-                    <label className="form-label" htmlFor="entry-comment">
-                        Kommentar
-                    </label>
-                    <textarea
-                        id="entry-comment"
-                        className="form-control"
-                        rows={3}
-                        value={comment}
-                        onChange={(event) => setComment(event.target.value)}
-                    />
-                </div>
-            </div>
-
-            {error && (
-                <div className="alert alert-danger mt-3 mb-0" role="alert">
-                    {error}
-                </div>
-            )}
-
-            <div className="d-flex justify-content-end gap-2 mt-3">
+            <td className="text-end text-nowrap">
                 <button
                     type="button"
-                    className="btn btn-outline-secondary"
+                    aria-label="Avbryt"
+                    className="btn btn-sm energy-edit-button"
                     onClick={onCancel}
                     disabled={saving}
                 >
-                    Avbryt
+                    <X size={16} />
                 </button>
 
                 <button
-                    type="submit"
-                    className="btn btn-primary"
+                    type="button"
+                    className="btn btn-sm energy-save-button d-inline-flex align-items-center gap-1"
+                    onClick={handleSubmit}
                     disabled={saving}
                 >
+                    <Check size={16} />
                     {saving ? "Sparar..." : "Spara"}
                 </button>
-            </div>
-        </form>
+
+                {error && (
+                    <div
+                        className="small text-danger mt-1 text-wrap"
+                        role="alert"
+                    >
+                        {error}
+                    </div>
+                )}
+            </td>
+        </tr>
     );
 }
 

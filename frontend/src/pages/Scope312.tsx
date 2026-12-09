@@ -6,6 +6,7 @@ import type { SoldProducts, ProductMaterials } from "../types/soldProducts";
 
 import Table from "../components/Scope312/Table";
 import YearPicker from "../components/Scope311/YearPicker";
+import "../components/Scope311/EnergyConsumption.css";
 import "../components/Scope312/Scope312.css";
 
 // Months for filtering the report.
@@ -27,12 +28,10 @@ const months = [
 
 //Homepage displays sold products and their data in a table, and handles the year and month filters.
 function Scope312HomePage() {
-  // Start with the current year and month.
+  // Start with the current calendar year.
   const [year, setYear] = useState(new Date().getFullYear());
 
-  const [selectedMonth, setSelectedMonth] = useState(
-      String(new Date().getMonth() + 1).padStart(2, "0")
-  );
+  const [selectedMonth, setSelectedMonth] = useState("all");
   // Store products and their registered materials.
   const [products, setProducts] = useState<SoldProducts[]>([]);
 
@@ -78,10 +77,25 @@ function Scope312HomePage() {
       };
   }, []);
 
-  // Update the selected reporting year.
-  function handleYearChange(newYear: number) {
-      setYear(newYear);
-  }
+    // Update the selected reporting year.
+    function handleYearChange(newYear: number) {
+        setYear(newYear);
+    }
+
+    // Updates the product group after a successful save.
+    function handleProductGroupUpdated(
+        productId: string,
+        groupId: string,
+        groupName: string
+    ) {
+        setProducts((previous) =>
+            previous.map((product) =>
+                product.id === productId
+                    ? { ...product, groupId, groupName }
+                    : product
+            )
+        );
+    }
     // Decides what to display while loading, on error or when no products exist.
     let content;
 
@@ -99,18 +113,20 @@ function Scope312HomePage() {
                     productMaterials={productMaterials}
                     year={year}
                     selectedMonth={selectedMonth}
+                    onProductGroupUpdated={handleProductGroupUpdated}    
                 />
             </section>
         );
     }
 
   return (
-      <div className="energy-page">
+      <div className="energy-page scope312">
           <div className="d-flex justify-content-between align-items-start mb-4">
               <div>
                   <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>
                   <h1 className="fs-2 my-1">Slutbehandling av sålda produkter</h1>
                   <p>En översikt över sålda produkter, deras material och hantering vid livslängdens slut.</p>
+                  <p>Rapportperiod: {year}-{selectedMonth === "all" ? "01" : selectedMonth}-01 – {year}-{selectedMonth === "all" ? "12-31" : `${selectedMonth}-${new Date(year, Number(selectedMonth), 0).getDate()}`}</p>
               </div>
 
               <div>
@@ -140,4 +156,4 @@ function Scope312HomePage() {
   );
 }
 
-export default Scope312HomePage;    
+export default Scope312HomePage;

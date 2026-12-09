@@ -12,4 +12,5 @@ export type PageId =
     | "imports" 
     | "visma-4010" 
     | "mobigo" 
-    | "history";
+    | "history"
+    | "users";

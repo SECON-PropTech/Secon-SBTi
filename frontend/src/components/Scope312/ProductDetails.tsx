@@ -1,7 +1,7 @@
-import { Fragment, useState } from "react";
-import { Calculator, Recycle, TriangleAlert, Pencil } from "lucide-react";
+import { Calculator, Recycle, TriangleAlert, Pencil, CircleCheckBig, EqualApproximately } from "lucide-react";
 import EditPeriodEntry from "./EditPeriodEntry";
 import { updateProductPeriodEntry } from "../../Services/soldProductsService";
+import { formatDate } from "../../utils/format";
 import type { SoldProducts, ProductMaterial, ProductPeriodEntry, UpdateProductPeriodEntry} from "../../types/soldProducts";
 
 // Data sent from FoldOutRow
@@ -16,6 +16,8 @@ type Props = {
         entryId: string,
         data: UpdateProductPeriodEntry
     ) => void;
+    editingEntryId: string | null;
+    setEditingEntryId: (entryId: string | null) => void;
 };
 
 const formatNumber = (value: number) =>
@@ -24,13 +26,20 @@ const formatNumber = (value: number) =>
     }).format(value);
 
 // ProductDetails presents all the details for a specific product for the selected time period
-function ProductDetails({ product, materials, entries, quantity, weightPerUnit, totalWeight, onEntryUpdated, }: Props) {
+function ProductDetails({
+    product,
+    materials,
+    entries,
+    quantity,
+    weightPerUnit,
+    totalWeight,
+    onEntryUpdated,
+    editingEntryId,
+    setEditingEntryId,
+}: Props) {
     
     // Check if the product is missing material information.
     const missingMaterials = materials.length === 0;
-
-    // Tracks which period entry is currently being edited.
-    const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
     
     return (
         <div>
@@ -90,8 +99,14 @@ function ProductDetails({ product, materials, entries, quantity, weightPerUnit, 
                 </div>
 
                 <div>
-                    <dt>Kommentar</dt>
-                    <dd>{product.comment ?? "Ingen kommentar"}</dd>
+                    <div>
+                        <dt>Kommentar</dt>
+                        <dd>
+                            {product.comment?.trim() || (
+                                <span className="energy-no-comment">Ingen kommentar</span>
+                            )}
+                        </dd>
+                    </div>
                 </div>
             </dl>
             {/* A list of the materiala and their end-of-life treatment*/}
@@ -129,13 +144,13 @@ function ProductDetails({ product, materials, entries, quantity, weightPerUnit, 
                 </div>
             )}
             {/* Shows the registered products for the chosen time period*/}
-            <h4 className="fs-6 fw-bold mt-4 mb-3">Periodposter</h4>
+            <h4 className="fs-6 fw-bold mt-4 mb-3">Försäljning</h4>
 
             {entries.length === 0 ? (
                 <p className="text-secondary">Inga registreringar för vald period.</p>
             ) : (
                 <div className="table-responsive">
-                    <table className="table table-sm align-middle">
+                    <table className="energy-sales-table">
                         <thead>
                             <tr>
                                 <th>Datum</th>
@@ -147,56 +162,53 @@ function ProductDetails({ product, materials, entries, quantity, weightPerUnit, 
                         </thead>
 
                         <tbody>
-                            {entries.map((entry) => (
-                                <Fragment key={entry.id}>
-                                    <tr>
-                                        <td>{entry.date}</td>
+                            {entries.map((entry) =>
+                                editingEntryId === entry.id ? (
+                                    <EditPeriodEntry
+                                        key={entry.id}
+                                        entry={entry}
+                                        onSave={async (data: UpdateProductPeriodEntry) => {
+                                            // Save the updated period entry to the backend.
+                                            await updateProductPeriodEntry(product.id, entry.id, data);
 
-                                        <td className="text-end">
-                                            {formatNumber(entry.quantity)}
-                                        </td>
+                                            // Update the period entry in the table.
+                                            onEntryUpdated(entry.id, data);
 
+                                            // Close the edit row after a successful update.
+                                            setEditingEntryId(null);
+                                        }}
+                                        onCancel={() => setEditingEntryId(null)}
+                                    />
+                                ) : (
+                                    <tr key={entry.id}>
+                                        <td>{formatDate(entry.date)}</td>
+                                        <td className="text-end">{formatNumber(entry.quantity)}</td>
                                         <td>
-                                            {entry.measurementQuality === "measured"
-                                                ? "Uppmätt"
-                                                : "Uppskattad"}
+                                            <span className="energy-sales-quality">
+                                                {entry.measurementQuality === "measured"
+                                                    ? <CircleCheckBig size={14} />
+                                                    : <EqualApproximately size={14} />}
+                                                {entry.measurementQuality === "measured"
+                                                    ? "Uppmätt"
+                                                    : "Uppskattad"}
+                                            </span>
                                         </td>
-
-                                        <td>{entry.comment ?? "–"}</td>
-
+                                        <td>
+                                            {entry.comment?.trim() || <span className="energy-no-comment">Ingen kommentar</span>}
+                                        </td>
                                         <td className="text-end">
                                             <button
                                                 type="button"
-                                                className="btn btn-sm btn-outline-secondary"
+                                                aria-label="Redigera periodpost"
+                                                className="btn btn-sm energy-edit-button"
                                                 onClick={() => setEditingEntryId(entry.id)}
                                             >
-                                                <Pencil size={14} className="me-1" />
+                                                <Pencil size={16} />
                                             </button>
                                         </td>
                                     </tr>
-
-                                    {editingEntryId === entry.id && (
-                                        <tr>
-                                            <td colSpan={5}>
-                                                <EditPeriodEntry
-                                                    entry={entry}
-                                                    onSave={async (data: UpdateProductPeriodEntry) => {
-                                                        // Save the updated period entry to the backend.
-                                                        await updateProductPeriodEntry(product.id, entry.id, data);
-
-                                                        // Update the period entry in the table.
-                                                        onEntryUpdated(entry.id, data);
-
-                                                        // Close the edit form after a successful update.
-                                                        setEditingEntryId(null);
-                                                    }}
-                                                    onCancel={() => setEditingEntryId(null)}
-                                                />
-                                            </td>
-                                        </tr>
-                                    )}
-                                </Fragment>
-                            ))}
+                                )
+                            )}
                         </tbody>
                     </table>
                 </div>
