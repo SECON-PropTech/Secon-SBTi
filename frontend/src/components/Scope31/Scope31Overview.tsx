@@ -268,7 +268,7 @@ export default function Scope31Overview() {
     handleCancel();
   }
 
-  const purchaseForm = isFormOpen ? (
+  const purchaseForm = isFormOpen && inlineEditingId === null ? (
     <PurchaseForm
       key={`${activeTab}-${editingId ?? "new"}`}
       type={activeTab}
@@ -353,6 +353,7 @@ export default function Scope31Overview() {
         <p role="alert">{supplierLoadError}</p>
       )}
 
+      {visiblePurchases.length > 0 && (
       <PurchaseTable
         key={`${activeTab}-${selectedPeriod}`}
         purchases={visiblePurchases}
@@ -361,12 +362,30 @@ export default function Scope31Overview() {
         isSaving={isSaving}
         onEdit={handleEdit}
         editingPurchaseId={inlineEditingId}
-        editForm={inlineEditingId !== null ? purchaseForm : null}
-        canEditAllocation={!isFormOpen && !isSaving}
-        onEditAllocation={(id) => {
-          setMessage("");
-          setAllocationEditingId(id);
-        }}
+        renderDetails={(purchase, isEditing) => (
+          <PurchaseForm
+            type="goods"
+            initialData={purchase.data}
+            isEditing={isEditing}
+            selectedPeriod={selectedPeriod}
+            onSave={handleSave}
+            onCancel={handleCancel}
+            isSaving={isSaving}
+            error={saveError}
+            fieldErrors={fieldErrors}
+            suppliers={suppliers}
+            supplierLoadError={supplierLoadError}
+            details={{
+              purchase,
+              canEditAllocation: !isFormOpen && !isSaving && Boolean(purchase.data.supplierId),
+              onEditAllocation: () => {
+                setMessage("");
+                setAllocationEditingId(purchase.id);
+              },
+            }}
+          />
+        
+        )}
         allocationEditingId={allocationEditingId}
         allocationForm={allocationPurchase && (
           <SupplierAllocationForm
@@ -389,15 +408,22 @@ export default function Scope31Overview() {
           />
         )}
       />
+      )}
 
       {visiblePurchases.length === 0 &&
         (activeTab === "services" || (!isLoading && !loadError)) && (
-          <p>Inga registreringar för den valda perioden.</p>
-        )}
+          <div className="scope31__table-panel">
+            <p className="small text-secondary mb-0">
+              Inga registreringar för {selectedPeriod}.
+            </p>
+          </div>
+        )
+      }
+        
+
 
       {/* New entries and service edits open below the table. */}
       {activeTab === "services" && purchaseForm}
     </main>
   );
 }
-

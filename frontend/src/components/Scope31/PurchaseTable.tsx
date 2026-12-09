@@ -1,9 +1,8 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import {ChevronRight, Pencil } from "lucide-react";
 import type { SupplierOption } from "../../Services/suppliersService";
 import type { DemoPurchase, PurchaseType } from "../../types/purchases";
 import { formatDate, formatNumber } from "../../utils/format";
-import PurchaseDetails from "./PurchaseDetails";
 
 /** Data and actions provided by Scope31Overview. */
 type PurchaseTableProps = {
@@ -13,11 +12,9 @@ type PurchaseTableProps = {
     isSaving: boolean;
     onEdit: (id: string) => void;
     editingPurchaseId: string | null;
-    editForm: ReactNode;
+    renderDetails: (purchase: DemoPurchase, isEditing: boolean) => ReactNode;
     allocationEditingId: string | null;
     allocationForm: ReactNode;
-    canEditAllocation: boolean;
-    onEditAllocation: (purchaseId: string) => void;
 };
 
 /** Displays purchases with expandable details for goods. */
@@ -28,11 +25,9 @@ export default function PurchaseTable({
     isSaving,
     onEdit,
     editingPurchaseId,
-    editForm,
+    renderDetails,
     allocationEditingId,
     allocationForm,
-    canEditAllocation,
-    onEditAllocation,
 }: PurchaseTableProps) {
     const [expandedPurchaseId, setExpandedPurchaseId] = useState<string | null>(
         null
@@ -108,7 +103,18 @@ export default function PurchaseTable({
 
                             return (
                                 <Fragment key={purchase.id}>
-                                    <tr>
+                                    <tr
+                                    
+                                        className={isGoodsTab && !isRowEditing ? "scope31__purchase-row" : undefined}
+                                        onClick={isGoodsTab && !isRowEditing ? (event) => {
+                                            if (event.target instanceof Element && event.target.closest("button")) {
+                                                return;
+                                            }
+
+                                            toggleDetails(purchase.id);
+                                        } : undefined}
+                                    >
+                                    
                                         {isGoodsTab && (
                                             <td>
                                                 <button
@@ -120,11 +126,10 @@ export default function PurchaseTable({
                                                     aria-label={`${detailsAction} för ${purchaseName}`}
                                                     title={detailsAction}
                                                 >
-                                                    {isExpanded ? (
-                                                        <ChevronDown size={18} aria-hidden="true" />
-                                                    ) : (
-                                                        <ChevronRight size={18} aria-hidden="true" />
-                                                    )}
+                                                    <ChevronRight size={18} 
+                                                    className="scope31__chevron" 
+                                                    aria-hidden="true" 
+                                                    />
                                                 </button>
                                             </td>
                                         )}
@@ -132,7 +137,11 @@ export default function PurchaseTable({
                                         <td className="text-nowrap">
                                             {formatDate(data.transactionDate)}
                                         </td>
-                                        <td>{data.name || "–"}</td>
+                                        <td>{data.name || (
+                                            isGoodsTab ? <span className="text-secondary">Saknar vara</span> : "-"
+                                        )}
+                                        </td>
+                                        
                                         <td className="scope31__supplier-cell">
                                             {supplierName}
                                         </td>
@@ -180,7 +189,7 @@ export default function PurchaseTable({
                                         </td>
                                     </tr>
 
-                                    {/* The form replaces the details in the same row. */}
+                                    {/* Keep the purchase details mounted while switching to edit mode. */}
                                     {isExpanded && (
                                         <tr
                                             className={
@@ -190,17 +199,9 @@ export default function PurchaseTable({
                                             }
                                         >
                                             <td colSpan={7}>
-                                                {isEditing ? (
-                                                    editForm
-                                                ) : isEditingAllocation ? (
-                                                    allocationForm
-                                                ) : (
-                                                    <PurchaseDetails
-                                                        purchase={purchase}
-                                                        canEditAllocation={canEditAllocation && Boolean(data.supplierId)}
-                                                        onEditAllocation={() => onEditAllocation(purchase.id)}
-                                                    />
-                                                )}
+                                                {isEditingAllocation
+                                                    ? allocationForm
+                                                    : renderDetails(purchase, isEditing)}
                                             </td>
                                         </tr>
                                     )}
