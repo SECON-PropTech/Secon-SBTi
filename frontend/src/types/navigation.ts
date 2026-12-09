@@ -13,4 +13,5 @@ export type PageId =
     | "visma-4010" 
     | "mobigo" 
     | "history"
-    | "users";
+    | "users"
+    | "atmoz-export";
