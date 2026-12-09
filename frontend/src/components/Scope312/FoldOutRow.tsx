@@ -112,6 +112,7 @@ function FoldOutRow({
         try {
             await updateProduct(product.id, {
                 groupId: selectedGroup.id,
+                updateGroup: true,
                 kwhPerYear: product.kwhPerYear,
                 lifetimeYears: product.lifetimeYears,
                 measurementQuality: product.measurementQuality,
