@@ -34,7 +34,7 @@ public class ProductGroupsController(ApplicationDbContext dbContext) : Controlle
     /// Creates a product group (FK-S.05).
     /// 201 with the new id when saved, 400 if the request is invalid or the name is already used.
     /// </summary>
-    [HasPermission(Permission.WriteScope311)]
+    [HasPermission(Permission.ManageProductGroups)]
     [HttpPost]
     public async Task<IActionResult> Create(ProductGroupRequest request)
     {
@@ -62,7 +62,7 @@ public class ProductGroupsController(ApplicationDbContext dbContext) : Controlle
     /// Replaces the name and description of a product group. Null clears the description.
     /// 204 when saved, 404 if the group does not exist, 400 if the request is invalid or the name is already used.
     /// </summary>
-    [HasPermission(Permission.WriteScope311)]
+    [HasPermission(Permission.ManageProductGroups)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, ProductGroupRequest request)
     {
@@ -92,7 +92,7 @@ public class ProductGroupsController(ApplicationDbContext dbContext) : Controlle
     /// Deletes a product group. A group that products still belong to cannot be deleted.
     /// 204 when deleted, 404 if the group does not exist, 409 if products still belong to it.
     /// </summary>
-    [HasPermission(Permission.WriteScope311)]
+    [HasPermission(Permission.ManageProductGroups)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {

@@ -37,12 +37,16 @@ public class Scope311AuthorizationTests
 
     public static TheoryData<string, string> WriteEndpoints => new()
     {
+        { "PUT", $"/api/products/{AnyId}" },
+        { "DELETE", $"/api/material-lines/{AnyId}" },
+    };
+
+    // Only the CEO manages product groups, so these need ManageProductGroups and not WriteScope311.
+    public static TheoryData<string, string> ProductGroupWriteEndpoints => new()
+    {
         { "POST", "/api/product-groups" },
         { "PUT", $"/api/product-groups/{AnyId}" },
         { "DELETE", $"/api/product-groups/{AnyId}" },
-        { "PUT", $"/api/products/{AnyId}" },
-        { "POST", "/api/material-lines" },
-        { "DELETE", $"/api/material-lines/{AnyId}" },
     };
 
     // The Scope 3.12 page uses these too, so either scope's permission lets the user in.
@@ -53,10 +57,11 @@ public class Scope311AuthorizationTests
     };
 
     public static TheoryData<string, string> SharedWriteEndpoints => new()
-    {
-        { "POST", "/api/products" },
-        { "PUT", $"/api/material-lines/{AnyId}" },
-    };
+{
+    { "POST", "/api/products" },
+    { "POST", "/api/material-lines" },
+    { "PUT", $"/api/material-lines/{AnyId}" },
+};
 
     public static TheoryData<Permission, string, string> SharedEndpointsWithAllowedPermission => new()
     {
@@ -68,11 +73,14 @@ public class Scope311AuthorizationTests
         { Permission.WriteScope312, "POST", "/api/products" },
         { Permission.WriteScope311, "PUT", $"/api/material-lines/{AnyId}" },
         { Permission.WriteScope312, "PUT", $"/api/material-lines/{AnyId}" },
+        { Permission.WriteScope311, "POST", "/api/material-lines" },
+        { Permission.WriteScope312, "POST", "/api/material-lines" },
     };
 
     [Theory]
     [MemberData(nameof(ReadEndpoints))]
     [MemberData(nameof(WriteEndpoints))]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
     [MemberData(nameof(SharedReadEndpoints))]
     [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Returns_401_when_not_logged_in(string method, string path)
@@ -87,6 +95,7 @@ public class Scope311AuthorizationTests
     [Theory]
     [MemberData(nameof(ReadEndpoints))]
     [MemberData(nameof(WriteEndpoints))]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
     [MemberData(nameof(SharedReadEndpoints))]
     [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Returns_403_without_permissions(string method, string path)
@@ -100,6 +109,7 @@ public class Scope311AuthorizationTests
 
     [Theory]
     [MemberData(nameof(WriteEndpoints))]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
     [MemberData(nameof(SharedWriteEndpoints))]
     public async Task Read_permission_does_not_allow_writing(string method, string path)
     {
@@ -121,10 +131,21 @@ public class Scope311AuthorizationTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
-    public async Task Write_permission_allows_creating_a_product_group()
+    [Theory]
+    [MemberData(nameof(ProductGroupWriteEndpoints))]
+    public async Task Scope_311_write_permission_does_not_allow_managing_product_groups(string method, string path)
     {
-        await using var api = await TestApi.Start(Permission.WriteScope311);
+        await using var api = await TestApi.Start(Permission.ReadScope311, Permission.WriteScope311);
+
+        using var response = await api.Send(method, path, new { name = "Fläktar" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Manage_product_groups_permission_allows_creating_a_product_group()
+    {
+        await using var api = await TestApi.Start(Permission.ManageProductGroups);
 
         using var response = await api.Send("POST", "/api/product-groups", new { name = "Fläktar" });
 
@@ -166,6 +187,46 @@ public class Scope311AuthorizationTests
         using var response = await api.Send("GET", path);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+
+    /// <summary>
+    /// Either scope's write permission allows registering a manual material line.
+    /// No read permission is needed to create it.
+    /// </summary>
+    [Theory]
+    [InlineData(Permission.WriteScope311)]
+    [InlineData(Permission.WriteScope312)]
+    public async Task Write_permission_allows_creating_a_manual_material_line(
+        Permission permission)
+    {
+        await using var api = await TestApi.Start(permission);
+
+        using var productResponse = await api.Send(
+            "POST",
+            "/api/products",
+            new { name = "Testprodukt för manuell registrering" });
+
+        Assert.Equal(HttpStatusCode.Created, productResponse.StatusCode);
+
+        var product = await productResponse.Content
+            .ReadFromJsonAsync<Dictionary<string, Guid>>();
+
+        Assert.NotNull(product);
+
+        using var response = await api.Send(
+            "POST",
+            "/api/material-lines",
+            new
+            {
+                productId = product["id"],
+                quantity = 5,
+                date = "2026-12-09",
+                measurementQuality = "estimated",
+                comment = "Manuell registrering"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     private sealed class TestApi(WebApplication app, HttpClient client) : IAsyncDisposable

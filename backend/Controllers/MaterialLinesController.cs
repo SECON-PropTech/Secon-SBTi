@@ -61,7 +61,7 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
     /// Registers a quantity of a product manually (FK-DI.02).
     /// 201 with the new id when saved, 400 if the request is invalid or the product does not exist.
     /// </summary>
-    [HasPermission(Permission.WriteScope311)]
+    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
     [HttpPost]
     public async Task<IActionResult> Create(MaterialLineRequest request)
     {
