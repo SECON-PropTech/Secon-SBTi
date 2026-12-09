@@ -1,8 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { User, UserActionOutcome, UserDetails, UsersOutcome } from "../types/user";
 import { createUser, deleteUser, getUsers, removePassword, setPassword, updateUser } from "../Services/userService";
+import { Search, UserRoundPlus } from "lucide-react";
+import { getCurrentUser } from "../Services/authService";
+import "../components/Users/Users.css";
 
-// A plain, functional page for managing users. The frontend team makes the real one.
+//page for managing users
 
 type Message = {
   kind: "success" | "error";
@@ -19,6 +22,10 @@ function Users() {
   const [list, setList] = useState<UsersOutcome | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [isWorking, setIsWorking] = useState(false);
+  const [query, setQuery] = useState("");
+
+  // used for the blue ring, so you can see which card is yours
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const [newDetails, setNewDetails] = useState<UserDetails>(emptyDetails);
   const [newPassword, setNewPassword] = useState("");
@@ -33,7 +40,24 @@ function Users() {
 
   useEffect(() => {
     getUsers().then(setList);
-  }, []);
+    getCurrentUser().then((user) => setCurrentUserId(user?.id ?? null));
+}, []);
+
+const users = useMemo(() => (list?.kind === "ok" ? list.data : []), [list]);
+
+// Plain text search over name and email
+const visible = useMemo(() => {
+    const text = query.trim().toLowerCase();
+
+    if (text === "") {
+        return users;
+    }
+
+    return users.filter((user) =>
+        `${user.firstName} ${user.lastName} ${user.email ?? ""}`.toLowerCase().includes(text)
+    );
+}, [users, query]);
+
 
   // Runs an action, shows how it went and reloads the list. Returns true if it worked.
   async function run(action: () => Promise<UserActionOutcome>, successText: string): Promise<boolean> {
@@ -212,102 +236,88 @@ function Users() {
     );
   }
 
-  return (
-    <div className="p-4">
-      <h1 className="fs-2">Användare</h1>
+  void handleCreate;
+  void currentUserId;
+  return  (
+    <div className="users-page">
+        <div className="users-header">
+            <div>
+                <h1 className="users-title">Användare</h1>
+                <p className="users-subtitle">
+                    Hantera konton och användaruppgifter.
+                </p>
+            </div>
 
-      {message !== null && (
-        <div className={message.kind === "success" ? "alert alert-success" : "alert alert-danger"}>
-          {message.text}
-        </div>
-      )}
-
-      <h2 className="fs-4 mt-4">Ny användare</h2>
-
-      <form onSubmit={handleCreate} className="mb-5" style={{ maxWidth: 400 }}>
-        <div className="mb-2">
-          <label htmlFor="new-first-name" className="form-label">Förnamn</label>
-          <input
-            id="new-first-name"
-            className="form-control"
-            value={newDetails.firstName}
-            onChange={(e) => setNewDetails({ ...newDetails, firstName: e.target.value })}
-            required
-            disabled={isWorking}
-          />
+            <button
+                type="button"
+                className="users-primary-button"
+                onClick={() => alert("Panelen kommer i F4")}
+                disabled={isWorking}>
+                <UserRoundPlus size={16} />
+                Ny användare
+            </button>
         </div>
 
-        <div className="mb-2">
-          <label htmlFor="new-last-name" className="form-label">Efternamn</label>
-          <input
-            id="new-last-name"
-            className="form-control"
-            value={newDetails.lastName}
-            onChange={(e) => setNewDetails({ ...newDetails, lastName: e.target.value })}
-            required
-            disabled={isWorking}
-          />
+        {message !== null && (
+            <div className={message.kind === "success" ? "alert alert-success" : "alert alert-danger"}>
+                {message.text}
+            </div>
+        )}
+
+        <div className="users-box">
+            <div className="users-toolbar">
+                <span className="users-count">{users.length} användare</span>
+
+                <div className="users-search">
+                    <Search size={16} className="users-search-icon"/>
+                    <input
+                        type="search"
+                        aria-label="Sök användare"
+                        placeholder="Sök namn eller e-post"
+                        className="users-search-input"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                    />
+                </div>
+            </div>
+
+            {list === null && <p className="users-empty">Hämtar användare ..</p>}
+
+            {list?.kind === "error" && <div className="alert alert-danger mb-0 mt-3">{list.message}</div>}
+
+            {list?.kind === "ok" && users.length === 0 && (
+                <p className="users-empty">Inga användare ännu.</p>
+            )}
+
+            {list?.kind === "ok" && users.length > 0 && visible.length === 0 && (
+                <p className="users-empty">
+                    Inga användare matchar.{" "}
+                    <button type="button" className="users-link-button" onClick={() => setQuery("")}>
+                        Rensa sökning
+                    </button>
+                </p>
+            )}
+
+            {visible.length > 0 && (
+                <table className="table table-sm w-auto align-middle mt-3">
+                    <thead>
+                        <tr>
+                            <th>Namn</th>
+                            <th>E-post</th>
+                            <th>Kan logga in</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {visible.map((user) => user.id === editingId ? renderEditRow(user) : renderRow(user))}
+                    </tbody>
+                </table>
+            )}
         </div>
-
-        <div className="mb-2">
-          <label htmlFor="new-email" className="form-label">E-post</label>
-          <input
-            id="new-email"
-            type="email"
-            className="form-control"
-            value={newDetails.email}
-            onChange={(e) => setNewDetails({ ...newDetails, email: e.target.value })}
-            required
-            disabled={isWorking}
-          />
-        </div>
-
-        <div className="mb-3">
-          <label htmlFor="new-password" className="form-label">Lösenord</label>
-          <input
-            id="new-password"
-            type="password"
-            autoComplete="new-password"
-            className="form-control"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            disabled={isWorking}
-          />
-          <div className="form-text">
-            Lämnas fältet tomt kan användaren inte logga in förrän ett lösenord har satts.
-          </div>
-        </div>
-
-        <button type="submit" className="btn btn-primary" disabled={isWorking}>
-          Skapa användare
-        </button>
-      </form>
-
-      <h2 className="fs-4">Alla användare</h2>
-
-      {list === null && <p>Hämtar användare ..</p>}
-
-      {list?.kind === "error" && <div className="alert alert-danger">{list.message}</div>}
-
-      {list?.kind === "ok" && list.data.length === 0 && <p>Inga användare ännu.</p>}
-
-      {list?.kind === "ok" && list.data.length > 0 && (
-        <table className="table table-sm w-auto align-middle">
-          <thead>
-            <tr>
-              <th>Namn</th>
-              <th>E-post</th>
-              <th>Kan logga in</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((user) => user.id === editingId ? renderEditRow(user) : renderRow(user))}
-          </tbody>
-        </table>
-      )}
     </div>
-  );
+);
+
+
 }
 
 export default Users;
