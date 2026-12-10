@@ -26,17 +26,15 @@ public static class DatabaseConnectionCheck
                 """;
         }
 
-        NpgsqlConnectionStringBuilder settings;
-
         try
         {
-            settings = new NpgsqlConnectionStringBuilder(connectionString);
+            _ = new NpgsqlConnectionStringBuilder(connectionString);
         }
-        catch (ArgumentException ex)
+        catch (ArgumentException)
         {
             return $"""
                 Cannot start: the database connection string is not valid.
-                  Reason: {ex.Message}
+                  Check the setting names and connection string format.
                   {SettingsHint}
                 """;
         }
@@ -50,27 +48,26 @@ public static class DatabaseConnectionCheck
         }
         catch (Exception ex)
         {
-            // Never include the password in the message
+            // Exception text and connection values can contain secrets.
             return $"""
                 Cannot start: the database could not be reached.
-                  Tried:  database "{settings.Database}" on {settings.Host}:{settings.Port} as user "{settings.Username}"
-                  Reason: {Explain(ex, settings)}
+                  Reason: {Explain(ex)}
                   {SettingsHint}
                 """;
         }
     }
 
-    private static string Explain(Exception ex, NpgsqlConnectionStringBuilder settings)
+    private static string Explain(Exception ex)
     {
         if (ex is PostgresException postgresError)
         {
             return postgresError.SqlState switch
             {
                 PostgresErrorCodes.InvalidPassword =>
-                    $"Wrong username or password for user \"{settings.Username}\".",
+                    "Wrong database username or password. Check the configured credentials.",
                 PostgresErrorCodes.InvalidCatalogName =>
-                    $"The database \"{settings.Database}\" does not exist. Create it and run the SQL in infrastructure/migrations.",
-                _ => postgresError.MessageText,
+                    "The configured database does not exist. Create it and run the SQL in infrastructure/migrations.",
+                _ => "PostgreSQL rejected the connection. Check the database settings.",
             };
         }
 
@@ -78,20 +75,20 @@ public static class DatabaseConnectionCheck
 
         if (socketError == SocketError.ConnectionRefused)
         {
-            return $"Nothing is listening on {settings.Host}:{settings.Port}. Is PostgreSQL running, and on that port?";
+            return "The database server is not accepting connections. Check that PostgreSQL is running and verify Host and Port.";
         }
 
         if (socketError == SocketError.HostNotFound)
         {
-            return $"The host \"{settings.Host}\" could not be found. Check \"Host\" in the connection string.";
+            return "The database host could not be found. Check Host in the connection settings.";
         }
 
         if (FindInnerException<TimeoutException>(ex) is not null)
         {
-            return $"No answer from {settings.Host}:{settings.Port} within {settings.Timeout} seconds.";
+            return "The database connection timed out. Check the server and network connection.";
         }
 
-        return ex.Message;
+        return "The database connection failed. Check the database settings and network connection.";
     }
 
     // Npgsql often wraps the real cause (e.g. a SocketException) in an NpgsqlException
