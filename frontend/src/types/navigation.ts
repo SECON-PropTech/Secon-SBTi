@@ -14,4 +14,5 @@ export type PageId =
     | "mobigo" 
     | "history"
     | "users"
+    | "exports"
     | "atmoz-export";

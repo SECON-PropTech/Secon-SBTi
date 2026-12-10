@@ -40,13 +40,8 @@ function toPurchaseRow(good: Purchase): DemoPurchase {
   };
 }
 
-type Scope31OverviewProps = {
-  // Opens the Atmoz export page for the selected reporting year.
-  onExportToAtmoz: (year: string) => void;
-};
-
 /** Displays and manages purchased goods and services for a reporting year. */
-export default function Scope31Overview({ onExportToAtmoz }: Scope31OverviewProps) {
+export default function Scope31Overview() {
   const [activeTab, setActiveTab] = useState<PurchaseType>("goods");
   const currentYear = new Date().getFullYear();
   const [selectedPeriod, setSelectedPeriod] = useState(String(currentYear));
@@ -294,15 +289,6 @@ export default function Scope31Overview({ onExportToAtmoz }: Scope31OverviewProp
     <main className="scope31">
       <h1>Scope 3.1: Köpta varor och tjänster</h1>
       <p>Registrera och redigera inköp för en vald rapporteringsperiod.</p>
-
-      <button
-        type="button"
-        className="btn btn-secondary mb-3"
-        disabled={navigationDisabled}
-        onClick={() => onExportToAtmoz(selectedPeriod)}
-      >
-        Exportera till Atmoz-excel
-      </button>
 
       {activeTab === "services" && (
         <p>(Just nu i demoläge. Allt försvinner när sidan laddas om.)</p>

@@ -11,7 +11,6 @@ function readDecimalSeparator(): DecimalSeparator {
 }
 
 type Props = {
-    initialYear: string;
     onBack: () => void;
 };
 
@@ -20,10 +19,10 @@ type Props = {
  * One Atmoz file covers one calendar year, so the page works per year, not per free period.
  * Each Atmoz tab gets its own section. Only "3.1 Köpta varor" exists so far.
  */
-function AtmozExport({ initialYear, onBack }: Props) {
-    const [year, setYear] = useState(initialYear);
-    const [decimalSeparator, setDecimalSeparator] = useState<DecimalSeparator>(readDecimalSeparator);
+function AtmozExport({ onBack }: Props) {
     const currentYear = new Date().getFullYear();
+    const [year, setYear] = useState(String(currentYear));
+    const [decimalSeparator, setDecimalSeparator] = useState<DecimalSeparator>(readDecimalSeparator);
 
     function changeDecimalSeparator(separator: DecimalSeparator) {
         localStorage.setItem(DECIMAL_SEPARATOR_KEY, separator);
@@ -33,7 +32,7 @@ function AtmozExport({ initialYear, onBack }: Props) {
     return (
         <div>
             <button type="button" className="btn btn-link px-0 mb-2" onClick={onBack}>
-                ← Tillbaka
+                ← Tillbaka till exporter
             </button>
 
             <h1>Exportera till Atmoz-excel</h1>
