@@ -45,27 +45,31 @@ function Scope312HomePage() {
       let active = true;
 
       async function loadData() {
-          try {
-              setLoading(true);
-              setError(null);
+    try {
+        setLoading(true);
+        setError(null);
 
-              const [fetchedProducts, fetchedMaterials] = await Promise.all([
-                      getSoldProducts(),
-                      getAllProductMaterials(),
-              ]);
-              // Prevent outdated requests from updating the component.
-              if (!active) return;
+        const [fetchedProducts, fetchedMaterials] = await Promise.all([
+            getSoldProducts(),
+            getAllProductMaterials(),
+        ]);
 
-              setProducts(fetchedProducts);
-              setProductMaterials(fetchedMaterials);
-            } catch {
-                if (active) {
-                    setError("Kunde inte hämta produktdata. Kontrollera backend och databasen.");
-                }
-            } finally {
-                if (active) setLoading(false);
-            }
+        if (!active) return;
+
+        setProducts(fetchedProducts);
+        setProductMaterials(fetchedMaterials);
+    } catch (error: unknown) {
+        if (active) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Kunde inte hämta produktdata. Kontrollera backend och databasen."
+            );
         }
+    } finally {
+        if (active) setLoading(false);
+    }
+}
 
       loadData();
 
