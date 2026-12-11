@@ -28,6 +28,7 @@ builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, AnyPermissionHandler>();
+builder.Services.AddScoped<IAtmozScope312ExportService, AtmozScope312ExportService>();
 builder.Services.AddScoped<
     IPurchasedServicesService,
     PurchasedServicesService>();
