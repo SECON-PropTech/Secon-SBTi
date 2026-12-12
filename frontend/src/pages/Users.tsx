@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { User, UserActionOutcome, UserDetails, UsersOutcome } from "../types/user";
-import { createUser, deleteUser, getUsers, removePassword} from "../Services/userService";
+import { createUser, deleteUser, getUsers, removePassword, updateUser} from "../Services/userService";
 import { Search, UserRoundPlus } from "lucide-react";
 import { getCurrentUser } from "../Services/authService";
 import "../components/Users/Users.css";
 import UserCard from "../components/Users/UserCard";
+import UserPanel from "../components/Users/UserPanel";
+
 
 //page for managing users
 
@@ -13,7 +15,6 @@ type Message = {
   text: string;
 };
 
-const emptyDetails: UserDetails = { firstName: "", lastName: "", email: "" };
 
 function fullName(user: { firstName: string; lastName: string }): string {
   return user.firstName + " " + user.lastName;
@@ -29,8 +30,7 @@ function Users() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
 
-  const [newDetails, setNewDetails] = useState<UserDetails>(emptyDetails);
-  const [newPassword, setNewPassword] = useState("");
+  const [panel, setPanel] = useState<{ user: User | null } | null>(null);
 
 
   useEffect(() => {
@@ -71,15 +71,18 @@ const visible = useMemo(() => {
     return result.kind === "ok";
   }
 
-  async function handleCreate(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleSaveUser(details: UserDetails, password: string | null, existing: User | null) {
+    const saved = existing === null
+      ? await run(() => createUser(details, password), fullName(details) + " är skapad.")
+      : await run(() => updateUser(existing.id, details), fullName(details) + " är sparad.");
 
-    const password = newPassword === "" ? null : newPassword;
-    const created = await run(() => createUser(newDetails, password), `${fullName(newDetails)} är skapad.`);
+    if (saved) {
+      setPanel(null);
 
-    if (created) {
-      setNewDetails(emptyDetails);
-      setNewPassword("");
+      // The create call does not give us the new id back so only a change can flash
+      if (existing !== null) {
+        setFlashId(existing.id);
+      }
     }
   }
 
@@ -102,8 +105,7 @@ const visible = useMemo(() => {
     await run(() => deleteUser(user.id), `${fullName(user)} är borttagen.`);
   }
 
-  void setFlashId;
-  void handleCreate;
+
   return  (
     <div className="users-page">
         <div className="users-header">
@@ -117,9 +119,9 @@ const visible = useMemo(() => {
             <button
                 type="button"
                 className="users-primary-button"
-                onClick={() => alert("Panelen kommer i F4")}
+                onClick={() => setPanel({ user: null })}
                 disabled={isWorking}>
-                <UserRoundPlus size={16} />
+                <UserRoundPlus size={16}/>
                 Ny användare
             </button>
         </div>
@@ -173,16 +175,26 @@ const visible = useMemo(() => {
                             isMe={user.id === currentUserId}
                             isFlashing={user.id === flashId}
                             isWorking={isWorking}
-                            onEdit={() => alert("Kommer snart.")}
+                            onEdit={() => setPanel({ user })}
                             onPassword={() => alert("Dialogen kommer snart")}
                             onRemovePassword={() => handleRemovePassword(user)}
                             onDelete={() => handleDelete(user)}/>
                     ))}
                 </div>
+                
              )}
-        </div>
-    </div>
+            </div>
+
+            {panel !== null && (
+                <UserPanel
+                user={panel.user}
+                isWorking={isWorking}
+                onClose={() => setPanel(null)}
+                onSave={handleSaveUser}/>
+          )}
+     </div>
   );
 }
 
 export default Users;  
+
