@@ -62,12 +62,26 @@
 
 /* Home navigation */
 .sidebar-home {
-  margin-bottom: 24px;
+  margin-bottom: 4px;
 }
 
 .sidebar-home-icon {
-  width: 44px;
+  width: 20px;
+  margin-left: 6px;
+  margin-right: 18px;
   flex-shrink: 0;
+}
+
+/* 20px glyph plus 24px margin equals the 44px of .sidebar-number, so the labels line up */
+.sidebar-icon {
+  width: 20px;
+  margin-left: 6px;
+  margin-right: 18px;
+  flex-shrink: 0;
+}
+
+.sidebar-users {
+  margin-bottom: 24px;
 }
 
 /* The open page: light blue background, blue left border and blue text */

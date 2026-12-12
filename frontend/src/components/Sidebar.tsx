@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import type { PageId } from "../types/navigation";
 import { logout } from "../Services/authService";
 import seconLogo from "../assets/secon_logo.svg";
-import { House } from "lucide-react";
+import { House, UsersRound } from "lucide-react";
 import "./Sidebar.css";
 
 //One menu item: which page it opens, 
@@ -69,6 +69,15 @@ function Sidebar({activePage, onSelect}: Props){
                 <span>Startsida</span>
             </button>
 
+            {/* Shown to everyone; the page says so if the user lacks the permission */}
+            <button
+                type="button"
+                className={activePage === "users" ? "sidebar-link sidebar-users active" : "sidebar-link sidebar-users"}
+                onClick={() => onSelect("users")}>
+                <UsersRound size={20} className="sidebar-icon" />
+                <span>Användare</span>
+            </button>            
+
             <p className="sidebar-heading">Scopes</p>
 
             <nav className="sidebar-nav">
@@ -86,14 +95,6 @@ function Sidebar({activePage, onSelect}: Props){
             ))}
             </nav>
 
-            {/* Shown to everyone; the page says so if the user lacks the permission */}
-            <button
-                type="button"
-                className={activePage === "users" ? "sidebar-link active" : "sidebar-link"}
-                onClick={() => onSelect("users")}
-            >
-                <span>Användare</span>
-            </button>
 
             <div className="sidebar-bottom">
                 <button

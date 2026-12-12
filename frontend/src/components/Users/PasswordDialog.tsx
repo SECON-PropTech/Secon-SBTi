@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { Check } from "lucide-react";
+import { Check, Eye, EyeOff } from "lucide-react";
 import type { User } from "../../types/user";
 
 // The backend requires 8-100 characters (SetPasswordRequest in UserDtos.cs)
@@ -17,6 +17,7 @@ type Props = {
 function PasswordDialog({ user, isWorking, onClose, onSave }: Props) {
     const [password, setPassword] = useState("");
     const [repeat, setRepeat] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
 
     const isLongEnough = password.length >= MIN_PASSWORD;
     const doesMatch = password !== "" && password === repeat;
@@ -48,23 +49,34 @@ function PasswordDialog({ user, isWorking, onClose, onSave }: Props) {
 
                     <div className="users-field">
                         <label className="users-label" htmlFor="new-password">Nytt lösenord</label>
-                        <input
-                            id="new-password"
-                            type="password"
-                            autoComplete="new-password"
-                            className="form-control"
-                            autoFocus
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            disabled={isWorking}/>
 
+                        <div className="users-password-wrapper">
+                            <input
+                                id="new-password"
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="new-password"
+                                className="form-control"
+                                autoFocus
+                                value={password}
+                                onChange={(event) => setPassword(event.target.value)}
+                                disabled={isWorking}/>
+
+                            <button
+                                type="button"
+                                className="users-password-toggle"
+                                aria-label={showPassword ? "Dölj lösenorden" : "Visa lösenord"}
+                                onClick={() => setShowPassword(!showPassword)}>
+
+                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                        </div>
                     </div>
 
                     <div className="users-field">
                         <label className="users-label" htmlFor="repeat-password">Upprepa lösenord</label>
                         <input
                             id="repeat-password"
-                            type="password"
+                            type={showPassword ? "text" : "password"}
                             autoComplete="new-password"
                             className="form-control"
                             value={repeat}

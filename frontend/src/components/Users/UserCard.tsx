@@ -16,20 +16,21 @@ type Props = {
 };
 
 // One user as a card in the grid.
-function UserCard({ user, isMe, isFlashing, isWorking, onEdit, onPassword, 
-    onRemovePassword, onDelete }: Props) {
+function UserCard({ user, isMe, isFlashing, isWorking, onEdit, onPassword, onRemovePassword, onDelete }: Props) {
     return (
         <div className={isFlashing ? "users-card users-card-flash" : "users-card"}>
-          <div className="users-card-actions">
-                <button
-                    type="button"
-                    className="users-icon-button"
-                    aria-label={"Ändra uppgifter för " + user.firstName + " " + user.lastName}
-                    onClick={onEdit}
-                    disabled={isWorking}>
+            <div className="users-card-actions">
+                <span className="users-tooltip" data-tooltip="Ändra uppgifter">
+                    <button
+                        type="button"
+                        className="users-icon-button"
+                        aria-label={"Ändra uppgifter för " + user.firstName + " " + user.lastName}
+                        onClick={onEdit}
+                        disabled={isWorking}>
 
-                    <UserRoundPen size={16}/>
-                </button>
+                        <UserRoundPen size={16}/>
+                    </button>
+                </span>
 
                 <UserCardMenu
                     user={user}
@@ -41,14 +42,13 @@ function UserCard({ user, isMe, isFlashing, isWorking, onEdit, onPassword,
                     onDelete={onDelete}/>
             </div>
 
-
-            <Initials firstName={user.firstName} lastName={user.lastName} size="lg" isMe={isMe} />
+            <Initials firstName={user.firstName} lastName={user.lastName} size="lg" isMe={isMe}/>
 
             <div className="users-card-name">
                 <p className="users-card-fullname">{user.firstName} {user.lastName}</p>
             </div>
 
-            {/* email is string  null in the backend */}
+            
             <p className="users-card-email">{user.email ?? "Ingen e-post"}</p>
 
             <div className="users-card-status">
