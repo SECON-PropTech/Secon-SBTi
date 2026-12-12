@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import type { User, UserActionOutcome, UserDetails, UsersOutcome } from "../types/user";
-import { createUser, deleteUser, getUsers, removePassword, updateUser} from "../Services/userService";
+import { createUser, deleteUser, getUsers, removePassword, updateUser, setPassword} from "../Services/userService";
 import { Search, UserRoundPlus } from "lucide-react";
 import { getCurrentUser } from "../Services/authService";
 import "../components/Users/Users.css";
 import UserCard from "../components/Users/UserCard";
 import UserPanel from "../components/Users/UserPanel";
-
+import ConfirmDialog from "../components/Users/ConfirmDialog";
+import PasswordDialog from "../components/Users/PasswordDialog";
 
 //page for managing users
 
@@ -31,7 +32,8 @@ function Users() {
   const [flashId, setFlashId] = useState<string | null>(null);
 
   const [panel, setPanel] = useState<{ user: User | null } | null>(null);
-
+  const [passwordUser, setPasswordUser] = useState<User | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: "delete" | "removePassword"; user: User } | null>(null);
 
   useEffect(() => {
     getUsers().then(setList);
@@ -86,24 +88,37 @@ const visible = useMemo(() => {
     }
   }
 
-  async function handleRemovePassword(user: User) {
-    const confirmed = window.confirm(
-      `Ta bort lösenordet för ${fullName(user)}?\n` +
-      "Användaren loggas ut och kan inte logga in förrän ett nytt lösenord har satts."
-    );
+  async function handleSetPassword(user: User, password: string) {
+    const saved = await run(
+        () => setPassword(user.id, password),
+        fullName(user) + " har fått ett nytt lösenord och kan logga in.");
 
-    if (!confirmed) return;
+    if (saved) {
+        setPasswordUser(null);
+        setFlashId(user.id);
+    }
+}
 
-    await run(() => removePassword(user.id), `${fullName(user)} kan inte längre logga in.`);
-  }
+// Runs whichever action the open confirmation belongs to.
+async function handleConfirm() {
+    if (confirm === null) {
+        return;
+    }
 
-  async function handleDelete(user: User) {
-    const confirmed = window.confirm(`Ta bort ${fullName(user)}? Det går inte att ångra.`);
+    const user = confirm.user;
 
-    if (!confirmed) return;
+    if (confirm.kind === "delete") {
+        await run(() => deleteUser(user.id), fullName(user) + " är borttagen.");
+    } else {
+        const saved = await run(() => removePassword(user.id), fullName(user) + " kan inte längre logga in.");
 
-    await run(() => deleteUser(user.id), `${fullName(user)} är borttagen.`);
-  }
+        if (saved) {
+            setFlashId(user.id);
+        }
+    }
+
+    setConfirm(null);
+}
 
 
   return  (
@@ -176,25 +191,48 @@ const visible = useMemo(() => {
                             isFlashing={user.id === flashId}
                             isWorking={isWorking}
                             onEdit={() => setPanel({ user })}
-                            onPassword={() => alert("Dialogen kommer snart")}
-                            onRemovePassword={() => handleRemovePassword(user)}
-                            onDelete={() => handleDelete(user)}/>
+                            onPassword={() => setPasswordUser(user)}
+                            onRemovePassword={() => setConfirm({ kind: "removePassword", user })}
+                            onDelete={() => setConfirm({ kind: "delete", user })}
+                        />
                     ))}
                 </div>
-                
-             )}
-            </div>
+            )}
+        </div>
 
-            {panel !== null && (
-                <UserPanel
+        {panel !== null && (
+            <UserPanel
                 user={panel.user}
                 isWorking={isWorking}
                 onClose={() => setPanel(null)}
                 onSave={handleSaveUser}/>
-          )}
-     </div>
+        )}
+
+        {passwordUser !== null && (
+            <PasswordDialog
+                user={passwordUser}
+                isWorking={isWorking}
+                onClose={() => setPasswordUser(null)}
+                onSave={handleSetPassword}/>
+        )}
+
+        {confirm !== null && (
+            <ConfirmDialog
+                title={confirm.kind === "delete"
+                    ? "Ta bort " + fullName(confirm.user) + "?"
+                    : "Ta bort lösenord?"}
+                body={confirm.kind === "delete"
+                    ? "Användaren försvinner och kan inte logga in. Det går inte att ångra."
+                    : confirm.user.firstName + " kan inte logga in förrän ett nytt lösenord har angetts."}
+                confirmText={confirm.kind === "delete" ? "Ta bort användare" : "Ta bort lösenord"}
+                isWorking={isWorking}
+                onCancel={() => setConfirm(null)}
+                onConfirm={handleConfirm}/>
+        )}
+    </div>
   );
 }
 
-export default Users;  
+export default Users;
+ 
 
