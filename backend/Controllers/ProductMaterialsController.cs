@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SeconSbtiBackend.Authorization;
+using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs.Scope312;
 using SeconSbtiBackend.Services;
-
-using Microsoft.EntityFrameworkCore;
-using SeconSbtiBackend.Data;
 using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.Controllers;
@@ -14,6 +14,7 @@ public sealed class ProductMaterialsController(
     ProductMaterialQueryService productMaterialQueryService) : ControllerBase
 {
     // Hämtar materialuppgifter för en enskild produkt.
+    [HasPermission(Permission.ReadScope312)]
     [HttpGet("{productId:guid}")]
     public async Task<ActionResult<ProductMaterialsResponse>> GetProductMaterials(
         Guid productId,
@@ -31,6 +32,7 @@ public sealed class ProductMaterialsController(
     }
 
     // Hämtar alla produkter med deras materialuppgifter.
+    [HasPermission(Permission.ReadScope312)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProductMaterialsResponse>>> GetAllProductMaterials(
         CancellationToken cancellationToken)
@@ -41,13 +43,13 @@ public sealed class ProductMaterialsController(
         return Ok(products);
     }
 
-
     /// <summary>
     /// Lägger till eller uppdaterar materialets vikt för en produkt.
     /// Vikten anges i kg per enskild produkt.
     /// Ger 204 när vikten sparats, 404 om produkten saknas
     /// och 400 om materialet eller requesten är ogiltig.
     /// </summary>
+    [HasPermission(Permission.WriteScope312)]
     [HttpPut("{productId:guid}/{materialId:guid}")]
     public async Task<IActionResult> UpdateMaterialWeight(
         Guid productId,
@@ -77,15 +79,13 @@ public sealed class ProductMaterialsController(
         // Samma produkt/material kan sparas igen utan att skapa dubbletter.
         await dbContext.Database.ExecuteSqlInterpolatedAsync(
             $"""
-        INSERT INTO sold_product_material (product_id, material_id, weight_kg)
-        VALUES ({productId}, {materialId}, {request.WeightKg!.Value})
-        ON CONFLICT (product_id, material_id)
-        DO UPDATE SET weight_kg = EXCLUDED.weight_kg
-        """,
+            INSERT INTO sold_product_material (product_id, material_id, weight_kg)
+            VALUES ({productId}, {materialId}, {request.WeightKg!.Value})
+            ON CONFLICT (product_id, material_id)
+            DO UPDATE SET weight_kg = EXCLUDED.weight_kg
+            """,
             cancellationToken);
 
         return NoContent();
     }
-
-
 }

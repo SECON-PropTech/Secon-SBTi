@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
-import type { ProductPeriodEntry, UpdateProductPeriodEntry } from "../../types/soldProducts";
+import type {
+    ProductPeriodEntry,
+    UpdateProductPeriodEntry,
+} from "../../types/soldProducts";
 
 type Props = {
     entry: ProductPeriodEntry;
@@ -34,8 +37,11 @@ function EditPeriodEntry({ entry, onSave, onCancel }: Props) {
             return;
         }
 
-        if (!date || Number(date.slice(0, 4)) < 2000 ||
-            Number(date.slice(0, 4)) > 2100) {
+        if (
+            !date ||
+            Number(date.slice(0, 4)) < 2000 ||
+            Number(date.slice(0, 4)) > 2100
+        ) {
             setError("Ange ett datum med ett år mellan 2000 och 2100.");
             return;
         }
@@ -50,8 +56,12 @@ function EditPeriodEntry({ entry, onSave, onCancel }: Props) {
                 measurementQuality,
                 comment: comment.trim() || null,
             });
-        } catch {
-            setError("Kunde inte spara ändringarna. Försök igen.");
+        } catch (error: unknown) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Kunde inte spara ändringarna. Försök igen."
+            );
         } finally {
             setSaving(false);
         }
@@ -74,18 +84,35 @@ function EditPeriodEntry({ entry, onSave, onCancel }: Props) {
             void handleSubmit();
         }
     }
+
     return (
         <tr className="energy-sales-editing" onKeyDown={handleKeyDown}>
             <td>
-                <input type="date" aria-label="Datum" className="form-control form-control-sm energy-field energy-sales-date-field"
-                    min="2000-01-01" max="2100-12-31" value={date} disabled={saving} onChange={(event) => setDate(event.target.value)}
+                <input
+                    type="date"
+                    aria-label="Datum"
+                    className="form-control form-control-sm energy-field energy-sales-date-field"
+                    min="2000-01-01"
+                    max="2100-12-31"
+                    value={date}
+                    disabled={saving}
+                    onChange={(event) => setDate(event.target.value)}
                 />
             </td>
 
             <td>
-                <input type="number" aria-label="Antal" className="form-control form-control-sm energy-field energy-number-field text-end"
-                    min="0" max="1000000000" step="any" value={quantity} disabled={saving} autoFocus
-                    onFocus={(event) => event.target.select()} onChange={(event) => setQuantity(event.target.value)}
+                <input
+                    type="number"
+                    aria-label="Antal"
+                    className="form-control form-control-sm energy-field energy-number-field text-end"
+                    min="0"
+                    max="1000000000"
+                    step="any"
+                    value={quantity}
+                    disabled={saving}
+                    autoFocus
+                    onFocus={(event) => event.target.select()}
+                    onChange={(event) => setQuantity(event.target.value)}
                 />
             </td>
 
@@ -107,17 +134,34 @@ function EditPeriodEntry({ entry, onSave, onCancel }: Props) {
             </td>
 
             <td>
-                <input type="text" aria-label="Kommentar" className="form-control form-control-sm energy-field"
-                    value={comment} placeholder="Valfritt" disabled={saving} onChange={(event) => setComment(event.target.value)}
+                <input
+                    type="text"
+                    aria-label="Kommentar"
+                    className="form-control form-control-sm energy-field"
+                    value={comment}
+                    placeholder="Valfritt"
+                    disabled={saving}
+                    onChange={(event) => setComment(event.target.value)}
                 />
             </td>
 
             <td className="text-end text-nowrap">
-                <button type="button" aria-label="Avbryt" className="btn btn-sm energy-edit-button" onClick={onCancel} disabled={saving}>
+                <button
+                    type="button"
+                    aria-label="Avbryt"
+                    className="btn btn-sm energy-edit-button"
+                    onClick={onCancel}
+                    disabled={saving}
+                >
                     <X size={16} />
                 </button>
 
-                <button type="button" className="btn btn-sm energy-save-button d-inline-flex align-items-center gap-1" onClick={handleSubmit} disabled={saving}>
+                <button
+                    type="button"
+                    className="btn btn-sm energy-save-button d-inline-flex align-items-center gap-1"
+                    onClick={handleSubmit}
+                    disabled={saving}
+                >
                     <Check size={16} />
                     {saving ? "Sparar..." : "Spara"}
                 </button>

@@ -84,7 +84,9 @@ public class MobigoImportsController(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger?.LogError(exception, "Mobigo import could not be completed.");
+            logger?.LogError(
+                "Mobigo import could not be completed. Error type: {ErrorType}.",
+                exception.GetType().Name);
 
             return Problem(
                 statusCode: StatusCodes.Status500InternalServerError,

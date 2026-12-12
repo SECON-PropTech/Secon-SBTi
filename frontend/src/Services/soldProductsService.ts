@@ -7,7 +7,7 @@ import type {
     ProductPeriodEntry,
     UpdateProductPeriodEntry,
 } from "../types/soldProducts";
-import { NO_PERMISSION_MESSAGE } from "../utils/noPermission";
+import { NO_PERMISSION_MESSAGE } from "../utils/noPermission.ts";
 
 // Fetch all product groups.
 export async function getProductGroups(): Promise<ProductGroup[]> {
@@ -33,6 +33,10 @@ export async function getAllProductMaterials(): Promise<ProductMaterials[]> {
         method: "GET",
         credentials: "include",
     });
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
 
     if (!response.ok) {
         throw new Error("Kunde inte hämta produktmaterial");
@@ -72,6 +76,10 @@ export async function getSoldProducts(): Promise<SoldProducts[]> {
         credentials: "include",
     });
 
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
     if (!response.ok) {
         throw new Error("Kunde inte hämta produkter");
     }
@@ -85,20 +93,21 @@ export async function updateProductPeriodEntry(
     entryId: string,
     data: UpdateProductPeriodEntry
 ): Promise<void> {
-    const response = await fetch(
-        `/api/material-lines/${entryId}`,
-        {
-            method: "PUT",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                productId,
-                ...data,
-            }),
-        }
-    );
+    const response = await fetch(`/api/material-lines/${entryId}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            productId,
+            ...data,
+        }),
+    });
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
 
     if (!response.ok) {
         throw new Error("Kunde inte uppdatera periodregistreringen");

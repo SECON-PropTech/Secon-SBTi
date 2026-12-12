@@ -2,13 +2,13 @@
 
 A digital tool for collecting and visualizing sustainability data (SBTi) for Secon
 
-# About The Project
+# About the project
 
-SeconScope is a web application developed for Svensk Energi Consult AB (Secon). The tool streamlines the process of collecting, calculating, and visualizing greenhouse gas emissions data (Scope 1, 2, and 3) in accordance with the Science Based Targets initiative (SBTi) standards.
+SeconScope is a web application developed for Svensk Energi Consult AB (Secon). It simplifies the collection, calculation and visualization of greenhouse gas emissions data for Scope 1, 2 and 3 in accordance with Science Based Targets initiative (SBTi) standards.
 
-The goal of the project is to eliminate manual calculation bottlenecks, allowing Secon to autonomously manage their sustainability reporting, track monthly performance, and easily communicate their environmental impact to clients and internal stakeholders.
+The goal is to remove delays caused by manual calculations so Secon can manage its own sustainability reporting, track monthly performance and share environmental impact data with clients and internal stakeholders.
 
-# Built With
+# Built with
 
 Frontend: React, JavaScript
 
@@ -18,10 +18,10 @@ Database:
 
 # How to run the project
 
-The project has three parts that run on your machine: a PostgreSQL database, a backend (.NET) and a frontend (React). Do the steps below in order.
+To run the project locally, start the PostgreSQL database, then the .NET backend and React frontend. Follow the setup steps in order.
 
 > [!TIP]
-> If something goes wrong, give an AI the error message together with this README and ask for help. The README tells it how the project is set up which makes it much more likely to find the problem.
+> If you ask an AI for help with an error, include the error message and this README so it has the project setup details.
 
 ### You need
 
@@ -37,29 +37,54 @@ Clone this repo and switch to the `develop` branch.
 
 ## 2. Set up the PostgreSQL database
 
-1. Install PostgreSQL. During the install you choose a password for the `postgres` user. You will need this password later.
+1. Install PostgreSQL and choose a password for the `postgres` user. Keep it for the backend setup.
 
-2. Create a new database called `secon_sbti`. It's most convenient to use pgAdmin for this.
+2. Create a database called `secon_sbti`. You can use pgAdmin for this.
 
 ## 3. Run the database migrations
 
-The tables are created by the SQL files in `infrastructure/migrations/`. Run them one at a time, in order of the version number (`V1__...`, then `V2__...` and so on). It's most convenient to use pgAdmin's Query Tool to run the migrations. When someone adds a new migration file later, run only that new file.
+Run the SQL files in `infrastructure/migrations/` one at a time, in version order (`V1__...`, then `V2__...` and so on), to create the tables. You can run them in pgAdmin's Query Tool. When a new migration is added, run only the new file.
 
 ## 4. Start the backend
 
 1. In `backend/`, make a copy of `appsettings.Development.json.example` and name it `appsettings.Development.json`.
 
-2. Open the copy and replace `DB_NAME`, `USERNAME` and `PASSWORD` with your database name (`secon_sbti`), `postgres` and your password. The file is in `.gitignore` so your password is never committed.
+2. In the copy, replace `DB_NAME`, `USERNAME` and `PASSWORD` with your database name (`secon_sbti`), `postgres` and your password. The file is listed in `.gitignore` to keep your password out of commits.
 
-3. Open a terminal in `backend/` and run:
+3. Each developer needs a local HTTPS certificate. Run this once per computer in PowerShell:
+
+   ```powershell
+   $seconHttpsDirectory = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.aspnet/https'
+   New-Item -ItemType Directory -Force -Path $seconHttpsDirectory | Out-Null
+   dotnet dev-certs https --trust --export-path (Join-Path $seconHttpsDirectory 'secon-local.pem') --format PEM --no-password
+   ```
+
+   Accept the Windows prompt to trust the .NET development certificate. The command saves `secon-local.pem` and `secon-local.key` outside the repository. The key is unencrypted and for local development only. Do not share or commit it. On macOS, run the command in PowerShell 7 and follow the certificate trust prompt.
+
+4. Add this `Kestrel` property at the top level of your existing `appsettings.Development.json`. Keep `ConnectionStrings` and the other properties. Replace `YOUR_USER` with your Windows username. On macOS, use absolute paths under `/Users/YOUR_USER/.aspnet/https/`.
+
+   ```json
+   "Kestrel": {
+     "Certificates": {
+       "Default": {
+         "Path": "C:/Users/YOUR_USER/.aspnet/https/secon-local.pem",
+         "KeyPath": "C:/Users/YOUR_USER/.aspnet/https/secon-local.key"
+       }
+     }
+   }
+   ```
+
+   Separate the properties with a comma. The backend and Vite use the same certificate, and Vite checks the backend certificate against its public certificate. If a certificate is missing, startup fails. Neither server falls back to HTTP.
+
+5. Open a terminal in `backend/` and run:
 
    ```
-   dotnet run
+   dotnet run --launch-profile https
    ```
 
-   If it worked, the backend runs on http://localhost:5101. The API docs are at http://localhost:5101/scalar.
+   The backend starts at https://localhost:5101, with API documentation at https://localhost:5101/scalar. This launch profile listens only on HTTPS.
 
-If the backend can't reach the database, it stops right away and prints what is wrong, for example a wrong password or a missing database.
+If the backend cannot connect to the database, it stops and prints an explanation, such as an incorrect password or a missing database.
 
 ## 5. Start the frontend
 
@@ -72,18 +97,26 @@ If the backend can't reach the database, it stops right away and prints what is 
    npm run dev
    ```
 
-3. Open the address shown in the terminal, usually http://localhost:5173.
+3. Open https://localhost:5173. Vite serves the frontend over HTTPS and forwards `/api` to the HTTPS backend. If the port is already in use, Vite stops and keeps the configured port unchanged.
 
-The frontend gets its data from the backend, so the backend has to be running at the same time. `npm install` is only needed the first time and when `package.json` has changed.
+The frontend loads its data from the backend, so keep the backend running while you use it. Run `npm install` on first setup and whenever `package.json` changes.
 
 ## Starting again later
 
 1. Make sure PostgreSQL is running.
-2. Run `dotnet run` in `backend/`.
+2. Run `dotnet run --launch-profile https` in `backend/`.
 3. Run `npm run dev` in `frontend/`.
 
-If new migration files have been added since last time, run them first (see step 3).
+Run any new migration files before starting the backend (see step 3).
+
+## Verify local HTTPS (#183)
+
+Open https://localhost:5173 and check that there is no certificate warning. Sign in, reload the page, read and save a registration you have permission to change, then sign out. Use the browser's Network and Application tools to check that API requests use HTTPS and the `secon.auth` cookie has `Secure` and `HttpOnly`. The application and API must not be accessible over plain HTTP on these ports.
+
+Run the existing backend tests and `npm run build` in `frontend/`. The frontend build does not need a development certificate. Check certificate trust, TLS handshakes and the signed-in flow with the application running, since an in-memory test client does not check TLS.
+
+Use these certificates and the Vite development server for local development only. Set up hosting, server names and certificates for Secon's agreed environment under #14. Verify HTTPS in that environment before closing #183, and keep the development private key out of deployment.
 
 ## Database backup and restore
 
-See [Säkerhetskopiering och återställning](docs/backup-restore.md) for the PostgreSQL backup and restore commands, prerequisites and verification record.
+For PostgreSQL backup and restore commands, prerequisites and the verification record, see [Säkerhetskopiering och återställning](docs/backup-restore.md).

@@ -20,13 +20,15 @@ using Xunit;
 namespace tests.AuthorizationTests;
 
 /// <summary>
-/// Sends real HTTP requests to the Scope 3.11 endpoints and checks who gets in:
-/// not logged in gives 401, logged in without the right permission gives 403.
-/// Endpoints that the Scope 3.12 page also uses accept either the Scope 3.11 or the Scope 3.12 permission.
+/// HTTP authorization tests for Scope 3.11 and endpoints shared with Scope 3.12.
+/// Product materials require ReadScope312 to read and WriteScope312 to update weights.
+/// Anonymous requests return 401 and missing permissions return 403.
 /// </summary>
 public class Scope311AuthorizationTests
 {
-    private static readonly Guid UserId = Guid.Parse("20000000-0000-0000-0000-000000000311");
+    private static readonly Guid UserId =
+        Guid.Parse("20000000-0000-0000-0000-000000000311");
+
     private static readonly string AnyId = Guid.NewGuid().ToString();
 
     public static TheoryData<string, string> ReadEndpoints => new()
@@ -41,7 +43,7 @@ public class Scope311AuthorizationTests
         { "DELETE", $"/api/material-lines/{AnyId}" },
     };
 
-    // Only the CEO manages product groups, so these need ManageProductGroups and not WriteScope311.
+    // Product group administration requires a separate permission.
     public static TheoryData<string, string> ProductGroupWriteEndpoints => new()
     {
         { "POST", "/api/product-groups" },
@@ -49,7 +51,7 @@ public class Scope311AuthorizationTests
         { "DELETE", $"/api/product-groups/{AnyId}" },
     };
 
-    // The Scope 3.12 page uses these too, so either scope's permission lets the user in.
+    // Either scope's read permission allows access to these shared endpoints.
     public static TheoryData<string, string> SharedReadEndpoints => new()
     {
         { "GET", "/api/products" },
@@ -57,11 +59,11 @@ public class Scope311AuthorizationTests
     };
 
     public static TheoryData<string, string> SharedWriteEndpoints => new()
-{
-    { "POST", "/api/products" },
-    { "POST", "/api/material-lines" },
-    { "PUT", $"/api/material-lines/{AnyId}" },
-};
+    {
+        { "POST", "/api/products" },
+        { "POST", "/api/material-lines" },
+        { "PUT", $"/api/material-lines/{AnyId}" },
+    };
 
     public static TheoryData<Permission, string, string> SharedEndpointsWithAllowedPermission => new()
     {
@@ -111,9 +113,13 @@ public class Scope311AuthorizationTests
     [MemberData(nameof(WriteEndpoints))]
     [MemberData(nameof(ProductGroupWriteEndpoints))]
     [MemberData(nameof(SharedWriteEndpoints))]
-    public async Task Read_permission_does_not_allow_writing(string method, string path)
+    public async Task Read_permission_does_not_allow_writing(
+        string method,
+        string path)
     {
-        await using var api = await TestApi.Start(Permission.ReadScope311, Permission.ReadScope312);
+        await using var api = await TestApi.Start(
+            Permission.ReadScope311,
+            Permission.ReadScope312);
 
         using var response = await api.Send(method, path);
 
@@ -133,11 +139,18 @@ public class Scope311AuthorizationTests
 
     [Theory]
     [MemberData(nameof(ProductGroupWriteEndpoints))]
-    public async Task Scope_311_write_permission_does_not_allow_managing_product_groups(string method, string path)
+    public async Task Scope_311_write_permission_does_not_allow_managing_product_groups(
+        string method,
+        string path)
     {
-        await using var api = await TestApi.Start(Permission.ReadScope311, Permission.WriteScope311);
+        await using var api = await TestApi.Start(
+            Permission.ReadScope311,
+            Permission.WriteScope311);
 
-        using var response = await api.Send(method, path, new { name = "Fläktar" });
+        using var response = await api.Send(
+            method,
+            path,
+            new { name = "Fläktar" });
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -147,7 +160,10 @@ public class Scope311AuthorizationTests
     {
         await using var api = await TestApi.Start(Permission.ManageProductGroups);
 
-        using var response = await api.Send("POST", "/api/product-groups", new { name = "Fläktar" });
+        using var response = await api.Send(
+            "POST",
+            "/api/product-groups",
+            new { name = "Fläktar" });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -155,17 +171,22 @@ public class Scope311AuthorizationTests
     [Fact]
     public async Task Scope_312_permission_does_not_open_Scope_311_only_endpoints()
     {
-        await using var api = await TestApi.Start(Permission.ReadScope312, Permission.WriteScope312);
+        await using var api = await TestApi.Start(
+            Permission.ReadScope312,
+            Permission.WriteScope312);
 
         using var response = await api.Send("GET", "/api/product-groups");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    // Only checks that authorization lets the user through. The request itself may still give 400 or 404.
+    // The request may still give 400 or 404 after authorization succeeds.
     [Theory]
     [MemberData(nameof(SharedEndpointsWithAllowedPermission))]
-    public async Task Shared_endpoints_accept_Scope_311_or_312_permission(Permission permission, string method, string path)
+    public async Task Shared_endpoints_accept_Scope_311_or_312_permission(
+        Permission permission,
+        string method,
+        string path)
     {
         await using var api = await TestApi.Start(permission);
 
@@ -175,12 +196,64 @@ public class Scope311AuthorizationTests
         Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    // The year check runs in the HTTP pipeline, so it is tested here where real requests are sent.
+    [Theory]
+    [InlineData("/api/product-materials", false, null, HttpStatusCode.Unauthorized)]
+    [InlineData("/api/product-materials", true, null, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials", true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials", true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials", true, Permission.ReadScope312, HttpStatusCode.OK)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", false, null, HttpStatusCode.Unauthorized)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, null, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
+    [InlineData("/api/product-materials/00000000-0000-0000-0000-000000000312", true, Permission.ReadScope312, HttpStatusCode.NotFound)]
+    public async Task Product_materials_require_Scope_312_read_permission(
+        string path,
+        bool loggedIn,
+        Permission? permission,
+        HttpStatusCode expectedStatus)
+    {
+        await using var api = permission.HasValue
+            ? await TestApi.Start(permission.Value)
+            : await TestApi.Start();
+
+        using var response = await api.Send("GET", path, loggedIn: loggedIn);
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
+    // Unknown products return 404 after the write permission check succeeds.
+    [Theory]
+    [InlineData(false, null, HttpStatusCode.Unauthorized)]
+    [InlineData(true, null, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.ReadScope312, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.WriteScope311, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.WriteScope312, HttpStatusCode.NotFound)]
+    public async Task Updating_material_weight_requires_Scope_312_write_permission(
+        bool loggedIn,
+        Permission? permission,
+        HttpStatusCode expectedStatus)
+    {
+        await using var api = permission.HasValue
+            ? await TestApi.Start(permission.Value)
+            : await TestApi.Start();
+
+        using var response = await api.Send(
+            "PUT",
+            $"/api/product-materials/{AnyId}/{AnyId}",
+            new { weightKg = 1m },
+            loggedIn: loggedIn);
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
+    // The year check runs in the HTTP pipeline.
     [Theory]
     [InlineData("/api/scope311")]
     [InlineData("/api/scope311?year=1999")]
     [InlineData("/api/scope311?year=2101")]
-    public async Task Report_without_a_year_between_2000_and_2100_gives_400(string path)
+    public async Task Report_without_a_year_between_2000_and_2100_gives_400(
+        string path)
     {
         await using var api = await TestApi.Start(Permission.ReadScope311);
 
@@ -188,7 +261,6 @@ public class Scope311AuthorizationTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
-
 
     /// <summary>
     /// Either scope's write permission allows registering a manual material line.
@@ -229,20 +301,34 @@ public class Scope311AuthorizationTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
-    private sealed class TestApi(WebApplication app, HttpClient client) : IAsyncDisposable
+    private sealed class TestApi(
+        WebApplication app,
+        HttpClient client) : IAsyncDisposable
     {
         public static async Task<TestApi> Start(params Permission[] permissions)
         {
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
             builder.Logging.ClearProviders();
+
             var databaseName = Guid.NewGuid().ToString();
-            builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseInMemoryDatabase(databaseName));
+
+            builder.Services.AddDbContext<ApplicationDbContext>(
+                options => options.UseInMemoryDatabase(databaseName));
+
             builder.Services.AddScoped<IPermissionService, PermissionService>();
             builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
-            builder.Services.AddControllers().AddApplicationPart(typeof(ProductGroupsController).Assembly);
-            builder.Services.AddAuthentication(HeaderAuthenticationHandler.SchemeName)
-                .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(HeaderAuthenticationHandler.SchemeName, null);
+            builder.Services.AddScoped<ProductMaterialQueryService>();
+
+            builder.Services.AddControllers()
+                .AddApplicationPart(typeof(ProductGroupsController).Assembly);
+
+            builder.Services
+                .AddAuthentication(HeaderAuthenticationHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(
+                    HeaderAuthenticationHandler.SchemeName,
+                    null);
+
             builder.Services.AddAuthorization();
 
             var app = builder.Build();
@@ -253,12 +339,21 @@ public class Scope311AuthorizationTests
 
             using (var scope = app.Services.CreateScope())
             {
-                var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                var role = new Role { Id = Guid.NewGuid(), Name = "Test role" };
+                var dbContext = scope.ServiceProvider
+                    .GetRequiredService<ApplicationDbContext>();
+
+                var role = new Role
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Test role"
+                };
 
                 foreach (var permission in permissions)
                 {
-                    role.RolePermissions.Add(new RolePermission { Permission = permission.ToString() });
+                    role.RolePermissions.Add(new RolePermission
+                    {
+                        Permission = permission.ToString()
+                    });
                 }
 
                 dbContext.AppUsers.Add(new AppUser
@@ -277,13 +372,21 @@ public class Scope311AuthorizationTests
             return new TestApi(app, app.GetTestClient());
         }
 
-        public async Task<HttpResponseMessage> Send(string method, string path, object? body = null, bool loggedIn = true)
+        public async Task<HttpResponseMessage> Send(
+            string method,
+            string path,
+            object? body = null,
+            bool loggedIn = true)
         {
-            using var request = new HttpRequestMessage(new HttpMethod(method), path);
+            using var request = new HttpRequestMessage(
+                new HttpMethod(method),
+                path);
 
             if (loggedIn)
             {
-                request.Headers.Add(HeaderAuthenticationHandler.UserHeader, UserId.ToString());
+                request.Headers.Add(
+                    HeaderAuthenticationHandler.UserHeader,
+                    UserId.ToString());
             }
 
             if (body is not null)
