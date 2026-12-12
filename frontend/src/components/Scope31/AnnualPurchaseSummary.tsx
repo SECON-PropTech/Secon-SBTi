@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { Info } from "lucide-react";
+
 import { getAnnualPurchaseReport } from "../../Services/annualPurchaseReportService";
 import type { AnnualPurchaseReport } from "../../types/annualPurchaseReport";
+import Tooltip from "../Scope311/Tooltip";
 
 export default function AnnualPurchaseSummary({ year }: { year: string }) {
     const [report, setReport] = useState<AnnualPurchaseReport | null>(null);
@@ -19,37 +22,52 @@ export default function AnnualPurchaseSummary({ year }: { year: string }) {
         return () => controller.abort();
     }, [year]);
 
+
+    const sum = (value: number) => value.toLocaleString("sv-SE", { maximumFractionDigits: 2 });
+
+    // Purchases registered as a quantity cannot be added to an amount in kronor,
+    // so only the "sek" row is part of the total.
+    const goodsInKronor = report?.goods.find((total) => total.unit === "sek");
+
     return (
-        <section className="scope31__table-panel" aria-labelledby="annual-summary-heading" aria-busy={report === null && !error}>
-            <h2 id="annual-summary-heading" className="fs-4 fw-bold mb-3">Årssammanställning {year}</h2>
-            <p>Endast inköp som är sparade i databasen ingår.</p>
-            {error ? <p role="alert">{error}</p> : report === null || report.year !== Number(year) ? (
-                <p>Hämtar årsrapport...</p>
+        <section className="scope31__summary-text" aria-busy={report === null && !error}>
+            {error ? (
+                <div className="alert alert-danger mb-0">{error}</div>
+            ) : report === null || report.year !== Number(year) ? (
+                <p className="text-secondary mb-0">Hämtar årsrapport...</p>
             ) : (
-                <>
-                    <div className="table-responsive scope31__table-scroll" tabIndex={0}>
-                        <table className="table align-middle mb-0">
-                            <caption>Summerade inköp {report.periodFrom} – {report.periodTo}</caption>
-                            <thead className="scope31__table-header"><tr><th scope="col">Typ</th><th scope="col">Enhet</th><th scope="col" className="text-end">Registreringar</th><th scope="col" className="text-end">Summa</th></tr></thead>
-                            <tbody>
-                                {report.goods.length === 0 && <tr><th scope="row">Varor</th><td>–</td><td className="text-end">0</td><td className="text-end">Inga registreringar</td></tr>}
-                                {report.goods.map((total) => (
-                                    <tr key={total.unit}>
-                                        <th scope="row">Varor</th>
-                                        <td>{total.unit === "sek" ? "SEK" : total.unit}</td>
-                                        <td className="text-end">{total.count}</td>
-                                        <td className="text-end scope31__amount">{total.value.toLocaleString("sv-SE", { maximumFractionDigits: 2 })}</td>
-                                    </tr>
-                                ))}
-                                <tr>
-                                    <th scope="row">Tjänster</th><td>SEK</td><td className="text-end">{report.services.count}</td>
-                                    <td className="text-end scope31__amount">{report.services.count === 0 ? "Inga registreringar" : report.services.value.toLocaleString("sv-SE", { maximumFractionDigits: 2 })}</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                <div>
+                    <p className="small text-secondary mb-1 d-flex align-items-center gap-1">
+                        Inköp ({year})
+                        <Tooltip text="Endast sparade inköp ingår. För tjänster ingår bara perioder som helt ligger inom kalenderåret.">
+                            <Info size={14} />
+                        </Tooltip>
+                    </p>
+
+                    <p className="scope31__summary-total">
+                        {sum((goodsInKronor?.value ?? 0) + report.services.value)} SEK
+                    </p>
+
+                    <div className="scope31__summary-parts">
+                        <span>
+                            Varor:{" "}
+                            <strong>
+                                {goodsInKronor ? `${sum(goodsInKronor.value)} SEK` : "Inga inköp"}
+                            </strong>
+                            {goodsInKronor ? ` ${goodsInKronor.count} inköp` : ""}
+                        </span>
+
+                        <span className="scope31__divider" aria-hidden="true" />
+
+                        <span>
+                            Tjänster:{" "}
+                            <strong>
+                                {report.services.count === 0 ? "Inga inköp" : `${sum(report.services.value)} SEK`}
+                            </strong>
+                            {report.services.count > 0 ? ` ${report.services.count} inköp` : ""}
+                        </span>
                     </div>
-                    <p>För tjänster ingår endast perioder som helt ligger inom kalenderåret.</p>
-                </>
+                </div>
             )}
         </section>
     );
