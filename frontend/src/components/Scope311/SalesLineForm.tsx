@@ -72,8 +72,8 @@ function SalesLineForm({ draft, errors, canSave, onChange, onSave, onCancel }: P
                 value={draft.measurementQuality}
                 onChange={(event) => onChange({
                     measurementQuality: event.target.value === "measured" ? "measured" : "estimated"})}>
-                    <option value="measured">Verifierat</option>
-                    <option value="estimated">Uppskattat</option>
+                    <option value="measured">Verifierad</option>
+                    <option value="estimated">Uppskattad</option>
                 </select>
             </td>
 

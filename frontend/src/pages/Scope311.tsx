@@ -82,7 +82,6 @@ function Scope311() {
         <div>
           <h1 className="fs-2 my-1">Energianvändning per produkt</h1>
           <p className="text-secondary mb-0">Livstidsenergi för produkter sålda under valt år.</p>
-          <p className="text-secondary mb-0">Rapportperiod: {year}-01-01 – {year}-12-31</p>
         </div>
         <YearPicker year={year} onChange={handleYearChange}/>
       </div>
