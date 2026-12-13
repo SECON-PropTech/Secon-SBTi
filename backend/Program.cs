@@ -24,6 +24,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPurchasedGoodsService, PurchasedGoodsService>();
 builder.Services.AddScoped<AnnualPurchaseReportService>();
+builder.Services.AddScoped<IAtmozExportService, AtmozExportService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();

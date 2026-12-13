@@ -10,6 +10,8 @@ import ImportVisma4010 from "./Imports/Visma4010/ImportVisma4010";
 import ImportMobigo from "./Imports/Mobigo/ImportMobigo";
 import ImportHistory from "./Imports/ImportHistory";
 import Users from "../pages/Users";
+import Exports from "../pages/Exports";
+import AtmozExport from "../pages/AtmozExport";
 
 function Home() {
   const [activePage, setActivePage] = useState<PageId>("imports");
@@ -23,6 +25,8 @@ function Home() {
       "mobigo": <ImportMobigo onBack={() => setActivePage("imports")} />,
       "history": <ImportHistory onBack={() => setActivePage("imports")} />,
       "users": <Users />,
+      "exports": <Exports onSelect={setActivePage} />,
+      "atmoz-export": <AtmozExport onBack={() => setActivePage("exports")} />,
   };
 
   return (

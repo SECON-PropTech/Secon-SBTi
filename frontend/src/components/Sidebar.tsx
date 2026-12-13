@@ -96,6 +96,15 @@ function Sidebar({activePage, onSelect}: Props){
             </nav>
 
 
+            {/* Stays highlighted on the export pages opened from the hub */}
+            <button
+                type="button"
+                className={activePage === "exports" || activePage === "atmoz-export" ? "sidebar-link active" : "sidebar-link"}
+                onClick={() => onSelect("exports")}
+            >
+                <span>Exporter</span>
+            </button>
+
             <div className="sidebar-bottom">
                 <button
                     type="button"
