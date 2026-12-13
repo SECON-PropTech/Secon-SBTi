@@ -6,8 +6,8 @@ import Scope31 from "../pages/Scope31";
 import Scope311 from "../pages/Scope311";
 import Scope312 from "../pages/Scope312";
 import Imports from "../pages/Imports";
-import ImportVisma4010 from "./Imports/ImportVisma4010";
-import ImportMobigo from "./Imports/ImportMobigo";
+import ImportVisma4010 from "./Imports/Visma4010/ImportVisma4010";
+import ImportMobigo from "./Imports/Mobigo/ImportMobigo";
 import ImportHistory from "./Imports/ImportHistory";
 import Users from "../pages/Users";
 
