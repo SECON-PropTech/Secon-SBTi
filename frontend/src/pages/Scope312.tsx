@@ -4,11 +4,12 @@ import { getSoldProducts, getAllProductMaterials } from "../Services/soldProduct
 
 import type { SoldProducts, ProductMaterials } from "../types/soldProducts";
 
+
 import Table from "../components/Scope312/Table";
 import YearPicker from "../components/Scope311/YearPicker";
 import "../components/Scope311/EnergyConsumption.css";
 import "../components/Scope312/Scope312.css";
-
+import AtmozScope312ExportPanel from "../components/Scope312/AtmozScope312ExportPanel";
 // Months for filtering the report.
 const months = [
     { value: "all", label: "Hela året" },
@@ -150,6 +151,8 @@ function Scope312HomePage() {
                   ))}
               </select>
           </div>
+                    <AtmozScope312ExportPanel key={year} year={year} />
+
 
           {content}
       </div>
