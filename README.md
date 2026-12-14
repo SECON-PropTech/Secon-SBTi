@@ -51,38 +51,13 @@ Run the SQL files in `infrastructure/migrations/` one at a time, in version orde
 
 2. In the copy, replace `DB_NAME`, `USERNAME` and `PASSWORD` with your database name (`secon_sbti`), `postgres` and your password. The file is listed in `.gitignore` to keep your password out of commits.
 
-3. Each developer needs a local HTTPS certificate. Run this once per computer in PowerShell:
-
-   ```powershell
-   $seconHttpsDirectory = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.aspnet/https'
-   New-Item -ItemType Directory -Force -Path $seconHttpsDirectory | Out-Null
-   dotnet dev-certs https --trust --export-path (Join-Path $seconHttpsDirectory 'secon-local.pem') --format PEM --no-password
-   ```
-
-   Accept the Windows prompt to trust the .NET development certificate. The command saves `secon-local.pem` and `secon-local.key` outside the repository. The key is unencrypted and for local development only. Do not share or commit it. On macOS, run the command in PowerShell 7 and follow the certificate trust prompt.
-
-4. Add this `Kestrel` property at the top level of your existing `appsettings.Development.json`. Keep `ConnectionStrings` and the other properties. Replace `YOUR_USER` with your Windows username. On macOS, use absolute paths under `/Users/YOUR_USER/.aspnet/https/`.
-
-   ```json
-   "Kestrel": {
-     "Certificates": {
-       "Default": {
-         "Path": "C:/Users/YOUR_USER/.aspnet/https/secon-local.pem",
-         "KeyPath": "C:/Users/YOUR_USER/.aspnet/https/secon-local.key"
-       }
-     }
-   }
-   ```
-
-   Separate the properties with a comma. The backend and Vite use the same certificate, and Vite checks the backend certificate against its public certificate. If a certificate is missing, startup fails. Neither server falls back to HTTP.
-
-5. Open a terminal in `backend/` and run:
+3. Open a terminal in `backend/` and run:
 
    ```
-   dotnet run --launch-profile https
+   dotnet run
    ```
 
-   The backend starts at https://localhost:5101, with API documentation at https://localhost:5101/scalar. This launch profile listens only on HTTPS.
+   The backend starts at http://localhost:5101, with API documentation at http://localhost:5101/scalar. To run over HTTPS instead, see [Local HTTPS](#local-https-optional-183).
 
 If the backend cannot connect to the database, it stops and prints an explanation, such as an incorrect password or a missing database.
 
@@ -97,21 +72,54 @@ If the backend cannot connect to the database, it stops and prints an explanatio
    npm run dev
    ```
 
-3. Open https://localhost:5173. Vite serves the frontend over HTTPS and forwards `/api` to the HTTPS backend. If the port is already in use, Vite stops and keeps the configured port unchanged.
+3. Open http://localhost:5173. Vite forwards `/api` to the backend. If the port is already in use, Vite stops and keeps the configured port unchanged.
+
+   Chrome, Edge and Firefox accept the `Secure` sign-in cookie on http://localhost. Safari may not. If sign-in does not stick there, use another browser or [Local HTTPS](#local-https-optional-183).
 
 The frontend loads its data from the backend, so keep the backend running while you use it. Run `npm install` on first setup and whenever `package.json` changes.
 
 ## Starting again later
 
 1. Make sure PostgreSQL is running.
-2. Run `dotnet run --launch-profile https` in `backend/`.
+2. Run `dotnet run` in `backend/`.
 3. Run `npm run dev` in `frontend/`.
 
 Run any new migration files before starting the backend (see step 3).
 
-## Verify local HTTPS (#183)
+## Local HTTPS (optional, #183)
 
-Open https://localhost:5173 and check that there is no certificate warning. Sign in, reload the page, read and save a registration you have permission to change, then sign out. Use the browser's Network and Application tools to check that API requests use HTTPS and the `secon.auth` cookie has `Secure` and `HttpOnly`. The application and API must not be accessible over plain HTTP on these ports.
+By default both servers run over plain HTTP. Use this setup only when you need to check the application over HTTPS, for example for #183.
+
+1. Run this once per computer in PowerShell:
+
+   ```powershell
+   $seconHttpsDirectory = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.aspnet/https'
+   New-Item -ItemType Directory -Force -Path $seconHttpsDirectory | Out-Null
+   dotnet dev-certs https --trust --export-path (Join-Path $seconHttpsDirectory 'secon-local.pem') --format PEM --no-password
+   ```
+
+   Accept the Windows prompt to trust the .NET development certificate. The command saves `secon-local.pem` and `secon-local.key` outside the repository. The key is unencrypted and for local development only. Do not share or commit it. On macOS, run the command in PowerShell 7 and follow the certificate trust prompt.
+
+2. Add this `Kestrel` property at the top level of your existing `appsettings.Development.json`. Keep `ConnectionStrings` and the other properties. Replace `YOUR_USER` with your Windows username. On macOS, use absolute paths under `/Users/YOUR_USER/.aspnet/https/`.
+
+   ```json
+   "Kestrel": {
+     "Certificates": {
+       "Default": {
+         "Path": "C:/Users/YOUR_USER/.aspnet/https/secon-local.pem",
+         "KeyPath": "C:/Users/YOUR_USER/.aspnet/https/secon-local.key"
+       }
+     }
+   }
+   ```
+
+   Separate the properties with a comma. The backend and Vite use the same certificate, and Vite checks the backend certificate against its public certificate. The backend reads this certificate even when it runs over HTTP, so if you delete the certificate files, remove the `Kestrel` property too.
+
+3. Start the backend with `dotnet run --launch-profile https` and the frontend with `npm run dev -- --mode https`, then open https://localhost:5173. Use both HTTPS commands or neither: an HTTP frontend cannot reach an HTTPS backend, and an HTTPS frontend cannot reach an HTTP backend. In HTTPS mode, startup fails if a certificate is missing. Neither server falls back to HTTP.
+
+### Verify local HTTPS
+
+Open https://localhost:5173 and check that there is no certificate warning. Sign in, reload the page, read and save a registration you have permission to change, then sign out. Use the browser's Network and Application tools to check that API requests use HTTPS and the `secon.auth` cookie has `Secure` and `HttpOnly`. In HTTPS mode, the application and API must not be accessible over plain HTTP on these ports.
 
 Run the existing backend tests and `npm run build` in `frontend/`. The frontend build does not need a development certificate. Check certificate trust, TLS handshakes and the signed-in flow with the application running, since an in-memory test client does not check TLS.
 
