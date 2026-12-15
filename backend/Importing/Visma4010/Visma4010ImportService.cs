@@ -140,15 +140,29 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
             .FirstOrDefaultAsync(cancellationToken);
 
         var invoiceNumbers = invoices.Select(invoice => invoice.InvoiceNumber!).Distinct().ToList();
-        var savedInvoiceNumbers = (await context.PurchasedGoods
+        var takenInvoiceNumbers = (await context.PurchasedGoods
                 .AsNoTracking()
                 .Where(good => good.SourceRecordId != null && invoiceNumbers.Contains(good.SourceRecordId))
                 .Select(good => good.SourceRecordId!)
                 .ToListAsync(cancellationToken))
             .ToHashSet();
 
-        var rowsToImport = invoices.Where(invoice => !savedInvoiceNumbers.Contains(invoice.InvoiceNumber!)).ToList();
-        var rowsAlreadyImported = invoices.Where(invoice => savedInvoiceNumbers.Contains(invoice.InvoiceNumber!)).ToList();
+        // An invoice number is saved once (source_record_id is unique). An invoice booked on several accounts
+        // is therefore imported from its first row only; its other rows count as already imported.
+        var rowsToImport = new List<ParsedTransaction>();
+        var rowsAlreadyImported = new List<ParsedTransaction>();
+
+        foreach (var invoice in invoices)
+        {
+            if (takenInvoiceNumbers.Add(invoice.InvoiceNumber!))
+            {
+                rowsToImport.Add(invoice);
+            }
+            else
+            {
+                rowsAlreadyImported.Add(invoice);
+            }
+        }
 
         var supplierIdsByName = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var suppliers = await context.Suppliers

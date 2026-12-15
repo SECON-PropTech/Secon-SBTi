@@ -6,7 +6,7 @@ import ImportDetails from "../shared/ImportDetails";
 const blockerTexts: Record<string, string> = {
   FileAlreadyImported: "Filen har redan importerats.",
   ReconciliationFailed: "Summorna i filen stämmer inte, se avvikelserna nedan.",
-  DuplicateInvoiceNumber: "Samma fakturanummer (LevFktnr) finns på flera rader i filen.",
+  DuplicateInvoiceNumber: "Samma fakturanummer (LevFktnr) finns på flera rader för samma konto i filen.",
   NothingToImport: "Filen innehåller inga leverantörsfakturor som inte redan är importerade.",
 };
 
@@ -21,7 +21,7 @@ const issueTexts: Record<string, string> = {
   TurnoverMissing: "Raden Omslutning saknas",
   ClosingBalanceMismatch: "Utgående saldo stämmer inte med transaktionerna",
   ClosingBalanceMissing: "Raden Utgående saldo saknas",
-  DuplicateInvoiceNumber: "Fakturanumret finns på en tidigare rad",
+  DuplicateInvoiceNumber: "Fakturanumret finns på en tidigare rad för samma konto",
 };
 
 function formatSek(amount: number): string {

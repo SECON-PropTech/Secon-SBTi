@@ -41,7 +41,7 @@ public static class Visma4010Parser
             throw new VismaFileFormatException("Filen innehåller inget konto.");
         }
 
-        ValidateAccountAndPeriod(file);
+        ValidatePeriod(file);
 
         var transactions = file.Accounts.SelectMany(account => account.Transactions).ToList();
         UseMostFrequentSpelling(transactions);
@@ -56,14 +56,8 @@ public static class Visma4010Parser
         return file;
     }
 
-    private static void ValidateAccountAndPeriod(ParsedVisma4010File file)
+    private static void ValidatePeriod(ParsedVisma4010File file)
     {
-        if (file.Accounts.Any(account => account.Number != "4010"))
-        {
-            throw new VismaFileFormatException(
-                "Filen får endast innehålla konto 4010. Exportera en huvudbok för konto 4010 från Visma.");
-        }
-
         if (file.PeriodFrom is not DateOnly periodFrom ||
             file.PeriodTo is not DateOnly periodTo)
         {
@@ -297,13 +291,14 @@ public static class Visma4010Parser
         }
     }
 
+    // Per account: an invoice can be booked on several accounts, so the same number on another account is not an issue.
     private static void ValidateUniqueInvoiceNumbers(IEnumerable<ParsedTransaction> transactions, List<ParsedIssue> issues)
     {
-        var seen = new HashSet<string>();
+        var seen = new HashSet<(string Account, string InvoiceNumber)>();
 
         foreach (var transaction in transactions)
         {
-            if (transaction.InvoiceNumber is not null && !seen.Add(transaction.InvoiceNumber))
+            if (transaction.InvoiceNumber is not null && !seen.Add((transaction.Account, transaction.InvoiceNumber)))
             {
                 issues.Add(new ParsedIssue(transaction.RowNumber, ParsedIssueCodes.DuplicateInvoiceNumber));
             }

@@ -58,7 +58,7 @@ function handleRemoveFile() {
     <div className="imports-page">
       <div className="mb-4">
         <div className="imports-header">
-          <h1 className="fs-2 my-1">Import från Visma, konto 4010</h1>
+          <h1 className="fs-2 my-1">Import från Visma, huvudbok</h1>
           <button type="button" className="imports-back" onClick={onBack} disabled={isWorking}>
             <ArrowLeft size={18} />
             Tillbaka till startsidan
@@ -67,6 +67,7 @@ function handleRemoveFile() {
       <p>
         Välj en huvudbok exporterad från Visma som Excel-fil (.xlsx eller .xls, max 10 MB).
         Leverantörsfakturorna sparas som köpta varor i scope 3.1.
+        Alla konton i filen importeras, t.ex. 4010 och 6110. En import kan ångras i importhistoriken.
       </p>
     </div>
 

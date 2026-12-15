@@ -10,7 +10,7 @@ type Props = {
 const importSources = [
     {
         id: "visma-4010",
-        name: "Visma - konto 4010",
+        name: "Visma - huvudbok",
         description: "Köpta varor",
         available: true,
     },
