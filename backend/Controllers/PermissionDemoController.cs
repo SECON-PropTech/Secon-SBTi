@@ -22,7 +22,7 @@ public class PermissionDemoController : ControllerBase
         return Ok(new { message = "Du är inloggad." });
     }
 
-    [HasPermission(Permission.ImportVisma4010)]
+    [HasPermission(Permission.ImportVismaGoods)]
     [HttpGet("visma")]
     public IActionResult Visma()
     {
@@ -36,7 +36,7 @@ public class PermissionDemoController : ControllerBase
         return Ok(new { message = "Du får importera från Mobigo." });
     }
 
-    [HasPermission(Permission.ImportVisma4010)]
+    [HasPermission(Permission.ImportVismaGoods)]
     [HasPermission(Permission.ImportMobigo)]
     [HttpGet("visma-and-mobigo")]
     public IActionResult VismaAndMobigo()

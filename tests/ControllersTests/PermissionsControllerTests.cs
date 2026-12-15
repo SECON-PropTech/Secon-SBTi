@@ -32,7 +32,7 @@ public class PermissionsControllerTests
     }
 
     [Theory]
-    [InlineData(Permission.ImportVisma4010)]
+    [InlineData(Permission.ImportVismaGoods)]
     [InlineData(Permission.ImportMobigo)]
     [InlineData(Permission.ManageRoles)]
     public void GetAll_ContainsKnownPermission(Permission expected)

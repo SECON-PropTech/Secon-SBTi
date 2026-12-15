@@ -8,7 +8,7 @@ namespace SeconSbtiBackend.Controllers;
 
 [ApiController]
 [Route("api/imports/visma-goods")]
-[HasPermission(Permission.ImportVisma4010)]
+[HasPermission(Permission.ImportVismaGoods)]
 public class VismaGoodsImportsController(
     IVismaGoodsImportService importService,
     ILogger<VismaGoodsImportsController>? logger = null) : ControllerBase
