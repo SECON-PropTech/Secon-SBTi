@@ -60,6 +60,19 @@ function VismaGoodsPreview({ result, isImported }: VismaGoodsPreviewProps) {
         ]}
     />
 
+    {result.blockers.map((code) => (
+        <div key={code} className="alert alert-danger">
+            {blockerTexts[code] ?? code}
+            {code === "FileAlreadyImported" && result.previousImport && (
+            <> Importerad {new Date(result.previousImport.importedAt).toLocaleString("sv-SE")} av {result.previousImport.importedBy}.</>
+            )}
+        </div>
+    ))}
+
+    {result.warnings.map((code) => (
+        <div key={code} className="alert alert-warning">{warningTexts[code] ?? code}</div>
+    ))}
+
     {/* File information */}
     <ImportDetails title="Filinformation">
         <table className="table table-sm w-auto">
@@ -73,18 +86,6 @@ function VismaGoodsPreview({ result, isImported }: VismaGoodsPreviewProps) {
             </tbody>
         </table>
     </ImportDetails>
-    {result.blockers.map((code) => (
-    <div key={code} className="alert alert-danger">
-        {blockerTexts[code] ?? code}
-        {code === "FileAlreadyImported" && result.previousImport && (
-        <> Importerad {new Date(result.previousImport.importedAt).toLocaleString("sv-SE")} av {result.previousImport.importedBy}.</>
-        )}
-    </div>
-    ))}
-
-    {result.warnings.map((code) => (
-    <div key={code} className="alert alert-warning">{warningTexts[code] ?? code}</div>
-    ))}
 
     {/* Detailed import summary */}
     <ImportDetails title="Detaljerad sammanställning">
