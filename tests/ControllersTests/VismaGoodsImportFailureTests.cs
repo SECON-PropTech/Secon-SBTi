@@ -5,24 +5,24 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using SeconSbtiBackend.Controllers;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 
 namespace tests.ControllersTests;
 
-public sealed class Visma4010ImportFailureTests
+public sealed class VismaGoodsImportFailureTests
 {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Unexpected_failure_returns_a_clear_error_without_internal_details(bool readFailure)
     {
-        var service = Substitute.For<IVisma4010ImportService>();
+        var service = Substitute.For<IVismaGoodsImportService>();
         Exception failure = readFailure
             ? new IOException("Internal storage details")
             : new DbUpdateException("Internal database details");
 
         service.ImportAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<Visma4010ImportResult>(failure));
+            .Returns(Task.FromException<VismaGoodsImportResult>(failure));
 
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
         var controller = CreateController(service, services);
@@ -42,11 +42,11 @@ public sealed class Visma4010ImportFailureTests
     [Fact]
     public async Task Cancellation_is_not_converted_to_a_server_error()
     {
-        var service = Substitute.For<IVisma4010ImportService>();
+        var service = Substitute.For<IVismaGoodsImportService>();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         service.ImportAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromCanceled<Visma4010ImportResult>(cancellation.Token));
+            .Returns(Task.FromCanceled<VismaGoodsImportResult>(cancellation.Token));
 
         using var services = new ServiceCollection().AddLogging().AddControllers().Services.BuildServiceProvider();
         var controller = CreateController(service, services);
@@ -57,11 +57,11 @@ public sealed class Visma4010ImportFailureTests
             () => controller.Import(file, cancellation.Token));
     }
 
-    private static Visma4010ImportsController CreateController(
-        IVisma4010ImportService service,
+    private static VismaGoodsImportsController CreateController(
+        IVismaGoodsImportService service,
         IServiceProvider services)
     {
-        var controller = new Visma4010ImportsController(service);
+        var controller = new VismaGoodsImportsController(service);
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

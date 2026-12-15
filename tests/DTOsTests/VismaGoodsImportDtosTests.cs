@@ -1,27 +1,27 @@
 using FluentAssertions;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using Xunit;
 
 namespace tests.DTOsTests;
 
-public class Visma4010ImportDtosTests
+public class VismaGoodsImportDtosTests
 {
     [Fact]
-    public void Visma4010ImportResponse_stores_all_properties()
+    public void VismaGoodsImportResponse_stores_all_properties()
     {
         var importedAt = new DateTime(2026, 11, 19, 10, 0, 0);
         var batchId = Guid.NewGuid();
 
-        var account = new Visma4010AccountResponse("4010", "Inköp material");
-        var issue = new Visma4010IssueResponse(7, "BalanceMismatch");
-        var previousImport = new Visma4010PreviousImportResponse(importedAt, "admin");
-        var toImport = new Visma4010RowsSummary(2, 4159.60m);
-        var alreadyImported = new Visma4010RowsSummary(1, 1000m);
-        var withoutSupplier = new Visma4010RowsSummary(1, 500m);
-        var rowWithoutSupplier = new Visma4010RowResponse(
+        var account = new VismaGoodsAccountResponse("4010", "Inköp material");
+        var issue = new VismaGoodsIssueResponse(7, "BalanceMismatch");
+        var previousImport = new VismaGoodsPreviousImportResponse(importedAt, "admin");
+        var toImport = new VismaGoodsRowsSummary(2, 4159.60m);
+        var alreadyImported = new VismaGoodsRowsSummary(1, 1000m);
+        var withoutSupplier = new VismaGoodsRowsSummary(1, 500m);
+        var rowWithoutSupplier = new VismaGoodsRowResponse(
             8, "4010", "L6", new DateOnly(2026, 2, 3), "Inköp material", 500m);
 
-        var response = new Visma4010ImportResponse
+        var response = new VismaGoodsImportResponse
         {
             FileName = "visma.xlsx",
             Company = "Secon AB",
@@ -62,7 +62,7 @@ public class Visma4010ImportDtosTests
     }
 
     [Fact]
-    public void Visma4010ImportResponse_allows_null_optional_properties()
+    public void VismaGoodsImportResponse_allows_null_optional_properties()
     {
         var response = CreateResponse();
 
@@ -74,26 +74,26 @@ public class Visma4010ImportDtosTests
     }
 
     [Fact]
-    public void Visma4010AccountResponse_stores_values()
+    public void VismaGoodsAccountResponse_stores_values()
     {
-        var account = new Visma4010AccountResponse("4010", "Inköp material");
+        var account = new VismaGoodsAccountResponse("4010", "Inköp material");
         account.Number.Should().Be("4010");
         account.Name.Should().Be("Inköp material");
     }
 
     [Fact]
-    public void Visma4010IssueResponse_stores_values()
+    public void VismaGoodsIssueResponse_stores_values()
     {
-        var issue = new Visma4010IssueResponse(7, "BalanceMismatch");
+        var issue = new VismaGoodsIssueResponse(7, "BalanceMismatch");
         issue.RowNumber.Should().Be(7);
         issue.Code.Should().Be("BalanceMismatch");
     }
 
     [Fact]
-    public void Visma4010PreviousImportResponse_stores_values()
+    public void VismaGoodsPreviousImportResponse_stores_values()
     {
         var importedAt = new DateTime(2026, 11, 19, 10, 0, 0);
-        var previousImport = new Visma4010PreviousImportResponse(
+        var previousImport = new VismaGoodsPreviousImportResponse(
             importedAt,
             "admin");
 
@@ -102,17 +102,17 @@ public class Visma4010ImportDtosTests
     }
 
     [Fact]
-    public void Visma4010RowsSummary_stores_values()
+    public void VismaGoodsRowsSummary_stores_values()
     {
-        var summary = new Visma4010RowsSummary(5, 4159.60m);
+        var summary = new VismaGoodsRowsSummary(5, 4159.60m);
         summary.Count.Should().Be(5);
         summary.NetSek.Should().Be(4159.60m);
     }
 
     [Fact]
-    public void Visma4010RowResponse_stores_values()
+    public void VismaGoodsRowResponse_stores_values()
     {
-        var row = new Visma4010RowResponse(
+        var row = new VismaGoodsRowResponse(
             7,
             "4010",
             "L5",
@@ -129,22 +129,22 @@ public class Visma4010ImportDtosTests
     }
 
     [Fact]
-    public void Visma4010Blockers_contains_expected_values()
+    public void VismaGoodsBlockers_contains_expected_values()
     {
-        Visma4010Blockers.FileAlreadyImported.Should().Be("FileAlreadyImported");
-        Visma4010Blockers.ReconciliationFailed.Should().Be("ReconciliationFailed");
-        Visma4010Blockers.DuplicateInvoiceNumber.Should().Be("DuplicateInvoiceNumber");
-        Visma4010Blockers.NothingToImport.Should().Be("NothingToImport");
+        VismaGoodsBlockers.FileAlreadyImported.Should().Be("FileAlreadyImported");
+        VismaGoodsBlockers.ReconciliationFailed.Should().Be("ReconciliationFailed");
+        VismaGoodsBlockers.DuplicateInvoiceNumber.Should().Be("DuplicateInvoiceNumber");
+        VismaGoodsBlockers.NothingToImport.Should().Be("NothingToImport");
     }
 
     [Fact]
-    public void Visma4010Warnings_contains_expected_values()
+    public void VismaGoodsWarnings_contains_expected_values()
     {
-        Visma4010Warnings.PreliminaryReport.Should().Be("PreliminaryReport");
-        Visma4010Warnings.RowsWithoutSupplier.Should().Be("RowsWithoutSupplier");
+        VismaGoodsWarnings.PreliminaryReport.Should().Be("PreliminaryReport");
+        VismaGoodsWarnings.RowsWithoutSupplier.Should().Be("RowsWithoutSupplier");
     }
 
-    private static Visma4010ImportResponse CreateResponse() =>
+    private static VismaGoodsImportResponse CreateResponse() =>
         new()
         {
             FileName = "visma.xlsx",
@@ -153,9 +153,9 @@ public class Visma4010ImportDtosTests
             Blockers = [],
             Warnings = [],
             Issues = [],
-            ToImport = new Visma4010RowsSummary(0, 0m),
-            AlreadyImported = new Visma4010RowsSummary(0, 0m),
-            WithoutSupplier = new Visma4010RowsSummary(0, 0m),
+            ToImport = new VismaGoodsRowsSummary(0, 0m),
+            AlreadyImported = new VismaGoodsRowsSummary(0, 0m),
+            WithoutSupplier = new VismaGoodsRowsSummary(0, 0m),
             NewSuppliers = [],
             RowsWithoutSupplier = []
         };

@@ -1,12 +1,12 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SeconSbtiBackend.Data;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using SeconSbtiBackend.Models;
-using tests.ImportingTests.Visma4010;
-using static tests.ServicesTests.Visma4010ImportServiceTests.Visma4010ImportServiceTestHelpers;
+using tests.ImportingTests.VismaGoods;
+using static tests.ServicesTests.VismaGoodsImportServiceTests.VismaGoodsImportServiceTestHelpers;
 
-namespace tests.ServicesTests.Visma4010ImportServiceTests;
+namespace tests.ServicesTests.VismaGoodsImportServiceTests;
 
 /// <summary>
 /// What happens when saving fails, e.g. because two imports run at the same time.
@@ -20,7 +20,7 @@ public class SaveFailureTests
         await using var seedContext = new ApplicationDbContext(options);
         var user = await SeedUserAsync(seedContext);
 
-        var bytes = Visma4010FileBuilder.Standard().ToBytes();
+        var bytes = VismaGoodsFileBuilder.Standard().ToBytes();
         var hash = HashOf(bytes);
 
         // Right before our save fails, another import saves the same file.
@@ -35,7 +35,7 @@ public class SaveFailureTests
                 CreatedAt = DateTime.UtcNow,
                 ImportBatchFiles =
                 {
-                    new ImportBatchFile { Id = Guid.NewGuid(), Name = "visma4010.xlsx", FileHash = hash }
+                    new ImportBatchFile { Id = Guid.NewGuid(), Name = "vismaGoods.xlsx", FileHash = hash }
                 }
             });
             await other.SaveChangesAsync();
@@ -44,11 +44,11 @@ public class SaveFailureTests
         var service = CreateService(context);
         await using var file = new MemoryStream(bytes);
 
-        var result = await service.ImportAsync(file, "visma4010.xlsx", user.Id, CancellationToken.None);
+        var result = await service.ImportAsync(file, "vismaGoods.xlsx", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Blocked);
+        result.Status.Should().Be(VismaGoodsImportStatus.Blocked);
         result.Response!.CanImport.Should().BeFalse();
-        result.Response.Blockers.Should().Contain(Visma4010Blockers.FileAlreadyImported);
+        result.Response.Blockers.Should().Contain(VismaGoodsBlockers.FileAlreadyImported);
         result.Response.PreviousImport.Should().NotBeNull();
     }
 
@@ -61,9 +61,9 @@ public class SaveFailureTests
 
         await using var context = new FailingSaveDbContext(options);
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
-        var act = () => service.ImportAsync(file, "visma4010.xlsx", user.Id, CancellationToken.None);
+        var act = () => service.ImportAsync(file, "vismaGoods.xlsx", user.Id, CancellationToken.None);
 
         await act.Should().ThrowAsync<DbUpdateException>();
     }

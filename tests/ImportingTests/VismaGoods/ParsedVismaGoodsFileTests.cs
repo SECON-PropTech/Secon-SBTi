@@ -1,23 +1,23 @@
 using FluentAssertions;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using Xunit;
 
-namespace tests.Importing.Visma4010;
+namespace tests.Importing.VismaGoods;
 
-public class ParsedVisma4010FileTests
+public class ParsedVismaGoodsFileTests
 {
     [Fact]
-    public void ParsedVisma4010File_initializes_empty_collections()
+    public void ParsedVismaGoodsFile_initializes_empty_collections()
     {
-        var file = new ParsedVisma4010File();
+        var file = new ParsedVismaGoodsFile();
         file.Accounts.Should().BeEmpty();
         file.Issues.Should().BeEmpty();
     }
 
     [Fact]
-    public void ParsedVisma4010File_stores_file_properties()
+    public void ParsedVismaGoodsFile_stores_file_properties()
     {
-        var file = new ParsedVisma4010File
+        var file = new ParsedVismaGoodsFile
         {
             Company = "Secon AB",
             IsPreliminary = true,
