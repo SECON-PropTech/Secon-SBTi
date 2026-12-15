@@ -1,4 +1,5 @@
 import type { MeasurementQuality } from "./energyConsumption";
+import type { MaterialLineDraft } from "./materialLine";
 
 // the body for PUT /api/products/{id}
 // The backend replaces all five fields, so we always send all of them.
@@ -31,8 +32,8 @@ export type ProductDraft = {
     comment: string;
 };
 
-// The values while a new product is being filled in. quantity and date belong to the
-// first sale which is saved together with the product.
+// The values while a new product is being filled in. The line is the first sale, saved
+//  with the product
 export type NewProductDraft = {
     name: string;
     articleNo: string;
@@ -41,8 +42,7 @@ export type NewProductDraft = {
     lifetimeYears: string;
     measurementQuality: MeasurementQuality;
     comment: string;
-    quantity: string;
-    date: string;
+    line: MaterialLineDraft;
 };
 
 

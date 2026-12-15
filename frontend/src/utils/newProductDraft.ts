@@ -1,13 +1,12 @@
 // Helpers for the row that creates a new product.
 import type { MaterialLineRequest } from "../types/materialLine";
 import type { CreateProductRequest, NewProductDraft, NewProductErrors, UpdateProductRequest } from "../types/product";
-import { defaultDate } from "./materialLineDraft";
+import { createNewDraft, findLineErrors, lineDraftToRequest } from "./materialLineDraft";
 import { toNumber } from "./productDraft";
 
 // Same limits as CreateSoldProductRequest and MaterialLineRequest in the backend
 const maxKwhPerYear = 1_000_000_000;
 const maxLifetimeYears = 1_000;
-const maxQuantity = 1_000_000_000;
 
 export function createNewProductDraft(year: number): NewProductDraft {
     return {
@@ -18,8 +17,7 @@ export function createNewProductDraft(year: number): NewProductDraft {
         lifetimeYears: "",
         measurementQuality: "estimated",
         comment: "",
-        quantity: "",
-        date: defaultDate(year),
+        line: createNewDraft(year),
     };
 }
 
@@ -46,19 +44,17 @@ export function findNewProductErrors(draft: NewProductDraft, year: number): NewP
         errors.lifetimeYears = "Ange mer än 0 och högst 1 000.";
     }
 
-    const quantity = toNumber(draft.quantity);
-    if (quantity === null || quantity < 0) {
-        errors.quantity = "Ange 0 eller mer.";
-    } else if (quantity > maxQuantity) {
-        errors.quantity = "Högst 1 000 000 000.";
-    } else if (!Number.isInteger(quantity)) {
-        errors.quantity = "Ange ett helt antal.";
+    // The first sale follows the same rules as every other sales line. An empty quantity
+    // is an error there, which is what keeps Spara off until it is filled in.
+    const lineErrors = findLineErrors(draft.line);
+
+    if (lineErrors.quantity !== undefined) {
+        errors.quantity = lineErrors.quantity;
     }
 
-    if (draft.date === "") {
-        errors.date = "Välj ett datum.";
-    } else if (Number(draft.date.slice(0, 4)) !== year) {
-        // The product would be saved but stay invisible, since the table shows one year.
+    if (lineErrors.date !== undefined) {
+        errors.date = lineErrors.date;
+    } else if (Number(draft.line.date.slice(0, 4)) !== year) {
         errors.date = "Välj ett datum under " + year + ".";
     }
 
@@ -77,8 +73,10 @@ export function isNewProductDraftTouched(draft: NewProductDraft, year: number): 
         draft.lifetimeYears !== empty.lifetimeYears ||
         draft.measurementQuality !== empty.measurementQuality ||
         draft.comment !== empty.comment ||
-        draft.quantity !== empty.quantity ||
-        draft.date !== empty.date
+        draft.line.quantity !== empty.line.quantity ||
+        draft.line.date !== empty.line.date ||
+        draft.line.measurementQuality !== empty.line.measurementQuality ||
+        draft.line.comment !== empty.line.comment
     );
 }
 
@@ -93,13 +91,7 @@ export function newProductToRequest(draft: NewProductDraft): CreateProductReques
 }
 
 export function newProductToLineRequest(draft: NewProductDraft, productId: string): MaterialLineRequest {
-    return {
-        productId: productId,
-        quantity: toNumber(draft.quantity),
-        date: draft.date,
-        measurementQuality: "estimated",
-        comment: null,
-    };
+    return lineDraftToRequest(draft.line, productId);
 }
 
 // The create call stores the product as estimated and without a comment
