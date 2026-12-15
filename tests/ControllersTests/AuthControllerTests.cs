@@ -19,12 +19,15 @@ public class AuthControllerTests
 {
     private readonly IAuthService _authService = Substitute.For<IAuthService>();
     private readonly IAuthenticationService _auth = Substitute.For<IAuthenticationService>();
+    private readonly IUserService _userService = Substitute.For<IUserService>();
     private readonly AuthController _sut;
 
     public AuthControllerTests()
     {
         var services = new ServiceCollection();
+        services.AddControllers();
         services.AddSingleton(_auth);
+        services.AddSingleton(_userService);
         _sut = new AuthController(_authService)
         {
             ControllerContext = new ControllerContext
@@ -33,7 +36,6 @@ public class AuthControllerTests
         
             }
         };
-
     }
 
     private static AppUser TestUser() => new(){
@@ -46,6 +48,61 @@ public class AuthControllerTests
     private void SetUser(params Claim[] claims){
         var identity = new ClaimsIdentity(claims, "test");
         _sut.ControllerContext.HttpContext.User = new ClaimsPrincipal(identity);
+    }
+
+    /**********************Register*******************/
+    [Fact]
+    public async Task Register_WithoutPassword_ReturnsValidationProblem()
+    {
+        var request = new CreateUserRequest
+        {
+            Password = null
+        };
+
+        var result = await _sut.Register(request, _userService);
+        result.Result.Should().BeOfType<BadRequestObjectResult>();
+        await _userService.DidNotReceive().CreateAsync(Arg.Any<CreateUserRequest>());
+    }
+
+    [Fact]
+    public async Task Register_ExistingEmail_ReturnsConflict()
+    {
+        var request = new CreateUserRequest
+        {
+            Password = "Password123!"
+        };
+
+        _userService.CreateAsync(request).Returns((UserDTO?)null);
+        var result = await _sut.Register(request, _userService);
+        result.Result.Should().BeOfType<ConflictObjectResult>();
+        await _userService.Received(1).CreateAsync(request);
+    }
+
+    [Fact]
+    public async Task Register_ValidRequest_ReturnsCreated()
+    {
+        var user = new UserDTO
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "Anna",
+            LastName = "Testsson",
+            Email = "anna@secon.se"
+        };
+
+        var request = new CreateUserRequest
+        {
+            FirstName = "Anna",
+            LastName = "Testsson",
+            Email = "anna@secon.se",
+            Password = "Password123!"
+        };
+
+        _userService.CreateAsync(request).Returns(user);
+
+        var result = await _sut.Register(request, _userService);
+        result.Result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status201Created);
+        result.Result.Should().BeOfType<ObjectResult>().Which.Value.Should().BeEquivalentTo(user);
+        await _userService.Received(1).CreateAsync(request);
     }
 
     /**********************Login**********************/
@@ -152,5 +209,17 @@ public class AuthControllerTests
         SetUser();
         var result = await _sut.Me();
         result.Result.Should().BeOfType<UnauthorizedResult>();
+    }
+
+    [Fact]
+    public async Task Me_UserDoesNotExist_ReturnsUnauthorized()
+    {
+        var userId = Guid.NewGuid();
+        SetUser(new Claim(ClaimTypes.NameIdentifier, userId.ToString()));
+
+        _authService.GetCurrentUserAsync(userId).Returns((CurrentUserDTO?)null);
+        var result = await _sut.Me();
+        result.Result.Should().BeOfType<UnauthorizedResult>();
+        await _authService.Received(1).GetCurrentUserAsync(userId);
     }
 }
