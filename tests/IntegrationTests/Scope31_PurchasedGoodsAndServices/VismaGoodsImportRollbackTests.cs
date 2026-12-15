@@ -9,12 +9,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SeconSbtiBackend.Controllers;
 using SeconSbtiBackend.Data;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using tests.IntegrationTests.PostgresTests.Infrastructure;
 
 namespace tests.IntegrationTests.PostgresTests;
 
-public sealed class Visma4010ImportRollbackTests(PostgresFixture fixture) : DbTestBase(fixture)
+public sealed class VismaGoodsImportRollbackTests(PostgresFixture fixture) : DbTestBase(fixture)
 {
     [Fact]
     public async Task Failure_after_the_first_purchase_rolls_back_everything_and_allows_a_retry()
@@ -76,7 +76,7 @@ public sealed class Visma4010ImportRollbackTests(PostgresFixture fixture) : DbTe
             var controller = CreateController(context, services, userId);
             var response = await controller.Import(file, CancellationToken.None);
             var result = Assert.IsType<ObjectResult>(response.Result);
-            var imported = Assert.IsType<Visma4010ImportResponse>(result.Value);
+            var imported = Assert.IsType<VismaGoodsImportResponse>(result.Value);
 
             Assert.Equal(StatusCodes.Status201Created, result.StatusCode);
             Assert.NotNull(imported.ImportBatchId);
@@ -97,18 +97,18 @@ public sealed class Visma4010ImportRollbackTests(PostgresFixture fixture) : DbTe
             var controller = CreateController(context, services, userId);
             var response = await controller.Import(file, CancellationToken.None);
             var result = Assert.IsType<ConflictObjectResult>(response.Result);
-            var blocked = Assert.IsType<Visma4010ImportResponse>(result.Value);
-            Assert.Contains(Visma4010Blockers.FileAlreadyImported, blocked.Blockers);
+            var blocked = Assert.IsType<VismaGoodsImportResponse>(result.Value);
+            Assert.Contains(VismaGoodsBlockers.FileAlreadyImported, blocked.Blockers);
         }
 
         Assert.Equal(after, await ReadSnapshotAsync(connectionString));
     }
 
-    private static Visma4010ImportsController CreateController(
+    private static VismaGoodsImportsController CreateController(
         ApplicationDbContext context, IServiceProvider services, Guid userId)
     {
-        var controller = ActivatorUtilities.CreateInstance<Visma4010ImportsController>(
-            services, new Visma4010ImportService(context));
+        var controller = ActivatorUtilities.CreateInstance<VismaGoodsImportsController>(
+            services, new VismaGoodsImportService(context));
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

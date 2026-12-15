@@ -1,9 +1,9 @@
 using ClosedXML.Excel;
 
-namespace tests.ImportingTests.Visma4010;
+namespace tests.ImportingTests.VismaGoods;
 
 /// <summary>
-/// Test helper: builds a Visma 4010 huvudbok as an .xlsx file in memory.
+/// Test helper: builds a Visma huvudbok as an .xlsx file in memory.
 /// Running balance, turnover and closing balance are calculated automatically, so a default
 /// file is consistent. Pass explicit values to create reconciliation problems on purpose.
 ///
@@ -14,7 +14,7 @@ namespace tests.ImportingTests.Visma4010;
 ///   6    "Ingående saldo:"
 ///   7... transactions
 /// </summary>
-internal sealed class Visma4010FileBuilder
+internal sealed class VismaGoodsFileBuilder
 {
     // Row numbers with the default header, handy when asserting on issues.
     public const int FirstAccountRow = 5;
@@ -34,32 +34,32 @@ internal sealed class Visma4010FileBuilder
     /// <summary>
     /// One account (4010) with two invoices and correct totals. Net 4159.60 SEK.
     /// </summary>
-    public static Visma4010FileBuilder Standard() =>
-        new Visma4010FileBuilder()
+    public static VismaGoodsFileBuilder Standard() =>
+        new VismaGoodsFileBuilder()
             .Account("4010", "Inköp material")
             .Invoice("L5", new DateTime(2026, 1, 1), "Levfkt 260034 IMI Hydronic Engineering AB", debit: 3159.60m)
             .Invoice("L6", new DateTime(2026, 2, 3), "Levfkt 260035 Virken AB", debit: 1000m)
             .Totals();
 
-    public Visma4010FileBuilder WithHeader(params string[] lines)
+    public VismaGoodsFileBuilder WithHeader(params string[] lines)
     {
         _headerLines = lines;
         return this;
     }
 
-    public Visma4010FileBuilder Preliminary()
+    public VismaGoodsFileBuilder Preliminary()
     {
         _headerLines = [.. _headerLines.Take(2), "Preliminär", .. _headerLines.Skip(2)];
         return this;
     }
 
-    public Visma4010FileBuilder WithColumnHeaders(params string[] headers)
+    public VismaGoodsFileBuilder WithColumnHeaders(params string[] headers)
     {
         _columnHeaders = headers;
         return this;
     }
 
-    public Visma4010FileBuilder Account(string number, string name, decimal opening = 0)
+    public VismaGoodsFileBuilder Account(string number, string name, decimal opening = 0)
     {
         _opening = opening;
         _balance = opening;
@@ -76,7 +76,7 @@ internal sealed class Visma4010FileBuilder
     /// A transaction row. If <paramref name="balance"/> is given it is written instead of the calculated
     /// running balance, and later rows continue from it (like the parser does).
     /// </summary>
-    public Visma4010FileBuilder Invoice(
+    public VismaGoodsFileBuilder Invoice(
         string voucher,
         DateTime date,
         string text,
@@ -105,30 +105,30 @@ internal sealed class Visma4010FileBuilder
     /// <summary>
     /// The "Transinfo" row Visma prints under a transaction.
     /// </summary>
-    public Visma4010FileBuilder TransInfo(string text)
+    public VismaGoodsFileBuilder TransInfo(string text)
     {
         _body.Add(Cells(date: text));
         return this;
     }
 
-    public Visma4010FileBuilder Turnover(decimal? debit = null, decimal? credit = null)
+    public VismaGoodsFileBuilder Turnover(decimal? debit = null, decimal? credit = null)
     {
         _body.Add(Cells(date: "Omslutning:", debit: debit ?? _debit, credit: credit ?? _credit, balance: _balance));
         return this;
     }
 
-    public Visma4010FileBuilder Closing(decimal? balance = null)
+    public VismaGoodsFileBuilder Closing(decimal? balance = null)
     {
         _body.Add(Cells(date: "Utgående saldo:", balance: balance ?? _opening + _debit - _credit));
         return this;
     }
 
-    public Visma4010FileBuilder Totals() => Turnover().Closing();
+    public VismaGoodsFileBuilder Totals() => Turnover().Closing();
 
     /// <summary>
     /// Adds a row exactly as given (8 cells: Konto, Namn, Vernr, Datum, Text, Debet, Kredit, Saldo).
     /// </summary>
-    public Visma4010FileBuilder RawRow(params object?[] cells)
+    public VismaGoodsFileBuilder RawRow(params object?[] cells)
     {
         _body.Add(cells);
         return this;

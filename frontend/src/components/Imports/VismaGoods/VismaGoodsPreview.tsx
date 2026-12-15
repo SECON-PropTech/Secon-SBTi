@@ -1,4 +1,4 @@
-import type { Visma4010ImportResponse } from "../../../types/visma4010Import";
+import type { VismaGoodsImportResponse } from "../../../types/vismaGoodsImport";
 import { formatNumber } from "../../../utils/format";
 import ImportSummary from "../shared/ImportSummary";
 import ImportDetails from "../shared/ImportDetails";
@@ -6,7 +6,7 @@ import ImportDetails from "../shared/ImportDetails";
 const blockerTexts: Record<string, string> = {
   FileAlreadyImported: "Filen har redan importerats.",
   ReconciliationFailed: "Summorna i filen stämmer inte, se avvikelserna nedan.",
-  DuplicateInvoiceNumber: "Samma fakturanummer (LevFktnr) finns på flera rader i filen.",
+  DuplicateInvoiceNumber: "Samma fakturanummer (LevFktnr) finns på flera rader för samma konto i filen.",
   NothingToImport: "Filen innehåller inga leverantörsfakturor som inte redan är importerade.",
 };
 
@@ -21,19 +21,19 @@ const issueTexts: Record<string, string> = {
   TurnoverMissing: "Raden Omslutning saknas",
   ClosingBalanceMismatch: "Utgående saldo stämmer inte med transaktionerna",
   ClosingBalanceMissing: "Raden Utgående saldo saknas",
-  DuplicateInvoiceNumber: "Fakturanumret finns på en tidigare rad",
+  DuplicateInvoiceNumber: "Fakturanumret finns på en tidigare rad för samma konto",
 };
 
 function formatSek(amount: number): string {
   return amount.toLocaleString("sv-SE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " kr";
 }
 
-type Visma4010PreviewProps = {
-  result: Visma4010ImportResponse;
+type VismaGoodsPreviewProps = {
+  result: VismaGoodsImportResponse;
   isImported: boolean;
 };
 
-function Visma4010Preview({ result, isImported }: Visma4010PreviewProps) {
+function VismaGoodsPreview({ result, isImported }: VismaGoodsPreviewProps) {
   return (
     <div className="imports-box mb-4">
         <h2 className="fs-4 mb-4">{isImported ? "Importresultat" : "Förhandsgranskning"}</h2>
@@ -184,4 +184,4 @@ function SummaryRow({ label, summary }: SummaryRowProps) {
   );
 }
 
-export default Visma4010Preview;
+export default VismaGoodsPreview;

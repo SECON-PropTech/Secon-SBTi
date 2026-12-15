@@ -6,7 +6,7 @@ import Scope31 from "../pages/Scope31";
 import Scope311 from "../pages/Scope311";
 import Scope312 from "../pages/Scope312";
 import Imports from "../pages/Imports";
-import ImportVisma4010 from "./Imports/Visma4010/ImportVisma4010";
+import ImportVismaGoods from "./Imports/VismaGoods/ImportVismaGoods";
 import ImportMobigo from "./Imports/Mobigo/ImportMobigo";
 import ImportHistory from "./Imports/ImportHistory";
 import Users from "../pages/Users";
@@ -21,7 +21,7 @@ function Home() {
       "scope-3.11": <Scope311 />,
       "scope-3.12": <Scope312 />,
       "imports": <Imports onSelect={setActivePage} />,
-      "visma-4010": <ImportVisma4010 onBack={() => setActivePage("imports")} />,
+      "visma-goods": <ImportVismaGoods onBack={() => setActivePage("imports")} />,
       "mobigo": <ImportMobigo onBack={() => setActivePage("imports")} />,
       "history": <ImportHistory onBack={() => setActivePage("imports")} />,
       "users": <Users />,

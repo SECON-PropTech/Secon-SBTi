@@ -4,18 +4,18 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using SeconSbtiBackend.Controllers;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 
 namespace tests.ControllersTests;
 
-public class Visma4010ImportsControllerTests
+public class VismaGoodsImportsControllerTests
 {
-    private readonly IVisma4010ImportService _importService =
-        Substitute.For<IVisma4010ImportService>();
+    private readonly IVismaGoodsImportService _importService =
+        Substitute.For<IVismaGoodsImportService>();
 
-    private Visma4010ImportsController CreateController(Guid? userId = null)
+    private VismaGoodsImportsController CreateController(Guid? userId = null)
     {
-        var controller = new Visma4010ImportsController(_importService);
+        var controller = new VismaGoodsImportsController(_importService);
         var claims = userId.HasValue
             ? new[] { new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString()) }
             : [];
@@ -37,19 +37,19 @@ public class Visma4010ImportsControllerTests
         return new FormFile(content, 0, content.Length, "file", fileName);
     }
 
-    private static Visma4010ImportResponse CreateResponse(
+    private static VismaGoodsImportResponse CreateResponse(
         List<string>? blockers = null)
     {
-        return new Visma4010ImportResponse
+        return new VismaGoodsImportResponse
         {
             FileName = "visma.xlsx",
             Accounts = [],
             Blockers = blockers ?? [],
             Warnings = [],
             Issues = [],
-            ToImport = new Visma4010RowsSummary(0, 0),
-            AlreadyImported = new Visma4010RowsSummary(0, 0),
-            WithoutSupplier = new Visma4010RowsSummary(0, 0),
+            ToImport = new VismaGoodsRowsSummary(0, 0),
+            AlreadyImported = new VismaGoodsRowsSummary(0, 0),
+            WithoutSupplier = new VismaGoodsRowsSummary(0, 0),
             NewSuppliers = [],
             RowsWithoutSupplier = [],
             CanImport = blockers is null or { Count: 0 }
@@ -75,7 +75,7 @@ public class Visma4010ImportsControllerTests
                 Arg.Any<Stream>(),
                 "visma.xlsx",
                 Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(Visma4010ImportStatus.Ok, response));
+            .Returns(new VismaGoodsImportResult(VismaGoodsImportStatus.Ok, response));
 
         var controller = CreateController();
         var result = await controller.Preview(CreateFile(), CancellationToken.None);
@@ -87,13 +87,13 @@ public class Visma4010ImportsControllerTests
     [Fact]
     public async Task Preview_should_return_conflict_when_file_was_already_imported()
     {
-        var response = CreateResponse([Visma4010Blockers.FileAlreadyImported]);
+        var response = CreateResponse([VismaGoodsBlockers.FileAlreadyImported]);
 
         _importService.PreviewAsync(
                 Arg.Any<Stream>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(Visma4010ImportStatus.Blocked, response));
+            .Returns(new VismaGoodsImportResult(VismaGoodsImportStatus.Blocked, response));
 
         var controller = CreateController();
         var result = await controller.Preview(CreateFile(), CancellationToken.None);
@@ -109,7 +109,7 @@ public class Visma4010ImportsControllerTests
                 Arg.Any<Stream>(),
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(Visma4010ImportStatus.Blocked, response));
+            .Returns(new VismaGoodsImportResult(VismaGoodsImportStatus.Blocked, response));
 
         var controller = CreateController();
         var result = await controller.Preview(CreateFile(), CancellationToken.None);
@@ -123,7 +123,7 @@ public class Visma4010ImportsControllerTests
         const string message = "Filen kunde inte läsas.";
 
         _importService.PreviewAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(Visma4010ImportStatus.InvalidFile, Message: message));
+            .Returns(new VismaGoodsImportResult(VismaGoodsImportStatus.InvalidFile, Message: message));
 
         var controller = CreateController();
         var result = await controller.Preview(CreateFile(), CancellationToken.None);
@@ -187,7 +187,7 @@ public class Visma4010ImportsControllerTests
         var response = CreateResponse();
 
         _importService.ImportAsync(Arg.Any<Stream>(), "visma.xlsx", userId, Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(Visma4010ImportStatus.Ok, response));
+            .Returns(new VismaGoodsImportResult(VismaGoodsImportStatus.Ok, response));
 
         var controller = CreateController(userId);
         var result = await controller.Import(CreateFile(), CancellationToken.None);
@@ -200,10 +200,10 @@ public class Visma4010ImportsControllerTests
     public async Task Import_should_return_conflict_when_file_was_already_imported()
     {
         var userId = Guid.NewGuid();
-        var response = CreateResponse([Visma4010Blockers.FileAlreadyImported]);
+        var response = CreateResponse([VismaGoodsBlockers.FileAlreadyImported]);
 
         _importService.ImportAsync(Arg.Any<Stream>(), Arg.Any<string>(), userId, Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(Visma4010ImportStatus.Blocked, response));
+            .Returns(new VismaGoodsImportResult(VismaGoodsImportStatus.Blocked, response));
 
         var controller = CreateController(userId);
         var result = await controller.Import(CreateFile(), CancellationToken.None);
@@ -219,7 +219,7 @@ public class Visma4010ImportsControllerTests
         var response = CreateResponse(["ReconciliationFailed"]);
 
         _importService.ImportAsync(Arg.Any<Stream>(), Arg.Any<string>(), userId, Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(Visma4010ImportStatus.Blocked, response));
+            .Returns(new VismaGoodsImportResult(VismaGoodsImportStatus.Blocked, response));
 
         var controller = CreateController(userId);
         var result = await controller.Import(CreateFile(), CancellationToken.None);
@@ -234,8 +234,8 @@ public class Visma4010ImportsControllerTests
         var userId = Guid.NewGuid();
 
         _importService.ImportAsync(Arg.Any<Stream>(), Arg.Any<string>(), userId, Arg.Any<CancellationToken>())
-            .Returns(new Visma4010ImportResult(
-                Visma4010ImportStatus.InvalidUser,
+            .Returns(new VismaGoodsImportResult(
+                VismaGoodsImportStatus.InvalidUser,
                 Message: "Användarkontot finns inte längre."));
 
         var controller = CreateController(userId);
@@ -251,8 +251,8 @@ public class Visma4010ImportsControllerTests
             Arg.Any<Stream>(),
             Arg.Any<string>(),
             userId,
-            Arg.Any<CancellationToken>()).Returns(new Visma4010ImportResult(
-                Visma4010ImportStatus.InvalidFile,
+            Arg.Any<CancellationToken>()).Returns(new VismaGoodsImportResult(
+                VismaGoodsImportStatus.InvalidFile,
                 Message: "Filen är tom."));
 
         var controller = CreateController(userId);

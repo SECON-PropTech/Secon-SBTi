@@ -1,8 +1,8 @@
 using FluentAssertions;
-using SeconSbtiBackend.Importing.Visma4010;
-using static tests.ServicesTests.Visma4010ImportServiceTests.Visma4010ImportServiceTestHelpers;
+using SeconSbtiBackend.Importing.VismaGoods;
+using static tests.ServicesTests.VismaGoodsImportServiceTests.VismaGoodsImportServiceTestHelpers;
 
-namespace tests.ServicesTests.Visma4010ImportServiceTests;
+namespace tests.ServicesTests.VismaGoodsImportServiceTests;
 
 /// <summary>
 /// Files that are rejected before any import data is analyzed (extension, size, content, read errors).
@@ -17,7 +17,7 @@ public class FileValidationTests
         await using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.PreviewAsync(content, "visma.pdf", CancellationToken.None);
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().Be("Endast .xlsx- och .xls-filer stöds.");
         result.Response.Should().BeNull();
     }
@@ -29,7 +29,7 @@ public class FileValidationTests
         await using var content = new MemoryStream();
 
         var result = await service.PreviewAsync(content, "visma.xlsx", CancellationToken.None);
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().Be("Filen är tom.");
         result.Response.Should().BeNull();
     }
@@ -38,11 +38,11 @@ public class FileValidationTests
     public async Task Preview_should_return_invalid_file_when_file_is_too_large()
     {
         var service = CreateService();
-        var bytes = new byte[Visma4010ImportService.MaxFileSize + 1];
+        var bytes = new byte[VismaGoodsImportService.MaxFileSize + 1];
         await using var content = new MemoryStream(bytes);
 
         var result = await service.PreviewAsync(content, "visma.xlsx", CancellationToken.None);
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().Be("Filen är större än 10 MB.");
         result.Response.Should().BeNull();
     }
@@ -58,7 +58,7 @@ public class FileValidationTests
         await using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.PreviewAsync(content, fileName, CancellationToken.None);
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().Be("Endast .xlsx- och .xls-filer stöds.");
     }
 
@@ -73,7 +73,7 @@ public class FileValidationTests
         await using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.PreviewAsync(content, fileName, CancellationToken.None);
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().NotBe("Endast .xlsx- och .xls-filer stöds.");
     }
 
@@ -86,7 +86,7 @@ public class FileValidationTests
         await using var content = new MemoryStream([1, 2, 3]);
 
         var result = await service.PreviewAsync(content, fileName, CancellationToken.None);
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().Be("Endast .xlsx- och .xls-filer stöds.");
     }
 
@@ -123,7 +123,7 @@ public class FileValidationTests
 
         var result = await service.ImportAsync(content, "visma.pdf", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().Be("Endast .xlsx- och .xls-filer stöds.");
         result.Response.Should().BeNull();
         context.ImportBatches.Should().BeEmpty();
@@ -139,7 +139,7 @@ public class FileValidationTests
 
         var result = await service.ImportAsync(content, "visma.xlsx", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidFile);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidFile);
         result.Message.Should().Be("Filen kunde inte läsas som en Excel-fil.");
     }
 }

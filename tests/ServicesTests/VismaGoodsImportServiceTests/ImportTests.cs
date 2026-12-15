@@ -1,11 +1,11 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using SeconSbtiBackend.Models;
-using tests.ImportingTests.Visma4010;
-using static tests.ServicesTests.Visma4010ImportServiceTests.Visma4010ImportServiceTestHelpers;
+using tests.ImportingTests.VismaGoods;
+using static tests.ServicesTests.VismaGoodsImportServiceTests.VismaGoodsImportServiceTestHelpers;
 
-namespace tests.ServicesTests.Visma4010ImportServiceTests;
+namespace tests.ServicesTests.VismaGoodsImportServiceTests;
 
 /// <summary>
 /// ImportAsync on readable files: what is saved, what is blocked and what is skipped.
@@ -21,7 +21,7 @@ public class ImportTests
 
         var result = await service.ImportAsync(content, "visma.xlsx", Guid.NewGuid(), CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.InvalidUser);
+        result.Status.Should().Be(VismaGoodsImportStatus.InvalidUser);
         result.Message.Should().Be("Användarkontot finns inte längre. Kontakta en administratör.");
         result.Response.Should().BeNull();
     }
@@ -33,11 +33,11 @@ public class ImportTests
         await using var context = TestDatabase.Create();
         var user = await SeedUserAsync(context);
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
-        var result = await service.ImportAsync(file, "visma4010.xlsx", user.Id, CancellationToken.None);
+        var result = await service.ImportAsync(file, "vismaGoods.xlsx", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Ok);
+        result.Status.Should().Be(VismaGoodsImportStatus.Ok);
         result.Response.Should().NotBeNull();
         result.Response!.ImportBatchId.Should().NotBeEmpty();
 
@@ -76,11 +76,11 @@ public class ImportTests
         await context.SaveChangesAsync();
 
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
         var result = await service.ImportAsync(file, "test.xlsx", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Ok);
+        result.Status.Should().Be(VismaGoodsImportStatus.Ok);
         result.Response!.NewSuppliers.Should().Equal("Virken AB");
 
         var suppliers = await context.Suppliers.ToListAsync();
@@ -102,11 +102,11 @@ public class ImportTests
         await context.SaveChangesAsync();
 
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
-        var result = await service.ImportAsync(file, "visma4010.xlsx", user.Id, CancellationToken.None);
+        var result = await service.ImportAsync(file, "vismaGoods.xlsx", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Ok);
+        result.Status.Should().Be(VismaGoodsImportStatus.Ok);
         result.Response!.AlreadyImported.Count.Should().Be(1);
         result.Response.ToImport.Count.Should().Be(1);
 
@@ -131,10 +131,10 @@ public class ImportTests
 
         await using var file = builder.ToStream();
 
-        var result = await service.ImportAsync(file, "visma4010.xlsx", user.Id, CancellationToken.None);
+        var result = await service.ImportAsync(file, "vismaGoods.xlsx", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Blocked);
-        result.Response!.Blockers.Should().Contain(Visma4010Blockers.ReconciliationFailed);
+        result.Status.Should().Be(VismaGoodsImportStatus.Blocked);
+        result.Response!.Blockers.Should().Contain(VismaGoodsBlockers.ReconciliationFailed);
         (await context.ImportBatches.CountAsync()).Should().Be(0);
         (await context.PurchasedGoods.CountAsync()).Should().Be(0);
         (await context.Suppliers.CountAsync()).Should().Be(0);
@@ -146,19 +146,19 @@ public class ImportTests
         await using var context = TestDatabase.Create();
         var user = await SeedUserAsync(context);
         var service = CreateService(context);
-        var bytes = Visma4010FileBuilder.Standard().ToBytes();
+        var bytes = VismaGoodsFileBuilder.Standard().ToBytes();
         await using var firstFile = new MemoryStream(bytes);
 
-        var firstResult = await service.ImportAsync(firstFile, "visma4010.xlsx", user.Id, CancellationToken.None);
-        firstResult.Status.Should().Be(Visma4010ImportStatus.Ok);
+        var firstResult = await service.ImportAsync(firstFile, "vismaGoods.xlsx", user.Id, CancellationToken.None);
+        firstResult.Status.Should().Be(VismaGoodsImportStatus.Ok);
 
         await using var secondFile = new MemoryStream(bytes);
 
-        var secondResult = await service.ImportAsync(secondFile, "visma4010.xlsx", user.Id, CancellationToken.None);
+        var secondResult = await service.ImportAsync(secondFile, "vismaGoods.xlsx", user.Id, CancellationToken.None);
 
-        secondResult.Status.Should().Be(Visma4010ImportStatus.Blocked);
+        secondResult.Status.Should().Be(VismaGoodsImportStatus.Blocked);
         secondResult.Response!.CanImport.Should().BeFalse();
-        secondResult.Response.Blockers.Should().Contain(Visma4010Blockers.FileAlreadyImported);
+        secondResult.Response.Blockers.Should().Contain(VismaGoodsBlockers.FileAlreadyImported);
         (await context.ImportBatches.CountAsync()).Should().Be(1);
     }
 
@@ -177,13 +177,13 @@ public class ImportTests
         await context.SaveChangesAsync();
 
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
-        var result = await service.ImportAsync(file, "visma4010.xlsx", user.Id, CancellationToken.None);
+        var result = await service.ImportAsync(file, "vismaGoods.xlsx", user.Id, CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Blocked);
+        result.Status.Should().Be(VismaGoodsImportStatus.Blocked);
         result.Response!.CanImport.Should().BeFalse();
-        result.Response.Blockers.Should().Contain(Visma4010Blockers.NothingToImport);
+        result.Response.Blockers.Should().Contain(VismaGoodsBlockers.NothingToImport);
     }
 
     /// <summary>

@@ -1,7 +1,7 @@
 using FluentAssertions;
 using SeconSbtiBackend.Importing.Visma;
 using Xunit;
-using tests.ImportingTests.Visma4010;
+using tests.ImportingTests.VismaGoods;
 using System.Runtime.CompilerServices;
 
 namespace tests.ImportingTests.Visma;
@@ -111,7 +111,7 @@ public class VismaSheetTests
     [Fact]
     public void ReadRows_returns_every_row_with_one_based_numbers()
     {
-        using var stream = Visma4010FileBuilder.Standard().ToStream();
+        using var stream = VismaGoodsFileBuilder.Standard().ToStream();
 
         var rows = VismaSheet.ReadRows(stream);
 
@@ -125,8 +125,8 @@ public class VismaSheetTests
     [Fact]
     public void ReadRows_returns_dates_and_numbers_as_typed_values()
     {
-        using var stream = Visma4010FileBuilder.Standard().ToStream();
-        var invoiceRow = VismaSheet.ReadRows(stream)[Visma4010FileBuilder.FirstTransactionRow - 1];
+        using var stream = VismaGoodsFileBuilder.Standard().ToStream();
+        var invoiceRow = VismaSheet.ReadRows(stream)[VismaGoodsFileBuilder.FirstTransactionRow - 1];
 
         invoiceRow.Text(2).Should().Be("L5");
         invoiceRow.Date(3).Should().Be(new DateOnly(2026, 1, 1));

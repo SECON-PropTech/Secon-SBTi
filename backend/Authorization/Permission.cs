@@ -8,8 +8,8 @@ namespace SeconSbtiBackend.Authorization;
 [JsonConverter(typeof(JsonStringEnumConverter<Permission>))]
 public enum Permission
 {
-    /// <summary>Import supplier invoices from the Visma 4010 export.</summary>
-    ImportVisma4010,
+    /// <summary>Import supplier invoices from a Visma general ledger (huvudbok) export, any account.</summary>
+    ImportVismaGoods,
 
     /// <summary>Import material lines from Mobigo.</summary>
     ImportMobigo,

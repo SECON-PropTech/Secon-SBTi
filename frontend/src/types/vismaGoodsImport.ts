@@ -1,9 +1,9 @@
-export type Visma4010RowsSummary = {
+export type VismaGoodsRowsSummary = {
     count: number;
     netSek: number;
 };
 
-export type Visma4010Row = {
+export type VismaGoodsRow = {
     rowNumber: number;
     account: string;
     voucher: string;
@@ -12,7 +12,7 @@ export type Visma4010Row = {
     netSek: number;
 };
 
-export type Visma4010ImportResponse = {
+export type VismaGoodsImportResponse = {
     fileName: string;
     company: string | null;
     periodFrom: string | null;
@@ -24,15 +24,15 @@ export type Visma4010ImportResponse = {
     warnings: string[];
     issues: { rowNumber: number; code: string }[];
     previousImport: { importedAt: string; importedBy: string } | null;
-    toImport: Visma4010RowsSummary;
-    alreadyImported: Visma4010RowsSummary;
-    withoutSupplier: Visma4010RowsSummary;
+    toImport: VismaGoodsRowsSummary;
+    alreadyImported: VismaGoodsRowsSummary;
+    withoutSupplier: VismaGoodsRowsSummary;
     newSuppliers: string[];
-    rowsWithoutSupplier: Visma4010Row[];
+    rowsWithoutSupplier: VismaGoodsRow[];
     importBatchId: string | null;
 };
 
-export type Visma4010ImportOutcome =
-    | { kind: "ok"; data: Visma4010ImportResponse }
-    | { kind: "blocked"; data: Visma4010ImportResponse }
+export type VismaGoodsImportOutcome =
+    | { kind: "ok"; data: VismaGoodsImportResponse }
+    | { kind: "blocked"; data: VismaGoodsImportResponse }
     | { kind: "error"; message: string };

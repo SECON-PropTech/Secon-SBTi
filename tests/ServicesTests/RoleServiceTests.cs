@@ -158,14 +158,14 @@ public class RoleServiceTests
     public async Task GetAllAsync_ReturnsPermissionsInEnumOrderAndUserCount()
     {
         await using var db = Db();
-        var roleId = await SeedRoleAsync(db, "Admin", Permission.ManageRoles, Permission.ImportVisma4010);
+        var roleId = await SeedRoleAsync(db, "Admin", Permission.ManageRoles, Permission.ImportVismaGoods);
         await SeedUserAsync(db, "Anna", "Andersson", roleIds: [roleId]);
         await SeedUserAsync(db, "Bo", "Berg", roleIds: [roleId]);
 
         var result = await CreateSut(db).GetAllAsync();
 
         var role = result.Should().ContainSingle().Subject;
-        role.Permissions.Should().Equal(Permission.ImportVisma4010, Permission.ManageRoles);
+        role.Permissions.Should().Equal(Permission.ImportVismaGoods, Permission.ManageRoles);
         role.UserCount.Should().Be(2);
     }
 
@@ -232,10 +232,10 @@ public class RoleServiceTests
         await using var db = Db();
 
         var result = await CreateSut(db).CreateAsync(
-            CreateRequest("Admin", null, Permission.ManageRoles, Permission.ImportVisma4010));
+            CreateRequest("Admin", null, Permission.ManageRoles, Permission.ImportVismaGoods));
 
         (await GetRolePermissionNamesAsync(db, result!.Id))
-            .Should().BeEquivalentTo(["ManageRoles", "ImportVisma4010"]);
+            .Should().BeEquivalentTo(["ManageRoles", "ImportVismaGoods"]);
     }
 
     [Fact]
@@ -349,7 +349,7 @@ public class RoleServiceTests
 
         var result = await CreateSut(db).UpdateAsync(
             roleId,
-            CreateRequest("  Ny  ", "  Ny beskrivning  ", Permission.ManageRoles, Permission.ImportVisma4010));
+            CreateRequest("  Ny  ", "  Ny beskrivning  ", Permission.ManageRoles, Permission.ImportVismaGoods));
 
         result.Should().Be(RoleOutcome.Ok);
 
@@ -357,7 +357,7 @@ public class RoleServiceTests
         role.Name.Should().Be("Ny");
         role.Description.Should().Be("Ny beskrivning");
         role.RolePermissions.Select(rolePermission => rolePermission.Permission)
-            .Should().BeEquivalentTo(["ManageRoles", "ImportVisma4010"]);
+            .Should().BeEquivalentTo(["ManageRoles", "ImportVismaGoods"]);
     }
 
     [Fact]

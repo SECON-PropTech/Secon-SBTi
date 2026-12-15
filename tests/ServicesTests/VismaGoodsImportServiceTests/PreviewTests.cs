@@ -1,9 +1,9 @@
 using FluentAssertions;
-using SeconSbtiBackend.Importing.Visma4010;
-using tests.ImportingTests.Visma4010;
-using static tests.ServicesTests.Visma4010ImportServiceTests.Visma4010ImportServiceTestHelpers;
+using SeconSbtiBackend.Importing.VismaGoods;
+using tests.ImportingTests.VismaGoods;
+using static tests.ServicesTests.VismaGoodsImportServiceTests.VismaGoodsImportServiceTestHelpers;
 
-namespace tests.ServicesTests.Visma4010ImportServiceTests;
+namespace tests.ServicesTests.VismaGoodsImportServiceTests;
 
 
 /// <summary>
@@ -16,11 +16,11 @@ public class PreviewTests
     {
         await using var context = TestDatabase.Create();
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
-        var result = await service.PreviewAsync(file, "visma4010.xlsx", CancellationToken.None);
+        var result = await service.PreviewAsync(file, "vismaGoods.xlsx", CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Ok);
+        result.Status.Should().Be(VismaGoodsImportStatus.Ok);
         result.Response.Should().NotBeNull();
         result.Message.Should().BeNull();
     }
@@ -30,9 +30,9 @@ public class PreviewTests
     {
         await using var context = TestDatabase.Create();
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
-        var result = await service.PreviewAsync(file, "visma4010.xlsx", CancellationToken.None);
+        var result = await service.PreviewAsync(file, "vismaGoods.xlsx", CancellationToken.None);
 
         var response = result.Response!;
         response.CanImport.Should().BeTrue();
@@ -52,13 +52,13 @@ public class PreviewTests
     {
         await using var context = TestDatabase.Create();
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().Preliminary().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().Preliminary().ToStream();
 
-        var result = await service.PreviewAsync(file, "visma4010.xlsx", CancellationToken.None);
+        var result = await service.PreviewAsync(file, "vismaGoods.xlsx", CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Ok);
+        result.Status.Should().Be(VismaGoodsImportStatus.Ok);
         result.Response!.IsPreliminary.Should().BeTrue();
-        result.Response.Warnings.Should().Contain(Visma4010Warnings.PreliminaryReport);
+        result.Response.Warnings.Should().Contain(VismaGoodsWarnings.PreliminaryReport);
     }
 
     [Fact]
@@ -66,9 +66,9 @@ public class PreviewTests
     {
         await using var context = TestDatabase.Create();
         var service = CreateService(context);
-        await using var file = Visma4010FileBuilder.Standard().ToStream();
+        await using var file = VismaGoodsFileBuilder.Standard().ToStream();
 
-        var result = await service.PreviewAsync(file, "visma4010.xlsx", CancellationToken.None);
+        var result = await service.PreviewAsync(file, "vismaGoods.xlsx", CancellationToken.None);
 
         result.Response!.Warnings.Should().BeEmpty();
         result.Response.RowsWithoutSupplier.Should().BeEmpty();
@@ -87,17 +87,17 @@ public class PreviewTests
 
         await using var file = builder.ToStream();
 
-        var result = await service.PreviewAsync(file, "visma4010.xlsx", CancellationToken.None);
+        var result = await service.PreviewAsync(file, "vismaGoods.xlsx", CancellationToken.None);
 
         var response = result.Response!;
         response.CanImport.Should().BeTrue();
-        response.Warnings.Should().Contain(Visma4010Warnings.RowsWithoutSupplier);
+        response.Warnings.Should().Contain(VismaGoodsWarnings.RowsWithoutSupplier);
         response.ToImport.Count.Should().Be(1);
         response.WithoutSupplier.Count.Should().Be(1);
         response.WithoutSupplier.NetSek.Should().Be(50m);
 
         var row = response.RowsWithoutSupplier.Should().ContainSingle().Subject;
-        row.RowNumber.Should().Be(Visma4010FileBuilder.FirstTransactionRow + 1);
+        row.RowNumber.Should().Be(VismaGoodsFileBuilder.FirstTransactionRow + 1);
         row.Account.Should().Be("4010");
         row.Voucher.Should().Be("L2");
         row.Date.Should().Be(new DateOnly(2026, 1, 1));
@@ -119,11 +119,11 @@ public class PreviewTests
 
         await using var file = builder.ToStream();
 
-        var result = await service.PreviewAsync(file, "visma4010.xlsx", CancellationToken.None);
+        var result = await service.PreviewAsync(file, "vismaGoods.xlsx", CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Ok);
+        result.Status.Should().Be(VismaGoodsImportStatus.Ok);
         result.Response!.CanImport.Should().BeFalse();
-        result.Response.Blockers.Should().Contain(Visma4010Blockers.ReconciliationFailed);
+        result.Response.Blockers.Should().Contain(VismaGoodsBlockers.ReconciliationFailed);
         result.Response.Issues.Should().ContainSingle()
             .Which.Code.Should().Be(ParsedIssueCodes.TurnoverMismatch);
     }
@@ -141,11 +141,11 @@ public class PreviewTests
 
         await using var file = builder.ToStream();
 
-        var result = await service.PreviewAsync(file, "visma4010.xlsx", CancellationToken.None);
+        var result = await service.PreviewAsync(file, "vismaGoods.xlsx", CancellationToken.None);
 
-        result.Status.Should().Be(Visma4010ImportStatus.Ok);
+        result.Status.Should().Be(VismaGoodsImportStatus.Ok);
         result.Response!.CanImport.Should().BeFalse();
-        result.Response.Blockers.Should().Equal(Visma4010Blockers.DuplicateInvoiceNumber);
+        result.Response.Blockers.Should().Equal(VismaGoodsBlockers.DuplicateInvoiceNumber);
     }
 
     [Fact]
@@ -154,14 +154,14 @@ public class PreviewTests
         await using var context = TestDatabase.Create();
         var user = await SeedUserAsync(context);
         var service = CreateService(context);
-        var bytes = Visma4010FileBuilder.Standard().ToBytes();
+        var bytes = VismaGoodsFileBuilder.Standard().ToBytes();
 
-        await service.ImportAsync(new MemoryStream(bytes), "visma4010.xlsx", user.Id, CancellationToken.None);
-        var result = await service.PreviewAsync(new MemoryStream(bytes), "visma4010.xlsx", CancellationToken.None);
+        await service.ImportAsync(new MemoryStream(bytes), "vismaGoods.xlsx", user.Id, CancellationToken.None);
+        var result = await service.PreviewAsync(new MemoryStream(bytes), "vismaGoods.xlsx", CancellationToken.None);
 
         var response = result.Response!;
         response.CanImport.Should().BeFalse();
-        response.Blockers.Should().Equal(Visma4010Blockers.FileAlreadyImported);
+        response.Blockers.Should().Equal(VismaGoodsBlockers.FileAlreadyImported);
         response.PreviousImport.Should().NotBeNull();
         response.PreviousImport!.ImportedBy.Should().Be("Test User");
         response.AlreadyImported.Count.Should().Be(2);

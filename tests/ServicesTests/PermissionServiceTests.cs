@@ -76,7 +76,7 @@ public class PermissionServiceTests
 
     /****************HasPermissionAsync: Granted*******************/
     [Theory]
-    [InlineData(Permission.ImportVisma4010)]
+    [InlineData(Permission.ImportVismaGoods)]
     [InlineData(Permission.ImportMobigo)]
     [InlineData(Permission.ManageRoles)]
     public async Task HasPermissionAsync_UserHasRoleWithPermission_ReturnsTrue(Permission permission)
@@ -95,7 +95,7 @@ public class PermissionServiceTests
         var userId = await SeedUserAsync(
             db,
             [Permission.ImportMobigo],
-            [Permission.ImportVisma4010],
+            [Permission.ImportVismaGoods],
             [Permission.ManageRoles]);
 
         var result = await CreateSut(db).HasPermissionAsync(userId, Permission.ManageRoles);
@@ -111,12 +111,12 @@ public class PermissionServiceTests
 
         (await sut.HasPermissionAsync(userId, Permission.ImportMobigo)).Should().BeTrue();
         (await sut.HasPermissionAsync(userId, Permission.ManageRoles)).Should().BeTrue();
-        (await sut.HasPermissionAsync(userId, Permission.ImportVisma4010)).Should().BeFalse();
+        (await sut.HasPermissionAsync(userId, Permission.ImportVismaGoods)).Should().BeFalse();
     }
 
     /****************HasPermissionAsync: Denied*******************/
     [Theory]
-    [InlineData(Permission.ImportVisma4010)]
+    [InlineData(Permission.ImportVismaGoods)]
     [InlineData(Permission.ImportMobigo)]
     [InlineData(Permission.ManageRoles)]
     public async Task HasPermissionAsync_UserHasNoRoles_ReturnsFalse(Permission permission)
@@ -142,7 +142,7 @@ public class PermissionServiceTests
     public async Task HasPermissionAsync_RolesOnlyHaveOtherPermissions_ReturnsFalse()
     {
         await using var db = Db();
-        var userId = await SeedUserAsync(db, [Permission.ImportMobigo], [Permission.ImportVisma4010]);
+        var userId = await SeedUserAsync(db, [Permission.ImportMobigo], [Permission.ImportVismaGoods]);
 
         var result = await CreateSut(db).HasPermissionAsync(userId, Permission.ManageRoles);
         result.Should().BeFalse();

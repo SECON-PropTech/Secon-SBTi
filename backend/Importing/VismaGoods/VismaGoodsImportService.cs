@@ -5,18 +5,19 @@ using SeconSbtiBackend.Data;
 using SeconSbtiBackend.Importing.Visma;
 using SeconSbtiBackend.Models;
 
-namespace SeconSbtiBackend.Importing.Visma4010;
+namespace SeconSbtiBackend.Importing.VismaGoods;
 
-public sealed class Visma4010ImportService(ApplicationDbContext context) : IVisma4010ImportService
+public sealed class VismaGoodsImportService(ApplicationDbContext context) : IVismaGoodsImportService
 {
     public const long MaxFileSize = 10 * 1024 * 1024;
 
+    // Named from when only account 4010 was imported. Kept, since it is stored in import_batch.source.
     private const string Source = "visma_4010";
 
     private static readonly string[] AllowedExtensions = [".xlsx", ".xls"];
     private static readonly Regex Whitespace = new(@"\s+");
 
-    public async Task<Visma4010ImportResult> PreviewAsync(
+    public async Task<VismaGoodsImportResult> PreviewAsync(
         Stream content,
         string fileName,
         CancellationToken cancellationToken)
@@ -26,15 +27,15 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
             var file = await ReadFileAsync(content, fileName, cancellationToken);
             var analysis = await AnalyzeAsync(file, cancellationToken);
 
-            return new Visma4010ImportResult(Visma4010ImportStatus.Ok, analysis.Response);
+            return new VismaGoodsImportResult(VismaGoodsImportStatus.Ok, analysis.Response);
         }
         catch (VismaFileFormatException ex)
         {
-            return new Visma4010ImportResult(Visma4010ImportStatus.InvalidFile, Message: ex.Message);
+            return new VismaGoodsImportResult(VismaGoodsImportStatus.InvalidFile, Message: ex.Message);
         }
     }
 
-    public async Task<Visma4010ImportResult> ImportAsync(
+    public async Task<VismaGoodsImportResult> ImportAsync(
         Stream content,
         string fileName,
         Guid importedBy,
@@ -42,8 +43,8 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
     {
         if (!await context.AppUsers.AnyAsync(user => user.Id == importedBy, cancellationToken))
         {
-            return new Visma4010ImportResult(
-                Visma4010ImportStatus.InvalidUser,
+            return new VismaGoodsImportResult(
+                VismaGoodsImportStatus.InvalidUser,
                 Message: "Användarkontot finns inte längre. Kontakta en administratör.");
         }
 
@@ -57,12 +58,12 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
         }
         catch (VismaFileFormatException ex)
         {
-            return new Visma4010ImportResult(Visma4010ImportStatus.InvalidFile, Message: ex.Message);
+            return new VismaGoodsImportResult(VismaGoodsImportStatus.InvalidFile, Message: ex.Message);
         }
 
         if (!analysis.Response.CanImport)
         {
-            return new Visma4010ImportResult(Visma4010ImportStatus.Blocked, analysis.Response);
+            return new VismaGoodsImportResult(VismaGoodsImportStatus.Blocked, analysis.Response);
         }
 
         var batchId = AddBatch(file, analysis, importedBy);
@@ -84,11 +85,11 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
                 throw;
             }
 
-            return new Visma4010ImportResult(Visma4010ImportStatus.Blocked, retry.Response);
+            return new VismaGoodsImportResult(VismaGoodsImportStatus.Blocked, retry.Response);
         }
 
-        return new Visma4010ImportResult(
-            Visma4010ImportStatus.Ok,
+        return new VismaGoodsImportResult(
+            VismaGoodsImportStatus.Ok,
             analysis.Response with { ImportBatchId = batchId });
     }
 
@@ -125,7 +126,7 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
     private async Task<Analysis> AnalyzeAsync(UploadedFile file, CancellationToken cancellationToken)
     {
         using var stream = new MemoryStream(file.Content);
-        var parsed = Visma4010Parser.Parse(stream);
+        var parsed = VismaGoodsParser.Parse(stream);
 
         var transactions = parsed.Accounts.SelectMany(account => account.Transactions).ToList();
         var invoices = transactions.Where(transaction => transaction.Supplier is not null).ToList();
@@ -134,21 +135,35 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
         var previousImport = await context.ImportBatchFiles
             .AsNoTracking()
             .Where(batchFile => batchFile.FileHash == file.Hash)
-            .Select(batchFile => new Visma4010PreviousImportResponse(
+            .Select(batchFile => new VismaGoodsPreviousImportResponse(
                 batchFile.ImportBatch.CreatedAt,
                 batchFile.ImportBatch.ImportedByNavigation.FirstName + " " + batchFile.ImportBatch.ImportedByNavigation.LastName))
             .FirstOrDefaultAsync(cancellationToken);
 
         var invoiceNumbers = invoices.Select(invoice => invoice.InvoiceNumber!).Distinct().ToList();
-        var savedInvoiceNumbers = (await context.PurchasedGoods
+        var takenInvoiceNumbers = (await context.PurchasedGoods
                 .AsNoTracking()
                 .Where(good => good.SourceRecordId != null && invoiceNumbers.Contains(good.SourceRecordId))
                 .Select(good => good.SourceRecordId!)
                 .ToListAsync(cancellationToken))
             .ToHashSet();
 
-        var rowsToImport = invoices.Where(invoice => !savedInvoiceNumbers.Contains(invoice.InvoiceNumber!)).ToList();
-        var rowsAlreadyImported = invoices.Where(invoice => savedInvoiceNumbers.Contains(invoice.InvoiceNumber!)).ToList();
+        // An invoice number is saved once (source_record_id is unique). An invoice booked on several accounts
+        // is therefore imported from its first row only; its other rows count as already imported.
+        var rowsToImport = new List<ParsedTransaction>();
+        var rowsAlreadyImported = new List<ParsedTransaction>();
+
+        foreach (var invoice in invoices)
+        {
+            if (takenInvoiceNumbers.Add(invoice.InvoiceNumber!))
+            {
+                rowsToImport.Add(invoice);
+            }
+            else
+            {
+                rowsAlreadyImported.Add(invoice);
+            }
+        }
 
         var supplierIdsByName = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var suppliers = await context.Suppliers
@@ -173,38 +188,38 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
 
         if (previousImport is not null)
         {
-            blockers.Add(Visma4010Blockers.FileAlreadyImported);
+            blockers.Add(VismaGoodsBlockers.FileAlreadyImported);
         }
 
         if (parsed.Issues.Any(issue => issue.Code != ParsedIssueCodes.DuplicateInvoiceNumber))
         {
-            blockers.Add(Visma4010Blockers.ReconciliationFailed);
+            blockers.Add(VismaGoodsBlockers.ReconciliationFailed);
         }
 
         if (parsed.Issues.Any(issue => issue.Code == ParsedIssueCodes.DuplicateInvoiceNumber))
         {
-            blockers.Add(Visma4010Blockers.DuplicateInvoiceNumber);
+            blockers.Add(VismaGoodsBlockers.DuplicateInvoiceNumber);
         }
 
         // Not added for a file that has been imported before, FileAlreadyImported already says why.
         if (rowsToImport.Count == 0 && previousImport is null)
         {
-            blockers.Add(Visma4010Blockers.NothingToImport);
+            blockers.Add(VismaGoodsBlockers.NothingToImport);
         }
 
         var warnings = new List<string>();
 
         if (parsed.IsPreliminary)
         {
-            warnings.Add(Visma4010Warnings.PreliminaryReport);
+            warnings.Add(VismaGoodsWarnings.PreliminaryReport);
         }
 
         if (rowsWithoutSupplier.Count > 0)
         {
-            warnings.Add(Visma4010Warnings.RowsWithoutSupplier);
+            warnings.Add(VismaGoodsWarnings.RowsWithoutSupplier);
         }
 
-        var response = new Visma4010ImportResponse
+        var response = new VismaGoodsImportResponse
         {
             FileName = file.Name,
             Company = parsed.Company,
@@ -212,13 +227,13 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
             PeriodTo = parsed.PeriodTo,
             IsPreliminary = parsed.IsPreliminary,
             Accounts = parsed.Accounts
-                .Select(account => new Visma4010AccountResponse(account.Number, account.Name))
+                .Select(account => new VismaGoodsAccountResponse(account.Number, account.Name))
                 .ToList(),
             CanImport = blockers.Count == 0,
             Blockers = blockers,
             Warnings = warnings,
             Issues = parsed.Issues
-                .Select(issue => new Visma4010IssueResponse(issue.RowNumber, issue.Code))
+                .Select(issue => new VismaGoodsIssueResponse(issue.RowNumber, issue.Code))
                 .ToList(),
             PreviousImport = previousImport,
             ToImport = Summarize(rowsToImport),
@@ -226,7 +241,7 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
             WithoutSupplier = Summarize(rowsWithoutSupplier),
             NewSuppliers = newSuppliers,
             RowsWithoutSupplier = rowsWithoutSupplier
-                .Select(row => new Visma4010RowResponse(row.RowNumber, row.Account, row.Voucher, row.Date, row.Text, row.Net))
+                .Select(row => new VismaGoodsRowResponse(row.RowNumber, row.Account, row.Voucher, row.Date, row.Text, row.Net))
                 .ToList()
         };
 
@@ -284,7 +299,7 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
         return batch.Id;
     }
 
-    private static Visma4010RowsSummary Summarize(List<ParsedTransaction> rows) =>
+    private static VismaGoodsRowsSummary Summarize(List<ParsedTransaction> rows) =>
         new(rows.Count, rows.Sum(row => row.Net));
 
     private static string NormalizeName(string name) => Whitespace.Replace(name, " ").Trim();
@@ -292,7 +307,7 @@ public sealed class Visma4010ImportService(ApplicationDbContext context) : IVism
     private sealed record UploadedFile(string Name, byte[] Content, string Hash);
 
     private sealed record Analysis(
-        Visma4010ImportResponse Response,
+        VismaGoodsImportResponse Response,
         List<ParsedTransaction> RowsToImport,
         Dictionary<string, Guid> SupplierIdsByName);
 }

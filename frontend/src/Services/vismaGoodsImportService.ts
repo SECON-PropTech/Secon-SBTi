@@ -1,17 +1,17 @@
-import type { Visma4010ImportOutcome, Visma4010ImportResponse } from "../types/visma4010Import";
+import type { VismaGoodsImportOutcome, VismaGoodsImportResponse } from "../types/vismaGoodsImport";
 
 const retryMessage = "Resultatet kunde inte bekräftas. " +
     "Förhandsgranska filen igen innan du försöker importera på nytt.";
 
-export function previewVisma4010(file: File): Promise<Visma4010ImportOutcome> {
-    return upload("/api/imports/visma-4010/preview", file);
+export function previewVismaGoods(file: File): Promise<VismaGoodsImportOutcome> {
+    return upload("/api/imports/visma-goods/preview", file);
 }
 
-export function importVisma4010(file: File): Promise<Visma4010ImportOutcome> {
-    return upload("/api/imports/visma-4010", file);
+export function importVismaGoods(file: File): Promise<VismaGoodsImportOutcome> {
+    return upload("/api/imports/visma-goods", file);
 }
 
-async function upload(path: string, file: File): Promise<Visma4010ImportOutcome> {
+async function upload(path: string, file: File): Promise<VismaGoodsImportOutcome> {
     const formData = new FormData();
     formData.append("file", file);
 
@@ -30,7 +30,7 @@ async function upload(path: string, file: File): Promise<Visma4010ImportOutcome>
     // 409 = the file has been imported before, 422 = another blocker. Both have the same body as the preview.
     if (response.ok || response.status === 409 || response.status === 422) {
         try {
-            const data = await response.json() as Visma4010ImportResponse;
+            const data = await response.json() as VismaGoodsImportResponse;
             return response.ok ? { kind: "ok", data } : { kind: "blocked", data };
         } catch {
             return { kind: "error", message: retryMessage };

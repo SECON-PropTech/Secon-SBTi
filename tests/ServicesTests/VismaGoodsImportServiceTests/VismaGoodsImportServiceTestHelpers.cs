@@ -1,29 +1,29 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using SeconSbtiBackend.Data;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using SeconSbtiBackend.Models;
-using tests.ImportingTests.Visma4010;
+using tests.ImportingTests.VismaGoods;
 
-namespace tests.ServicesTests.Visma4010ImportServiceTests;
+namespace tests.ServicesTests.VismaGoodsImportServiceTests;
 
 /// <summary>
-/// Shared helpers for the Visma4010ImportService tests.
+/// Shared helpers for the VismaGoodsImportService tests.
 /// </summary>
-internal static class Visma4010ImportServiceTestHelpers
+internal static class VismaGoodsImportServiceTestHelpers
 {
     public static readonly DateTime Jan1 = new(2026, 1, 1);
 
     /// <summary>
     /// Service with a context that has no database provider. Only for tests that fail before the database is used.
     /// </summary>
-    public static Visma4010ImportService CreateService()
+    public static VismaGoodsImportService CreateService()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>().Options;
-        return new Visma4010ImportService(new ApplicationDbContext(options));
+        return new VismaGoodsImportService(new ApplicationDbContext(options));
     }
 
-    public static Visma4010ImportService CreateService(ApplicationDbContext context) => new(context);
+    public static VismaGoodsImportService CreateService(ApplicationDbContext context) => new(context);
 
     public static DbContextOptions<ApplicationDbContext> NewOptions() =>
         new DbContextOptionsBuilder<ApplicationDbContext>()
@@ -49,8 +49,8 @@ internal static class Visma4010ImportServiceTestHelpers
     /// <summary>
     /// File builder that already contains account 4010.
     /// </summary>
-    public static Visma4010FileBuilder Account() =>
-        new Visma4010FileBuilder().Account("4010", "Inköp material");
+    public static VismaGoodsFileBuilder Account() =>
+        new VismaGoodsFileBuilder().Account("4010", "Inköp material");
 
     public static string HashOf(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 }
