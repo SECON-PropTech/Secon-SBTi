@@ -26,7 +26,7 @@ public class PermissionDemoController : ControllerBase
     [HttpGet("visma")]
     public IActionResult Visma()
     {
-        return Ok(new { message = "Du får importera från Visma 4010." });
+        return Ok(new { message = "Du får importera köpta varor från Visma." });
     }
 
     [HasPermission(Permission.ImportMobigo)]
@@ -41,7 +41,7 @@ public class PermissionDemoController : ControllerBase
     [HttpGet("visma-and-mobigo")]
     public IActionResult VismaAndMobigo()
     {
-        return Ok(new { message = "Du får importera från både Visma 4010 och Mobigo." });
+        return Ok(new { message = "Du får importera från både Visma och Mobigo." });
     }
 
     [HasPermission(Permission.ManageRoles)]

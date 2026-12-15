@@ -1,6 +1,6 @@
-namespace SeconSbtiBackend.Importing.Visma4010;
+namespace SeconSbtiBackend.Importing.VismaGoods;
 
-public class ParsedVisma4010File
+public class ParsedVismaGoodsFile
 {
     public string? Company { get; set; }
     public bool IsPreliminary { get; set; }

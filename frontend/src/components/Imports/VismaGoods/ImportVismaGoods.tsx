@@ -1,17 +1,17 @@
 import { useState, useRef } from "react";
 import { ArrowLeft, Upload, FileSpreadsheet, Trash2 } from "lucide-react";
 import type { ChangeEvent } from "react";
-import type { Visma4010ImportOutcome } from "../../../types/visma4010Import";
-import { importVisma4010, previewVisma4010 } from "../../../Services/visma4010ImportService";
-import Visma4010Preview from "./Visma4010Preview";
+import type { VismaGoodsImportOutcome } from "../../../types/vismaGoodsImport";
+import { importVismaGoods, previewVismaGoods } from "../../../Services/vismaGoodsImportService";
+import VismaGoodsPreview from "./VismaGoodsPreview";
 
 type Props = {
   onBack: () => void;
 };
 
-function ImportVisma4010({ onBack }: Props) {
+function ImportVismaGoods({ onBack }: Props) {
   const [file, setFile] = useState<File | null>(null);
-  const [outcome, setOutcome] = useState<Visma4010ImportOutcome | null>(null);
+  const [outcome, setOutcome] = useState<VismaGoodsImportOutcome | null>(null);
   const [isImported, setIsImported] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -37,7 +37,7 @@ function handleRemoveFile() {
     if (file === null) return;
 
     setIsWorking(true);
-    setOutcome(await previewVisma4010(file));
+    setOutcome(await previewVismaGoods(file));
     setIsImported(false);
     setIsWorking(false);
   }
@@ -46,7 +46,7 @@ function handleRemoveFile() {
     if (file === null) return;
 
     setIsWorking(true);
-    const result = await importVisma4010(file);
+    const result = await importVismaGoods(file);
     setOutcome(result);
     setIsImported(result.kind === "ok");
     setIsWorking(false);
@@ -132,7 +132,7 @@ function handleRemoveFile() {
       {isImported && <div className="alert alert-success">Importen är sparad.</div>}
 
       {outcome !== null && outcome.kind !== "error" && (
-          <Visma4010Preview
+          <VismaGoodsPreview
               result={outcome.data}
               isImported={isImported}
           />
@@ -141,4 +141,4 @@ function handleRemoveFile() {
   );
 }
 
-export default ImportVisma4010;
+export default ImportVismaGoods;

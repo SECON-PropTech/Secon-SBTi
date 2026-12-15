@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using SeconSbtiBackend.Importing.Visma;
 
-namespace SeconSbtiBackend.Importing.Visma4010;
+namespace SeconSbtiBackend.Importing.VismaGoods;
 
-public static class Visma4010Parser
+public static class VismaGoodsParser
 {
     private const decimal Tolerance = 0.01m;
 
@@ -13,7 +13,7 @@ public static class Visma4010Parser
     private static readonly Regex TransInfoPattern = new(@"^LevFktnr:\s*(\d+),\s*Namn:\s*(.+?)\s*$");
     private static readonly Regex Whitespace = new(@"\s+");
 
-    public static ParsedVisma4010File Parse(Stream stream)
+    public static ParsedVismaGoodsFile Parse(Stream stream)
     {
         var rows = VismaSheet.ReadRows(stream);
         var headerIndex = rows.FindIndex(row => row.Has("Vernr") && row.Has("Datum"));
@@ -25,7 +25,7 @@ public static class Visma4010Parser
         }
 
         var header = VismaReportHeader.Parse(rows.GetRange(0, headerIndex));
-        var file = new ParsedVisma4010File
+        var file = new ParsedVismaGoodsFile
         {
             Company = header.Company,
             IsPreliminary = header.IsPreliminary,
@@ -56,7 +56,7 @@ public static class Visma4010Parser
         return file;
     }
 
-    private static void ValidatePeriod(ParsedVisma4010File file)
+    private static void ValidatePeriod(ParsedVismaGoodsFile file)
     {
         if (file.PeriodFrom is not DateOnly periodFrom ||
             file.PeriodTo is not DateOnly periodTo)
@@ -113,7 +113,7 @@ public static class Visma4010Parser
             Balance: Find("Saldo"));
     }
 
-    private static void ReadAccounts(IEnumerable<SheetRow> rows, ColumnMap columns, ParsedVisma4010File file)
+    private static void ReadAccounts(IEnumerable<SheetRow> rows, ColumnMap columns, ParsedVismaGoodsFile file)
     {
         ParsedAccount? account = null;
         ParsedTransaction? previousTransaction = null;

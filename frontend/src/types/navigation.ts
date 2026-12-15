@@ -10,7 +10,7 @@ export type PageId =
     | "scope-3.11" 
     | "scope-3.12" 
     | "imports" 
-    | "visma-4010" 
+    | "visma-goods" 
     | "mobigo" 
     | "history"
     | "users"

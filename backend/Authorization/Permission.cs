@@ -8,6 +8,7 @@ namespace SeconSbtiBackend.Authorization;
 [JsonConverter(typeof(JsonStringEnumConverter<Permission>))]
 public enum Permission
 {
+    // Named from when only account 4010 was imported. Kept, since roles store their permissions by name.
     /// <summary>Import supplier invoices from a Visma general ledger (huvudbok) export, any account.</summary>
     ImportVisma4010,
 

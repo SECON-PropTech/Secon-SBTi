@@ -6,7 +6,7 @@ namespace SeconSbtiBackend.Controllers;
 
 /// <summary>
 /// Previous imports from all sources. Importing a file is done in the controller of its source,
-/// e.g. Visma4010ImportsController.
+/// e.g. VismaGoodsImportsController.
 /// </summary>
 [ApiController]
 [Route("api/imports")]

@@ -9,7 +9,7 @@ type Props = {
 // Available and upcoming import sources.
 const importSources = [
     {
-        id: "visma-4010",
+        id: "visma-goods",
         name: "Visma - huvudbok",
         description: "Köpta varor",
         available: true,
@@ -94,8 +94,8 @@ function Imports({ onSelect }: Props) {
                         className="imports-button"
                         disabled={!source.available}
                         onClick={() => {
-                            if (source.id === "visma-4010") {
-                                onSelect("visma-4010")
+                            if (source.id === "visma-goods") {
+                                onSelect("visma-goods")
                             }
                                 if (source.id === "mobigo") {
                                 onSelect("mobigo")

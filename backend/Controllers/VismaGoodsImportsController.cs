@@ -1,28 +1,28 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using SeconSbtiBackend.Authorization;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.Controllers;
 
 [ApiController]
-[Route("api/imports/visma-4010")]
+[Route("api/imports/visma-goods")]
 [HasPermission(Permission.ImportVisma4010)]
-public class Visma4010ImportsController(
-    IVisma4010ImportService importService,
-    ILogger<Visma4010ImportsController>? logger = null) : ControllerBase
+public class VismaGoodsImportsController(
+    IVismaGoodsImportService importService,
+    ILogger<VismaGoodsImportsController>? logger = null) : ControllerBase
 {
     // A little more than the largest allowed file, to leave room for the multipart form around it.
-    private const long MaxRequestSize = Visma4010ImportService.MaxFileSize + 1024 * 1024;
+    private const long MaxRequestSize = VismaGoodsImportService.MaxFileSize + 1024 * 1024;
 
     [HttpPost("preview")]
     [RequestSizeLimit(MaxRequestSize)]
-    [ProducesResponseType(typeof(Visma4010ImportResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(VismaGoodsImportResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<Visma4010ImportResponse>> Preview(
+    public async Task<ActionResult<VismaGoodsImportResponse>> Preview(
         IFormFile? file,
         CancellationToken cancellationToken)
     {
@@ -39,14 +39,14 @@ public class Visma4010ImportsController(
 
     [HttpPost]
     [RequestSizeLimit(MaxRequestSize)]
-    [ProducesResponseType(typeof(Visma4010ImportResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(VismaGoodsImportResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(Visma4010ImportResponse), StatusCodes.Status409Conflict)]
-    [ProducesResponseType(typeof(Visma4010ImportResponse), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(VismaGoodsImportResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(VismaGoodsImportResponse), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<Visma4010ImportResponse>> Import(
+    public async Task<ActionResult<VismaGoodsImportResponse>> Import(
         IFormFile? file,
         CancellationToken cancellationToken)
     {
@@ -75,7 +75,7 @@ public class Visma4010ImportsController(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger?.LogError(
-                "Visma 4010 import could not be completed. Error type: {ErrorType}.",
+                "Visma goods import could not be completed. Error type: {ErrorType}.",
                 exception.GetType().Name);
 
             return Problem(
@@ -87,21 +87,21 @@ public class Visma4010ImportsController(
         }
     }
 
-    private ActionResult<Visma4010ImportResponse> ToActionResult(
-        Visma4010ImportResult result,
+    private ActionResult<VismaGoodsImportResponse> ToActionResult(
+        VismaGoodsImportResult result,
         int successStatusCode)
     {
         return result.Status switch
         {
-            Visma4010ImportStatus.Ok =>
+            VismaGoodsImportStatus.Ok =>
                 StatusCode(successStatusCode, result.Response),
-            Visma4010ImportStatus.Blocked when result.Response!.Blockers.Contains(Visma4010Blockers.FileAlreadyImported) =>
+            VismaGoodsImportStatus.Blocked when result.Response!.Blockers.Contains(VismaGoodsBlockers.FileAlreadyImported) =>
                 Conflict(result.Response),
-            Visma4010ImportStatus.Blocked =>
+            VismaGoodsImportStatus.Blocked =>
                 UnprocessableEntity(result.Response),
-            Visma4010ImportStatus.InvalidFile =>
+            VismaGoodsImportStatus.InvalidFile =>
                 this.FieldValidationProblem("file", result.Message!),
-            Visma4010ImportStatus.InvalidUser =>
+            VismaGoodsImportStatus.InvalidUser =>
                 Unauthorized(new { message = result.Message }),
             _ => throw new InvalidOperationException("Okänt resultat för import från Visma.")
         };
