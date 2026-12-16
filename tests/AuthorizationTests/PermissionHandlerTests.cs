@@ -45,7 +45,7 @@ public class PermissionHandlerTests
     }
 
     [Theory]
-    [InlineData(Permission.ImportVisma4010)]
+    [InlineData(Permission.ImportVismaGoods)]
     [InlineData(Permission.ImportMobigo)]
     [InlineData(Permission.ManageRoles)]
     public async Task HandleAsync_AsksServiceForUserIdAndRequiredPermission(Permission permission)
@@ -165,7 +165,7 @@ public class PermissionHandlerTests
         var userId = Guid.NewGuid();
         var context = CreateContext(
             UserWithId(userId),
-            new HasPermissionAttribute(Permission.ImportVisma4010),
+            new HasPermissionAttribute(Permission.ImportVismaGoods),
             new HasPermissionAttribute(Permission.ImportMobigo));
             
         _permissionService.HasPermissionAsync(userId, Arg.Any<Permission>()).Returns(true);

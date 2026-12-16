@@ -9,7 +9,7 @@ namespace tests.AuthorizationTests;
 public class HasPermissionAttributeTests
 {
     [Theory]
-    [InlineData(Permission.ImportVisma4010)]
+    [InlineData(Permission.ImportVismaGoods)]
     [InlineData(Permission.ImportMobigo)]
     [InlineData(Permission.ManageRoles)]
     public void Constructor_StoresPermission(Permission permission)

@@ -1,6 +1,12 @@
+// Helpers for copying rows from the website and pasting them into Excel.
+// Excel splits plain text on tabs (columns) and line breaks (rows).
+
 export type ExcelCell = string | number | null;
+
+// The user chooses the decimal separator to match their spreadsheet settings.
 export type DecimalSeparator = "," | ".";
 
+// Uses the browser's locale as the initial guess.
 export function guessDecimalSeparator(): DecimalSeparator {
     const decimal = new Intl.NumberFormat()
         .formatToParts(1.5)
@@ -9,6 +15,7 @@ export function guessDecimalSeparator(): DecimalSeparator {
     return decimal === "." ? "." : ",";
 }
 
+// Formats numeric values with up to two decimals, without thousands separators.
 export function formatExcelNumber(
     value: number,
     decimalSeparator: DecimalSeparator
@@ -21,6 +28,7 @@ export function formatExcelNumber(
         : `${whole}${decimalSeparator}${trimmed}`;
 }
 
+// Keeps a text value inside one cell.
 function toExcelText(value: string): string {
     const singleLine = value.replace(/[\t\r\n]+/g, " ").trim();
 
@@ -30,6 +38,7 @@ function toExcelText(value: string): string {
         : singleLine;
 }
 
+// Turns rows into tab-separated text.
 export function toExcelTsv(
     rows: ExcelCell[][],
     decimalSeparator: DecimalSeparator
@@ -51,6 +60,7 @@ export function toExcelTsv(
         .join("\r\n");
 }
 
+// Copies plain text to preserve the template's formatting and dropdown lists.
 export async function copyTextToClipboard(text: string): Promise<void> {
     if (!navigator.clipboard) {
         throw new Error(

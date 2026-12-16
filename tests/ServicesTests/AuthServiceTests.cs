@@ -192,12 +192,12 @@ public class AuthServiceTests
     {
         await using var db = Db();
         var userId = await SeedUserWithRolesAsync(db,
-            ("Importör", [nameof(Permission.ImportMobigo), nameof(Permission.ImportVisma4010)]),
+            ("Importör", [nameof(Permission.ImportMobigo), nameof(Permission.ImportVismaGoods)]),
             ("Admin", [nameof(Permission.ManageRoles)]));
 
         var result = await CreateSut(db).GetCurrentUserAsync(userId);
         result!.Permissions.Should().BeEquivalentTo(
-            [Permission.ImportMobigo, Permission.ImportVisma4010, Permission.ManageRoles]);
+            [Permission.ImportMobigo, Permission.ImportVismaGoods, Permission.ManageRoles]);
     }
 
     [Fact]

@@ -21,7 +21,7 @@ function SalesLineRow({ line, onEdit, onDelete }: Props) {
             <td>
                 <span className="energy-sales-quality">
                     {isMeasured ? <CircleCheckBig size={14}/> : <EqualApproximately size={14}/>}
-                    {isMeasured ? "Verifierat" : "Uppskattat"}
+                    {isMeasured ? "Verifierad" : "Uppskattad"}
                 </span>
             </td>
 

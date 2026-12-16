@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Trash2 } from "lucide-react";
+
 import {
     getPurchaseCategories,
     getSupplierAllocation,
@@ -6,6 +8,7 @@ import {
     type SupplierAllocation,
     type SupplierOption,
 } from "../../Services/suppliersService";
+import AddButton from "../Scope311/AddButton";
 
 type DraftRow = {
     id: string;
@@ -78,11 +81,16 @@ export default function SupplierAllocationForm({
         purchaseCategoryId: row.purchaseCategoryId,
         share: readPercentage(row.percentage),
     }));
+
     const total = allocations.reduce((sum, item) =>
         sum + (Number.isFinite(item.share) ? item.share : 0), 0);
 
-    const remainingPercentage = (1 - total) * 100;
-    const remainingText = percent.format(Math.abs(remainingPercentage));
+
+    // Every row needs a category and a positive share, and they must add up to 100 %.
+    const isValid =
+        rows.length > 0 &&
+        allocations.every((item) => item.purchaseCategoryId && item.share > 0) &&
+        Math.abs(total - 1) < 1e-9;
 
     function updateRow(id: string, change: Partial<Pick<DraftRow, "purchaseCategoryId" | "percentage">>) {
         setRows((current) => current.map((row) => row.id === id ? { ...row, ...change } : row));
@@ -91,14 +99,7 @@ export default function SupplierAllocationForm({
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (saving.current || !categories?.length) return;
-
-        if (allocations.some((item) => !item.purchaseCategoryId)) {
-            setSaveError("Välj en kategori på varje rad.");
-            return;
-        }
-
-
+        if (saving.current || !categories?.length || !isValid) return;
 
         saving.current = true;
         setIsSaving(true);
@@ -116,23 +117,25 @@ export default function SupplierAllocationForm({
     }
 
     return (
-        <form className="px-3 py-2" onSubmit={handleSubmit} noValidate>
-            <h3 className="h5">Redigera leverantörens fördelning</h3>
-            {supplierName && <p className="fw-semibold mb-1">{supplierName}</p>}
-            <p>Ändringen gäller alla inköp från den här leverantören.</p>
+        <form className="scope31__allocation-form" onSubmit={handleSubmit} noValidate>
+            <p className="fw-semibold mb-1">Redigera leverantörens fördelning</p>
+            {supplierName && <p className="mb-1">{supplierName}</p>}
+            <p className="small text-secondary mb-3">
+                Ändringen gäller alla inköp från den här leverantören.
+            </p>
 
             {loadError ? (
-                <p role="alert" className="text-danger">{loadError}</p>
+                <div className="alert alert-danger" role="alert">{loadError}</div>
             ) : categories === null ? (
-                <p role="status">Hämtar kategorier och fördelning…</p>
+                <p className="text-secondary" role="status">Hämtar kategorier och fördelning…</p>
             ) : categories.length === 0 ? (
-                <p>Det finns inga inköpskategorier att välja.</p>
+                <p className="text-secondary">Det finns inga inköpskategorier att välja.</p>
             ) : (
                 <>
                     {rows.map((row, index) => (
-                        <div className="row g-2 align-items-end mb-3" key={row.id}>
-                            <div className="col-12 col-md-5">
-                                <label className="form-label" htmlFor={row.id + "-category"}>
+                        <div className="scope31__allocation-row" key={row.id}>
+                            <div>
+                                <label className="scope31__allocation-label" htmlFor={row.id + "-category"}>
                                     Kategori {index + 1}
                                 </label>
                                 <select
@@ -146,12 +149,23 @@ export default function SupplierAllocationForm({
                                 >
                                     <option value="">Välj kategori</option>
                                     {categories.map((category) => (
-                                        <option key={category.id} value={category.id}>{category.name}</option>
+                                        <option
+                                            key={category.id}
+                                            value={category.id}
+                                            disabled={rows.some((other) =>
+                                                other.id !== row.id && other.purchaseCategoryId === category.id
+                                            )}
+                                        >
+                                            {category.name}
+                                        </option>
                                     ))}
                                 </select>
                             </div>
-                            <div className="col-8 col-md-3">
-                                <label className="form-label" htmlFor={row.id + "-share"}>Andel (%)</label>
+
+                            <div>
+                                <label className="scope31__allocation-label" htmlFor={row.id + "-share"}>
+                                    Andel (%)
+                                </label>
                                 <input
                                     className="form-control"
                                     id={row.id + "-share"}
@@ -163,52 +177,54 @@ export default function SupplierAllocationForm({
                                     })}
                                 />
                             </div>
-                            <div className="col-auto">
-                                <button
-                                    className="btn scope31__secondary"
-                                    type="button"
-                                    disabled={isSaving}
-                                    aria-label={"Ta bort kategori " + (index + 1)}
-                                    onClick={() => {
-                                        setRows((current) => current.filter((item) => item.id !== row.id));
-                                        setSaveError("");
-                                    }}
-                                >
-                                    Ta bort
-                                </button>
-                            </div>
+
+                            <button
+                                className="scope31__icon-button"
+                                type="button"
+                                disabled={isSaving}
+                                aria-label={"Ta bort kategori " + (index + 1)}
+                                onClick={() => {
+                                    setRows((current) => current.filter((item) => item.id !== row.id));
+                                    setSaveError("");
+                                }}
+                            >
+                                <Trash2 size={16} aria-hidden="true" />
+                            </button>
                         </div>
                     ))}
-                    <button
-                        className="btn scope31__secondary"
-                        type="button"
-                        disabled={isSaving || rows.length >= categories.length}
+
+                    <AddButton
+                        text="Lägg till kategori"
                         onClick={() => {
+                            if (isSaving || rows.length >= categories.length) return;
                             setRows((current) => [...current, newRow()]);
                             setSaveError("");
                         }}
-                    >
-                        Lägg till kategori
-                    </button>
-                    <p className="mt-3">
+                    />
 
+                    <p className={isValid ? "mt-3 mb-1" : "mt-3 mb-1 scope31__allocation-sum-invalid"} aria-live="polite">
                         <strong>Totalt</strong> {percent.format(total * 100)} %
-                        {remainingText !== "0" && (
-                            <span className="ms-2">
-                                {remainingPercentage > 0
-                                    ? `, ${remainingText} % kvar att fördela`
-                                    : `Minska med ${remainingText} procentenheter`}
-                            </span>
-                        )}
                     </p>
+
+                    {!isValid && (
+                        <p className="small text-secondary mb-3">
+                            Välj kategorier med positiva andelar som tillsammans blir 100 %.
+                        </p>
+                    )}
                 </>
             )}
 
-            {saveError && <p className="alert alert-danger" role="alert">{saveError}</p>}
-            <div className="d-flex flex-wrap gap-2">
-                <button className="btn scope31__primary" type="submit" disabled={isSaving || !categories?.length}>
+            {saveError && <div className="alert alert-danger" role="alert">{saveError}</div>}
+
+            <div className="d-flex flex-wrap gap-2 mt-3">
+                <button
+                    className="btn scope31__primary"
+                    type="submit"
+                    disabled={isSaving || !categories?.length || !isValid}
+                >
                     {isSaving ? "Sparar…" : "Spara fördelning"}
                 </button>
+
                 <button className="btn scope31__secondary" type="button" disabled={isSaving} onClick={onCancel}>
                     Avbryt
                 </button>
@@ -216,4 +232,3 @@ export default function SupplierAllocationForm({
         </form>
     );
 }
-

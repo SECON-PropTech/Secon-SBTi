@@ -11,7 +11,7 @@ using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.Importing.ImportBatches;
 using SeconSbtiBackend.Importing.Mobigo;
-using SeconSbtiBackend.Importing.Visma4010;
+using SeconSbtiBackend.Importing.VismaGoods;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Services;
 using SeconSbtiBackend.Models;
@@ -24,6 +24,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPurchasedGoodsService, PurchasedGoodsService>();
 builder.Services.AddScoped<AnnualPurchaseReportService>();
+builder.Services.AddScoped<IAtmozExportService, AtmozExportService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
@@ -51,7 +52,7 @@ builder.Services.AddOpenApi();
 // Gör tjänsten tillgänglig för dependency injection.
 builder.Services.AddScoped<ProductMaterialQueryService>();
 
-builder.Services.AddScoped<IVisma4010ImportService, Visma4010ImportService>();
+builder.Services.AddScoped<IVismaGoodsImportService, VismaGoodsImportService>();
 builder.Services.AddScoped<IMobigoImportService, MobigoImportService>();
 builder.Services.AddScoped<IImportBatchService, ImportBatchService>();
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
