@@ -52,10 +52,6 @@ public class EnergyConsumptionController(ApplicationDbContext dbContext) : Contr
 
         var report = EnergyConsumptionCalculator.BuildReport(year, soldProducts);
 
-        return new EnergyConsumptionResponse(
-            report.Year, report.TotalActivityKwh, report.Groups, report.Products)
-        {
-            Month = month
-        };
+        return report with {Month = month };
     }
 }
