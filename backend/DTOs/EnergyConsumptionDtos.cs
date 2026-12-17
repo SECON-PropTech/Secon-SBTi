@@ -31,10 +31,18 @@ public record EnergyGroupSummary(
 
 
 /// <summary>
-/// Response for GET /api/scope311: totals per group and one row per product sold that year.
+/// Response for GET /api/scope311: totals per group and one row per product sold in the selected period.
 /// </summary>
 public record EnergyConsumptionResponse(
     int Year,
     decimal TotalActivityKwh,
     IReadOnlyList<EnergyGroupSummary> Groups,
-    IReadOnlyList<EnergyProductRow> Products);
+    IReadOnlyList<EnergyProductRow> Products)
+{
+    public int? Month { get; init; }
+
+    public DateOnly PeriodFrom => new(Year, Month ?? 1, 1);
+
+    public DateOnly PeriodTo => new(
+        Year, Month ?? 12, DateTime.DaysInMonth(Year, Month ?? 12));
+}
