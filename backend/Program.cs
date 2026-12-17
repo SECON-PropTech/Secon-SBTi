@@ -35,6 +35,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     ISupplierCategoryAllocationService,
     SupplierCategoryAllocationService>();
+builder.Services.AddScoped<IServiceAccountMappingService, ServiceAccountMappingService>();
 
 builder.Services.AddControllers(options =>
 {

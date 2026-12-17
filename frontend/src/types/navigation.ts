@@ -15,4 +15,5 @@ export type PageId =
     | "history"
     | "users"
     | "exports"
-    | "atmoz-export";
+    | "atmoz-export"
+    | "service-accounts";
