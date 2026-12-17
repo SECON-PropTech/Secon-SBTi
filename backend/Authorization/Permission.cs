@@ -46,4 +46,7 @@ public enum Permission
 
     /// <summary>Revert previous imports. Give together with ViewImports, since reverting is done from the list.</summary>
     ManageImports,
+
+    /// <summary>Choose which Visma accounts count as purchased services, and the service category each is reported in.</summary>
+    ManageServiceAccounts,
 }
