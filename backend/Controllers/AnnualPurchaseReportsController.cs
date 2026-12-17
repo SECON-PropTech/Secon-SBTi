@@ -16,5 +16,7 @@ public sealed class AnnualPurchaseReportsController(AnnualPurchaseReportService 
     [HttpGet]
     public Task<AnnualPurchaseReportResponse> Get(
         [FromQuery, BindRequired, Range(1, 9999, ErrorMessage = "Ange ett år mellan 1 och 9999.")] int year,
-        CancellationToken cancellationToken) => service.GetAsync(year, cancellationToken);
+        CancellationToken cancellationToken,
+        [FromQuery, Range(1, 12, ErrorMessage = "Ange en månad mellan 1 och 12.")] int? month = null)
+        => service.GetAsync(year, cancellationToken, month);
 }
