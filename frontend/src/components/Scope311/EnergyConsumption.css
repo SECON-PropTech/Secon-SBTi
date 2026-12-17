@@ -675,6 +675,12 @@
 }
 
 
+.energy-page .energy-new-cell {
+  vertical-align: top;
+  padding-top: 12px;
+}
+
+
 /*        SMALL SCREENS */
 @media (max-width: 768px) {
   .energy-page .energy-details-grid {

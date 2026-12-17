@@ -108,7 +108,7 @@ function NewProductRow({ draft, errors, groups, canSave, year, onChange, onSave,
                     </div>
                 </td>
 
-                <td>
+                <td className="energy-new-cell">
                     {/* The group is optional, so it is never marked orange. */}
                     <select
                         aria-label="Produktgrupp"
@@ -124,7 +124,7 @@ function NewProductRow({ draft, errors, groups, canSave, year, onChange, onSave,
 
                 {/* The total is a sum of the sales below, so it is read-only here too.
                     The hint goes away as soon as there is a number to show. */}
-                <td className="text-end">
+                <td className="text-end energy-new-cell">
                     {draft.line.quantity.trim() === "" ? (
                         <Tooltip text="Summa av försäljningen – fylls i listan nedan">
                             <span className="d-inline-flex align-items-center gap-1 text-secondary">
@@ -137,7 +137,7 @@ function NewProductRow({ draft, errors, groups, canSave, year, onChange, onSave,
                 </td>
 
                 {/* Same warning a row being edited shows while the values are missing */}
-                <td className="text-end fw-semibold">
+                <td className="text-end fw-semibold energy-new-cell">
                     {activityKwh === null ? (
                         <Tooltip text={missingText}>
                             <TriangleAlert size={18} className="energy-warning-icon"/>
@@ -149,7 +149,7 @@ function NewProductRow({ draft, errors, groups, canSave, year, onChange, onSave,
                     )}
                 </td>
 
-                <td className="text-end">
+                <td className="text-end energy-new-cell">
                     <div className="d-inline-flex align-items-center gap-1">
                         <button
                             type="button"
