@@ -66,6 +66,10 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
     const[isSaving, setIsSaving] = useState(false)
 
     const [createdProductId, setCreatedProductId] = useState<string | null>(null);
+    
+    // True while the user is being asked what to do with a row they were editing
+    // when they clicked + Lägg till produkt.
+    const [askBeforeAdding, setAskBeforeAdding] = useState(false);
 
     //runs once when the table is shown
     useEffect(() => {
@@ -79,17 +83,6 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
       });
     }, []);
     
-
-    if (isAdding && newDraft === null) {
-      setNewDraft(createNewProductDraft(year));
-      setSaveError(null);
-    }
-    if (!isAdding && newDraft !== null) {
-      setNewDraft(null);
-      setCreatedProductId(null);
-    }
-
-
     
     // Products that lack something, products in the total and products that use energy
     const incompleteCount = products.filter((product) => product.missing.length > 0).length;
@@ -123,6 +116,31 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
     // never be saved by mistake.
     const newErrors = newDraft ? findNewProductErrors(newDraft, year) : {};
     const canSaveNew = !isSaving && newDraft !== null && Object.keys(newErrors).length === 0;
+
+
+    // The add button sits on the page, so this is where a row being edited is dealt with.
+    // Unsaved changes are asked about first; anything else just closes
+    // isSaving keeps the question from coming back while the answer is on its way
+    const hasUnsavedEdit = draft !== null && editingProduct !== null && isDraftChanged(draft, editingProduct);
+
+    if (isAdding && newDraft === null && !askBeforeAdding && !isSaving) {
+      if (hasUnsavedEdit) {
+        setAskBeforeAdding(true);
+      } else {
+        closeEdit();
+        setNewDraft(createNewProductDraft(year));
+        setSaveError(null);
+      }
+    }
+
+    if (!isAdding && newDraft !== null) {
+      setNewDraft(null);
+      setCreatedProductId(null);
+    }
+
+    if (!isAdding && askBeforeAdding) {
+      setAskBeforeAdding(false);
+    }
 
 
     //open and closes one row
@@ -478,6 +496,25 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
             const next = pending;
             setPending(null);
             save(next);
+          }}/>
+      )}
+
+      {/* Asks what to do when + Lägg till produkt is clicked with unsaved changes in a row */}
+      {askBeforeAdding && editingProduct !== null && (
+        <ConfirmSaveDialog
+          productName={editingProduct.name}
+          canSave={canSave}
+          onKeepEditing={() => {
+            setAskBeforeAdding(false);
+            onStopAdding();
+          }}
+          onDiscard={() => {
+            setAskBeforeAdding(false);
+            closeEdit();
+          }}
+          onSave={() => {
+            setAskBeforeAdding(false);
+            save(null);
           }}/>
       )}
 
