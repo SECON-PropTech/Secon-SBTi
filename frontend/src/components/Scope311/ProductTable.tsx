@@ -65,6 +65,8 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
     // true while a save is on its way to the backend
     const[isSaving, setIsSaving] = useState(false)
 
+    const [createdProductId, setCreatedProductId] = useState<string | null>(null);
+
     //runs once when the table is shown
     useEffect(() => {
       getProductGroups().then((data) => {
@@ -84,7 +86,9 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
     }
     if (!isAdding && newDraft !== null) {
       setNewDraft(null);
+      setCreatedProductId(null);
     }
+
 
     
     // Products that lack something, products in the total and products that use energy
@@ -246,29 +250,40 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
         .finally(() => setIsSaving(false));
     }
 
-    // Creates the product then its first sale 
+    // Creates the product then its first sale
     // The sale is what makes the product show up in the table
     function saveNewProduct(next: { productId: string; field: EditField } | null) {
       if (newDraft === null) {
         return;
       }
       const savedDraft = newDraft;
+      const retryId = createdProductId;
 
       setIsSaving(true);
       setSaveError(null);
 
-      createProduct(newProductToRequest(savedDraft))
+      // Only the first attempt creates the product. After that it exists with the article
+      // number taken so a second create would be refused and the user would be stuck.
+      const saveProduct: Promise<string> = retryId === null
+        ? createProduct(newProductToRequest(savedDraft)).then((productId) => {
+            setCreatedProductId(productId);
+            return productId;
+          })
+        : updateProduct(retryId, newProductToUpdateRequest(savedDraft)).then(() => retryId);
+
+      saveProduct
         .then((productId) =>
           createMaterialLine(newProductToLineRequest(savedDraft, productId))
-            .then(() => needsSecondSave(savedDraft)
+            .then(() => retryId === null && needsSecondSave(savedDraft)
               ? updateProduct(productId, newProductToUpdateRequest(savedDraft))
               : undefined)
             .then(() => productId)
             .catch((error: Error) => {
-              // The product itself is already saved, so do not make it look like nothing happened.
-              throw new Error("Produkten skapades men resten kunde inte sparas: " + error.message);
+              throw new Error("Produkten är skapad men försäljningen kunde inte sparas: "
+                + error.message + " Produkten skapas inte på nytt.");
             }))
         .then((productId) => {
+          setCreatedProductId(null);
           onStopAdding();
           onSaved();
           openNext(next);
@@ -277,6 +292,7 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
         .catch((error: Error) => setSaveError(error.message))
         .finally(() => setIsSaving(false));
     }
+
 
 
     return (
@@ -370,14 +386,16 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
               {/* The new product sits on top above every filter */}
                 {newDraft !== null && (
                   <NewProductRow
-                    draft={newDraft}
-                    errors={newErrors}
-                    groups={groups}
-                    canSave={canSaveNew}
-                    year={year}
-                    onChange={changeNewDraft}
-                    onSave={() => saveNewProduct(null)}
-                    onCancel={onStopAdding}/>
+                  draft={newDraft}
+                  errors={newErrors}
+                  groups={groups}
+                  canSave={canSaveNew}
+                  isCreated={createdProductId !== null}
+                  year={year}
+                  onChange={changeNewDraft}
+                  onSave={() => saveNewProduct(null)}
+                  onCancel={onStopAdding}/>
+
                 )}
 
                 {visibleProducts.map((product) => (

@@ -12,6 +12,7 @@ type Props = {
     errors: NewProductErrors;
     groups: ProductGroup[];
     canSave: boolean;
+    isCreated: boolean;
     year: number;
     onChange: (changes: Partial<NewProductDraft>) => void;
     onSave: () => void;
@@ -33,7 +34,7 @@ function fieldClassName(value: string, error: string | undefined, extra: string)
 }
 
 // The empty row at the top of the table, where a product is created by hand.
-function NewProductRow({ draft, errors, groups, canSave, year, onChange, onSave, onCancel }: Props) {
+function NewProductRow({ draft, errors, groups, canSave, isCreated, year, onChange, onSave, onCancel }: Props) {
     //the first sale is one field at a time inside the draft
     function changeLine(changes: Partial<MaterialLineDraft>) {
         onChange({ line: { ...draft.line, ...changes } });
@@ -92,6 +93,7 @@ function NewProductRow({ draft, errors, groups, canSave, year, onChange, onSave,
                                 value={draft.name}
                                 placeholder="Saknas"
                                 autoFocus
+                                disabled={isCreated}
                                 onChange={(event) => onChange({ name: event.target.value })}/>
                         </div>
 
@@ -103,8 +105,17 @@ function NewProductRow({ draft, errors, groups, canSave, year, onChange, onSave,
                                 className={fieldClassName(draft.articleNo, errors.articleNo, "")}
                                 value={draft.articleNo}
                                 placeholder="Saknas"
+                                disabled={isCreated}
                                 onChange={(event) => onChange({ articleNo: event.target.value })}/>
+
                         </div>
+                        
+                        {isCreated && (
+                            <p className="energy-new-label">
+                                Produkten är skapad. Namn och artikelnummer kan inte ändras här.
+                            </p>
+                        )}
+
                     </div>
                 </td>
 
