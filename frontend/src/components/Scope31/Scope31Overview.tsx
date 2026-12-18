@@ -57,7 +57,7 @@ function toPurchaseRow(good: Purchase): DemoPurchase {
 const NEW_ROW_ID = "new-row";
 
 /** Displays and manages purchased goods and services for a reporting year. */
-export default function Scope31Overview() {
+export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const [activeTab, setActiveTab] = useState<PurchaseType>("goods");
   const currentYear = new Date().getFullYear();
   const [selectedPeriod, setSelectedPeriod] = useState(String(currentYear));
@@ -194,7 +194,7 @@ export default function Scope31Overview() {
   }, [activeTab, selectedPeriod]);
 
   function handleAdd(type: PurchaseType) {
-    if (savingRef.current || (type === "goods" && isLoading)) return;
+    if (!canWrite || savingRef.current || (type === "goods" && isLoading)) return;
 
     setIsAddMenuOpen(false);
 
@@ -238,7 +238,7 @@ export default function Scope31Overview() {
   }
 
   function handleEdit(id: string) {
-    if (savingRef.current) return;
+    if (!canWrite || savingRef.current) return;
 
     const purchase = purchases.find((row) => row.id === id);
     if (purchase?.unit === "st") return;
@@ -274,7 +274,7 @@ export default function Scope31Overview() {
   }
 
   async function handleSave(formData: PurchaseFormData) {
-    if (savingRef.current || (activeTab === "goods" && isLoading)) return;
+    if (!canWrite || savingRef.current || (activeTab === "goods" && isLoading)) return;
 
     if (activeTab === "goods") {
       savingRef.current = true;
@@ -418,6 +418,7 @@ export default function Scope31Overview() {
       return fromBackend ? fromBackend[1].join(" ") : "";
     },
     canSave:
+      canWrite &&
       isDirty(currentDraft, savedDraft) &&
       !(activeTab === "goods" && (suppliers?.length ?? 0) === 0),
     save() {
@@ -463,7 +464,7 @@ export default function Scope31Overview() {
       : new Set(visiblePurchases.map((purchase) => purchase.id)));
   }
 
-  const purchaseForm = isFormOpen && inlineEditingId === null ? (
+  const purchaseForm = canWrite && isFormOpen && inlineEditingId === null ? (
     <PurchaseForm
       key={`${activeTab}-${editingId ?? "new"}`}
       type={activeTab}
@@ -486,7 +487,9 @@ export default function Scope31Overview() {
         <div>
           <h1 className="fs-2 fw-bold my-1">Köpta varor och tjänster</h1>
           <p className="text-secondary mb-0">
-            Registrera och redigera inköp för en vald rapporteringsperiod.
+            {canWrite
+              ? "Registrera och redigera inköp för en vald rapporteringsperiod."
+              : "Du har läsbehörighet och kan se inköp för en vald rapporteringsperiod."}
           </p>
 
           {activeTab === "services" && (
@@ -514,7 +517,7 @@ export default function Scope31Overview() {
             className="btn scope31__primary"
             aria-haspopup="menu"
             aria-expanded={isAddMenuOpen}
-            disabled={navigationDisabled || isLoading}
+            disabled={!canWrite || navigationDisabled || isLoading}
             onClick={() => setIsAddMenuOpen((open) => !open)}
           >
             <Plus size={16} /> Lägg till inköp <ChevronDown size={14} />
@@ -624,6 +627,7 @@ export default function Scope31Overview() {
             expandedIds={expandedIds}
             onToggleDetails={toggleDetails}
             isSaving={isSaving}
+            canEdit={canWrite}
             onEdit={handleEdit}
             onCancel={handleCancel}
             editingPurchaseId={inlineEditingId}
@@ -633,8 +637,9 @@ export default function Scope31Overview() {
             renderAllocation={(purchase) => (
               <PurchaseAllocation
                 purchase={purchase}
-                canEditAllocation={!isSaving && Boolean(purchase.data.supplierId)}
+                canEditAllocation={canWrite && !isSaving && Boolean(purchase.data.supplierId)}
                 onEditAllocation={() => {
+                  if (!canWrite) return;
                   setMessage("");
                   setAllocationEditingId(purchase.id);
                 }}
