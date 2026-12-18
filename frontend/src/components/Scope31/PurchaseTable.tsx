@@ -27,6 +27,7 @@ type PurchaseTableProps = {
     expandedIds: Set<string>;
     onToggleDetails: (id: string) => void;
     isSaving: boolean;
+    canEdit: boolean;
     onEdit: (id: string) => void;
     onCancel: () => void;
     editingPurchaseId: string | null;
@@ -46,6 +47,7 @@ export default function PurchaseTable({
     expandedIds,
     onToggleDetails,
     isSaving,
+    canEdit,
     onEdit,
     onCancel,
     editingPurchaseId,
@@ -183,12 +185,12 @@ export default function PurchaseTable({
                                             </td>
 
                                             <td>
-                                                {data.name || (
+                                                {data.name || (canEdit ? (
                                                     <AddButton
                                                         text={`Lägg till ${isGoodsTab ? "vara" : "tjänst"}`}
                                                         onClick={() => onEdit(purchase.id)}
                                                     />
-                                                )}
+                                                ) : <MissingIcon label={isGoodsTab ? "Varunamn saknas" : "Tjänstenamn saknas"} />)}
                                             </td>
 
                                             <td className="scope31__supplier-cell">
@@ -249,7 +251,9 @@ export default function PurchaseTable({
                                             </div>
                                         ) : (
                                             <Tooltip
-                                                text={isQuantityPurchase
+                                                text={!canEdit
+                                                    ? "Du saknar behörighet att redigera inköp"
+                                                    : isQuantityPurchase
                                                     ? "Redigering av inköp i styck är ännu inte tillgänglig"
                                                     : "Redigera inköp"}
                                             >
@@ -257,7 +261,7 @@ export default function PurchaseTable({
                                                     type="button"
                                                     className="btn btn-sm border-0 scope31__edit-button"
                                                     onClick={() => onEdit(purchase.id)}
-                                                    disabled={isSaving || isRowEditing || isQuantityPurchase}
+                                                    disabled={!canEdit || isSaving || isRowEditing || isQuantityPurchase}
                                                     aria-label={isQuantityPurchase
                                                         ? "Redigering av inköp i styck är ännu inte tillgänglig"
                                                         : `Redigera ${purchaseName}`}
