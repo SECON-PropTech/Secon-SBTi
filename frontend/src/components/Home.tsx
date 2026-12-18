@@ -12,6 +12,7 @@ import ImportHistory from "./Imports/ImportHistory";
 import Users from "../pages/Users";
 import Exports from "../pages/Exports";
 import AtmozExport from "../pages/AtmozExport";
+import ServiceAccounts from "../pages/ServiceAccounts";
 
 function Home() {
   const [activePage, setActivePage] = useState<PageId>("imports");
@@ -27,6 +28,7 @@ function Home() {
       "users": <Users />,
       "exports": <Exports onSelect={setActivePage} />,
       "atmoz-export": <AtmozExport onBack={() => setActivePage("exports")} />,
+      "service-accounts": <ServiceAccounts />,
   };
 
   return (

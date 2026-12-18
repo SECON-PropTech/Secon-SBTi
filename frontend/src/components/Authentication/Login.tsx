@@ -123,7 +123,7 @@ function Login() {
                             Loggar in..
                         </>
                     ) : (
-                        "Login"
+                        "Logga in"
                     )}
                 </button>
             </form>
