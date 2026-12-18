@@ -2,23 +2,32 @@ import {  useState, useEffect  } from "react";
 import type { EnergyProductRow } from "../../types/energyConsumption";
 import { formatNumber } from "../../utils/format";
 import ProductRow from "./ProductRow"
+import NewProductRow from "./NewProductRow";
 import Tooltip from "./Tooltip";
 import { ChevronsDown, CircleCheck, Info, TriangleAlert, Zap } from "lucide-react";
-import type { EditField, ProductDraft } from "../../types/product";
+import type { EditField, NewProductDraft, ProductDraft } from "../../types/product";
 import type { ProductGroup } from "../../types/soldProducts";
 import {createDraft, draftToRequest, findDraftErrors, isDraftChanged } from "../../utils/productDraft"
+import {
+  createNewProductDraft, findNewProductErrors, isNewProductDraftTouched, needsSecondSave,
+  newProductToLineRequest, newProductToRequest, newProductToUpdateRequest,
+} from "../../utils/newProductDraft";
+
 import ConfirmSaveDialog from "./ConfirmSaveDialog";
-import { updateProduct } from "../../Services/productService";
+import { createProduct, updateProduct } from "../../Services/productService";
+import { createMaterialLine } from "../../Services/materialLinesService";
 import { getProductGroups } from "../../Services/soldProductsService";
 //Sold products table
 //Click a row to show its details below it
 // The chips on top can show only the products that need more data.
 
 type Props = {
-    products: EnergyProductRow[];
-    total: number;
-    year: number;
-    onSaved: () => void;
+  products: EnergyProductRow[];
+  total: number;
+  year: number;
+  isAdding: boolean;
+  onStopAdding: () => void;
+  onSaved: () => void;
 };
 
 // A product uses energy when kWh per year is filled in and above 0
@@ -27,7 +36,7 @@ function usesEnergy(product: EnergyProductRow): boolean {
     return product.kwhPerYear !== null && product.kwhPerYear > 0;
 }
 
-function ProductTable({ products, total, year, onSaved }: Props) {
+function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }: Props) {
     //The ids of the rows that are open. Empty list = all rows close
     const[openIds, setOpenIds] = useState<string[] > ([]);
     //which filter chip is active
@@ -39,6 +48,9 @@ function ProductTable({ products, total, year, onSaved }: Props) {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [draft, setDraft] = useState<ProductDraft | null>(null);
     const [focusField, setFocusField] = useState <EditField> ("kwhPerYear");
+    
+    // The values for a product that does not exist yet. Null when no new row is open.
+    const [newDraft, setNewDraft] = useState<NewProductDraft | null>(null);
 
     //Was the row already open before we started editing? if not = close again afterwards
     const [wasOpen, setWasOpen] = useState(false);
@@ -46,12 +58,18 @@ function ProductTable({ products, total, year, onSaved }: Props) {
 
     // short messages after saving, green blink, confirmation and errors
     const [flashId, setFlashId] =useState<string | null>(null);
-    const [savedName, setSavedName] = useState<string | null>(null);
+    const [savedText, setSavedText] = useState<string | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [groupsError, setGroupsError] = useState<string | null >(null);
     
     // true while a save is on its way to the backend
     const[isSaving, setIsSaving] = useState(false)
+
+    const [createdProductId, setCreatedProductId] = useState<string | null>(null);
+    
+    // True while the user is being asked what to do with a row they were editing
+    // when they clicked + Lägg till produkt.
+    const [askBeforeAdding, setAskBeforeAdding] = useState(false);
 
     //runs once when the table is shown
     useEffect(() => {
@@ -64,6 +82,7 @@ function ProductTable({ products, total, year, onSaved }: Props) {
         setGroupsError(error.message);
       });
     }, []);
+    
     
     // Products that lack something, products in the total and products that use energy
     const incompleteCount = products.filter((product) => product.missing.length > 0).length;
@@ -92,6 +111,37 @@ function ProductTable({ products, total, year, onSaved }: Props) {
     const canSave = !isSaving && draft !== null && editingProduct !== null &&
     isDraftChanged(draft, editingProduct) && 
     Object.keys(errors).length === 0;
+
+    // The new row needs a name, an article number and a quantity, so an untouched draft can
+    // never be saved by mistake.
+    const newErrors = newDraft ? findNewProductErrors(newDraft, year) : {};
+    const canSaveNew = !isSaving && newDraft !== null && Object.keys(newErrors).length === 0;
+
+
+    // The add button sits on the page, so this is where a row being edited is dealt with.
+    // Unsaved changes are asked about first; anything else just closes
+    // isSaving keeps the question from coming back while the answer is on its way
+    const hasUnsavedEdit = draft !== null && editingProduct !== null && isDraftChanged(draft, editingProduct);
+
+    if (isAdding && newDraft === null && !askBeforeAdding && !isSaving) {
+      if (hasUnsavedEdit) {
+        setAskBeforeAdding(true);
+      } else {
+        closeEdit();
+        setNewDraft(createNewProductDraft(year));
+        setSaveError(null);
+      }
+    }
+
+    if (!isAdding && newDraft !== null) {
+      setNewDraft(null);
+      setCreatedProductId(null);
+    }
+
+    if (!isAdding && askBeforeAdding) {
+      setAskBeforeAdding(false);
+    }
+
 
     //open and closes one row
     function openRow(productId: string) {
@@ -142,6 +192,18 @@ function ProductTable({ products, total, year, onSaved }: Props) {
   
 
     function requestEdit(product: EnergyProductRow, field: EditField) {
+      //a new product is open: ask only when something has been filled in
+      if (newDraft !== null) {
+        if (isNewProductDraftTouched(newDraft, year)) {
+          setPending({ productId: product.productId, field });
+          return;
+        }
+        onStopAdding();
+        closeEdit();
+        startEdit(product, field);
+        return;
+      }
+
       if (editingId === product.productId) {
         setFocusField(field);
         return;
@@ -162,6 +224,30 @@ function ProductTable({ products, total, year, onSaved }: Props) {
       }
     }
   
+    function changeNewDraft(changes: Partial<NewProductDraft>) {
+      if (newDraft !== null) {
+        setNewDraft({ ...newDraft, ...changes });
+      }
+    }
+
+    //opens the row the user clicked while another row was being saved
+    function openNext(next: { productId: string; field: EditField } | null) {
+      if (next === null) {
+        return;
+      }
+      const nextProduct = products.find((product) => product.productId === next.productId);
+      if (nextProduct) {
+        startEdit(nextProduct, next.field);
+      }
+    }
+
+    function showSaved(productId: string, text: string) {
+      setFlashId(productId);
+      setSavedText(text);
+      window.setTimeout(() => setFlashId(null), 1200);
+      window.setTimeout(() => setSavedText(null), 3000);
+    }
+
     //sends the five fields to the backend. next = the row to edit afterwards
     function save(next: { productId: string; field: EditField } | null) {
       if (draft === null || editingProduct === null) {
@@ -173,24 +259,59 @@ function ProductTable({ products, total, year, onSaved }: Props) {
 
       updateProduct(savedProduct.productId, draftToRequest(draft))
         .then(() => {
-          setFlashId(savedProduct.productId);
-          setSavedName(savedProduct.name);
           closeEdit();
-          //the page fetches the report again so the total comes from the backend
           onSaved();
-  
-          if (next !== null) {
-            const nextProduct = products.find((product) => product.productId === next.productId);
-            if (nextProduct) {
-              startEdit(nextProduct, next.field);
-            }
-          }
-          window.setTimeout(() => setFlashId(null), 1200);
-          window.setTimeout(() => setSavedName(null), 3000);
+          openNext(next);
+          showSaved(savedProduct.productId, savedProduct.name + " uppdaterad");
         })
         .catch((error: Error) => setSaveError(error.message))
         .finally(() => setIsSaving(false));
     }
+
+    // Creates the product then its first sale
+    // The sale is what makes the product show up in the table
+    function saveNewProduct(next: { productId: string; field: EditField } | null) {
+      if (newDraft === null) {
+        return;
+      }
+      const savedDraft = newDraft;
+      const retryId = createdProductId;
+
+      setIsSaving(true);
+      setSaveError(null);
+
+      // Only the first attempt creates the product. After that it exists with the article
+      // number taken so a second create would be refused and the user would be stuck.
+      const saveProduct: Promise<string> = retryId === null
+        ? createProduct(newProductToRequest(savedDraft)).then((productId) => {
+            setCreatedProductId(productId);
+            return productId;
+          })
+        : updateProduct(retryId, newProductToUpdateRequest(savedDraft)).then(() => retryId);
+
+      saveProduct
+        .then((productId) =>
+          createMaterialLine(newProductToLineRequest(savedDraft, productId))
+            .then(() => retryId === null && needsSecondSave(savedDraft)
+              ? updateProduct(productId, newProductToUpdateRequest(savedDraft))
+              : undefined)
+            .then(() => productId)
+            .catch((error: Error) => {
+              throw new Error("Produkten är skapad men försäljningen kunde inte sparas: "
+                + error.message + " Produkten skapas inte på nytt.");
+            }))
+        .then((productId) => {
+          setCreatedProductId(null);
+          onStopAdding();
+          onSaved();
+          openNext(next);
+          showSaved(productId, savedDraft.name.trim() + " tillagd");
+        })
+        .catch((error: Error) => setSaveError(error.message))
+        .finally(() => setIsSaving(false));
+    }
+
+
 
     return (
       <div>
@@ -280,6 +401,21 @@ function ProductTable({ products, total, year, onSaved }: Props) {
               </thead>
     
               <tbody>
+              {/* The new product sits on top above every filter */}
+                {newDraft !== null && (
+                  <NewProductRow
+                  draft={newDraft}
+                  errors={newErrors}
+                  groups={groups}
+                  canSave={canSaveNew}
+                  isCreated={createdProductId !== null}
+                  year={year}
+                  onChange={changeNewDraft}
+                  onSave={() => saveNewProduct(null)}
+                  onCancel={onStopAdding}/>
+
+                )}
+
                 {visibleProducts.map((product) => (
                   <ProductRow
                     key={product.productId}
@@ -324,33 +460,69 @@ function ProductTable({ products, total, year, onSaved }: Props) {
         </table>
       </div>
 
+      {/* Asks what to do when another pencil is clicked while a new product is filled in */}
+      {pending !== null && newDraft !== null && (
+        <ConfirmSaveDialog
+          productName={newDraft.name.trim() === "" ? "den nya produkten" : newDraft.name.trim()}
+          canSave={canSaveNew}
+          onKeepEditing={() => setPending(null)}
+          onDiscard={() => {
+            const next = pending;
+            setPending(null);
+            onStopAdding();
+            closeEdit();
+            openNext(next);
+          }}
+          onSave={() => {
+            const next = pending;
+            setPending(null);
+            saveNewProduct(next);
+          }}/>
+      )}
+
       {/* Asks what to do when another pencil/edit button is clicked with unsaved changes */}
-      {pending !== null && editingProduct !== null && (
+      {pending !== null && newDraft === null && editingProduct !== null && (
         <ConfirmSaveDialog
           productName={editingProduct.name}
           canSave={canSave}
           onKeepEditing={() => setPending(null)}
           onDiscard={() => {
             const next = pending;
-            const nextProduct = products.find((product) => product.productId === next.productId);
             setPending(null);
             closeEdit();
-            if (nextProduct) {
-              startEdit(nextProduct, next.field);
-            }
+            openNext(next);
           }}
           onSave={() => {
             const next = pending;
             setPending(null);
             save(next);
-          }}
-        />
+          }}/>
       )}
 
-      {/* Short confirmation after saving, bottom right */}
-      {savedName !== null && (
+      {/* Asks what to do when + Lägg till produkt is clicked with unsaved changes in a row */}
+      {askBeforeAdding && editingProduct !== null && (
+        <ConfirmSaveDialog
+          productName={editingProduct.name}
+          canSave={canSave}
+          onKeepEditing={() => {
+            setAskBeforeAdding(false);
+            onStopAdding();
+          }}
+          onDiscard={() => {
+            setAskBeforeAdding(false);
+            closeEdit();
+          }}
+          onSave={() => {
+            setAskBeforeAdding(false);
+            save(null);
+          }}/>
+      )}
+
+
+      {/* Short confirmation after saving*/}
+      {savedText !== null && (
         <div className="energy-saved-toast">
-          <CircleCheck size={16} /> {savedName} uppdaterad
+          <CircleCheck size={16}/> {savedText}
         </div>
       )}
     </div>
