@@ -88,4 +88,34 @@ public sealed class ProductMaterialsController(
 
         return NoContent();
     }
+
+    /// <summary>
+    /// Tar bort materialkopplingen för en produkt.
+    /// Produkten, materialet och andra materialkopplingar behålls.
+    /// Ger 204 när kopplingen tagits bort och 404 om kopplingen saknas.
+    /// </summary>
+    [HasPermission(Permission.WriteScope312)]
+    [HttpDelete("{productId:guid}/{materialId:guid}")]
+    public async Task<IActionResult> DeleteProductMaterial(
+        Guid productId,
+        Guid materialId,
+        [FromServices] ApplicationDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        var productMaterial = await dbContext.SoldProductMaterials
+            .SingleOrDefaultAsync(
+                row => row.ProductId == productId &&
+                       row.MaterialId == materialId,
+                cancellationToken);
+
+        if (productMaterial is null)
+        {
+            return NotFound();
+        }
+
+        dbContext.SoldProductMaterials.Remove(productMaterial);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
+    }
 }
