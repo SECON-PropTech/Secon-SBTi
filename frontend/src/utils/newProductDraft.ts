@@ -102,7 +102,7 @@ export function needsSecondSave(draft: NewProductDraft): boolean {
 export function newProductToUpdateRequest(draft: NewProductDraft): UpdateProductRequest {
     return {
         groupId: draft.groupId,
-        updateGroup: false,
+        updateGroup: true,
         kwhPerYear: toNumber(draft.kwhPerYear),
         lifetimeYears: toNumber(draft.lifetimeYears),
         measurementQuality: draft.measurementQuality,

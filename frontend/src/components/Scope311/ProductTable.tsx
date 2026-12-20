@@ -268,8 +268,9 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
         .finally(() => setIsSaving(false));
     }
 
-    // Creates the product then its first sale
-    // The sale is what makes the product show up in the table
+    // Creates the product, then its first sale. The sale is what makes the product show up
+    // in the table, and it is saved last on purpose: nothing after it can then fail and
+    // claim it didn't go through, which would make a retry save it a second time.
     function saveNewProduct(next: { productId: string; field: EditField } | null) {
       if (newDraft === null) {
         return;
@@ -281,25 +282,34 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
       setSaveError(null);
 
       // Only the first attempt creates the product. After that it exists with the article
-      // number taken so a second create would be refused and the user would be stuck.
+      // number taken so a second create would be refused and the user would be stuck
       const saveProduct: Promise<string> = retryId === null
         ? createProduct(newProductToRequest(savedDraft)).then((productId) => {
             setCreatedProductId(productId);
             return productId;
           })
-        : updateProduct(retryId, newProductToUpdateRequest(savedDraft)).then(() => retryId);
+        : Promise.resolve(retryId);
 
       saveProduct
-        .then((productId) =>
-          createMaterialLine(newProductToLineRequest(savedDraft, productId))
-            .then(() => retryId === null && needsSecondSave(savedDraft)
-              ? updateProduct(productId, newProductToUpdateRequest(savedDraft))
-              : undefined)
+        .then((productId) => {
+          // Create stores the product as estimated and without a comment, so those two need
+          // a second call. A retry always sends one, since anything but the name and the
+          // article number can have been changed since the attempt that failed.
+          const update = retryId !== null || needsSecondSave(savedDraft)
+            ? updateProduct(productId, newProductToUpdateRequest(savedDraft))
+            : Promise.resolve();
+
+          return update
+            .then(() => createMaterialLine(newProductToLineRequest(savedDraft, productId)))
             .then(() => productId)
             .catch((error: Error) => {
-              throw new Error("Produkten är skapad men försäljningen kunde inte sparas: "
-                + error.message + " Produkten skapas inte på nytt.");
-            }))
+              // The product is saved but without a sale it isn't in the report and the
+              // article number is taken, so closing the row here is a dead end.
+              throw new Error("Produkten är skapad men saknar försäljning: " + error.message
+                + " Spara igen, annars syns produkten inte i listan.");
+            });
+        })
+
         .then((productId) => {
           setCreatedProductId(null);
           onStopAdding();
