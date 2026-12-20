@@ -155,7 +155,24 @@ public class EnergyConsumptionCalculatorTests
         var rows = EnergyConsumptionCalculator.BuildAtmozRows(CreateSampleReport().Products);
 
         rows.Should().ContainSingle().Which.Should().Be(new AtmozScope311Row(
-            "Secon", null, null, null, "Fläktar", "Energiförbrukning", 4000, "kWh", "Uppskattat", null));
+            "Secon", null, null, null, "Fläktar", "Energiförbrukning", 4000, "kWh", "Uppskattat",
+            "5 st sålda, livslängd 10 år"));
+    }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure the comment shows a lifetime range, with Swedish decimals and no trailing zeros.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_comment_shows_lifetime_range()
+    {
+        var report = EnergyConsumptionCalculator.BuildReport(2025,
+        [
+            (CreateProduct("Fläkt kort", 50, 10.00m, FansGroup), 4.00m),
+            (CreateProduct("Fläkt lång", 50, 12.5m, FansGroup), 1)
+        ]);
+
+        EnergyConsumptionCalculator.BuildAtmozRows(report.Products).Single().Comment
+            .Should().Be("5 st sålda, livslängd 10–12,5 år");
     }
 
     /// <summary>

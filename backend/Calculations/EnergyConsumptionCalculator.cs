@@ -123,8 +123,9 @@ public static class EnergyConsumptionCalculator
             IncompleteCount: rowsInGroup.Count(productRow => productRow.Missing.Count > 0));
     }
 
-    private static readonly StringComparer SwedishOrder =
-        StringComparer.Create(CultureInfo.GetCultureInfo("sv-SE"), ignoreCase: true);
+    private static readonly CultureInfo Swedish = CultureInfo.GetCultureInfo("sv-SE");
+
+    private static readonly StringComparer SwedishOrder = StringComparer.Create(Swedish, ignoreCase: true);
 
     /// <summary>
     /// Rows for the Atmoz tab "3.11 Användning av sålda prod.": one per product group and measurement quality.
@@ -146,11 +147,27 @@ public static class EnergyConsumptionCalculator
                 Unit: "kWh",
                 // Anything not explicitly measured is reported as estimated, so only list values reach Atmoz.
                 MeasuredOrEstimated: group.Key.Measured ? "Uppmätt" : "Uppskattat",
-                Comment: null))
+                Comment: AtmozComment(group.ToList())))
             .OrderBy(row => row.ProductType, SwedishOrder)
             .ThenBy(row => row.MeasuredOrEstimated, SwedishOrder)
             .ToList();
     }
+
+    /// <summary>
+    /// Shows how the kWh was reached, e.g. "15 st sålda, livslängd 10–15 år".
+    /// Only called for complete products with energy use, so every lifetime is set.
+    /// </summary>
+    private static string AtmozComment(List<EnergyProductRow> products)
+    {
+        var shortest = products.Min(product => product.LifetimeYears!.Value);
+        var longest = products.Max(product => product.LifetimeYears!.Value);
+        var lifetime = shortest == longest ? Format(shortest) : $"{Format(shortest)}–{Format(longest)}";
+
+        return $"{Format(products.Sum(product => product.Quantity))} st sålda, livslängd {lifetime} år";
+    }
+
+    // "0.##" drops trailing zeros that decimals from the database keep (15.00 -> 15).
+    private static string Format(decimal value) => value.ToString("0.##", Swedish);
 
     /// <summary>
     /// A part's share of the total in percent, rounded to two decimals.
