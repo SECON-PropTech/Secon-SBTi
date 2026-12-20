@@ -35,6 +35,7 @@ public class Scope311AuthorizationTests
     {
         { "GET", "/api/product-groups" },
         { "GET", "/api/scope311?year=2025" },
+        { "GET", "/api/scope311/atmoz-export/products?year=2025" },
     };
 
     public static TheoryData<string, string> WriteEndpoints => new()
@@ -252,6 +253,8 @@ public class Scope311AuthorizationTests
     [InlineData("/api/scope311")]
     [InlineData("/api/scope311?year=1999")]
     [InlineData("/api/scope311?year=2101")]
+    [InlineData("/api/scope311/atmoz-export/products")]
+    [InlineData("/api/scope311/atmoz-export/products?year=1999")]
     public async Task Report_without_a_year_between_2000_and_2100_gives_400(
         string path)
     {

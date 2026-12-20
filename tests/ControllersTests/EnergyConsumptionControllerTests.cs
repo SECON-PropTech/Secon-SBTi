@@ -61,6 +61,32 @@ public class EnergyConsumptionControllerTests
     }
 
     /// <summary>
+    /// Tests the GetAtmozExport method to make sure it covers the whole calendar year and gives one row per product group.
+    /// </summary>
+    [Fact]
+    public async Task GetAtmozExport_gives_one_row_per_group_for_the_whole_year()
+    {
+        using var dbContext = TestDatabase.Create();
+        var group = new ProductGroup { Id = Guid.NewGuid(), Name = "Fläktar" };
+        dbContext.ProductGroups.Add(group);
+        var fanA = AddProduct(dbContext, "Fläkt A");
+        var fanB = AddProduct(dbContext, "Fläkt B");
+        fanA.GroupId = fanB.GroupId = group.Id;
+        AddMaterialLine(dbContext, fanA, quantity: 1, date: new DateOnly(2025, 1, 1));
+        AddMaterialLine(dbContext, fanB, quantity: 2, date: new DateOnly(2025, 12, 31));
+        AddMaterialLine(dbContext, fanA, quantity: 100, date: new DateOnly(2024, 12, 31));   // previous year, not counted
+        await dbContext.SaveChangesAsync();
+
+        var export = await new EnergyConsumptionController(dbContext).GetAtmozExport(2025);
+
+        export.Year.Should().Be(2025);
+        var row = export.Rows.Should().ContainSingle().Subject;
+        row.ProductType.Should().Be("Fläktar");
+        row.ActivityData.Should().Be(1500);   // 3 × 50 × 10
+        export.TotalActivityKwh.Should().Be(1500);
+    }
+
+    /// <summary>
     /// Test helper: adds a product that uses 50 kWh/year for 10 years.
     /// </summary>
     private static SoldProduct AddProduct(ApplicationDbContext dbContext, string name)

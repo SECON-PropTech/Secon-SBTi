@@ -145,4 +145,44 @@ public class EnergyConsumptionCalculatorTests
 
         report.Groups.Single().SharePercent.Should().Be(0);
     }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure complete products are summed per group, and products missing data or a group are left out.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_sums_complete_products_per_group()
+    {
+        var rows = EnergyConsumptionCalculator.BuildAtmozRows(CreateSampleReport().Products);
+
+        rows.Should().ContainSingle().Which.Should().Be(new AtmozScope311Row(
+            "Secon", null, null, null, "Fläktar", "Energiförbrukning", 4000, "kWh", "Uppskattat", null));
+    }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure measured and estimated products in the same group become separate rows.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_splits_measured_and_estimated()
+    {
+        var measured = CreateProduct("Fläkt M", 50, 10, FansGroup);
+        measured.MeasurementQuality = "measured";
+        var report = EnergyConsumptionCalculator.BuildReport(2025,
+            [(measured, 1), (CreateProduct("Fläkt E", 50, 10, FansGroup), 2)]);
+
+        var rows = EnergyConsumptionCalculator.BuildAtmozRows(report.Products);
+
+        rows.Select(row => (row.MeasuredOrEstimated, row.ActivityData))
+            .Should().Equal(("Uppmätt", 500m), ("Uppskattat", 1000m));
+    }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure products with no energy use give no row.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_leaves_out_products_without_energy_use()
+    {
+        var report = EnergyConsumptionCalculator.BuildReport(2025, [(CreateProduct("Passiv del", 0, null, FansGroup), 5)]);
+
+        EnergyConsumptionCalculator.BuildAtmozRows(report.Products).Should().BeEmpty();
+    }
 }

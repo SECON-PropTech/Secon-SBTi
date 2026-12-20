@@ -54,4 +54,18 @@ public class EnergyConsumptionController(ApplicationDbContext dbContext) : Contr
 
         return report with {Month = month };
     }
+
+    /// <summary>
+    /// Rows for the Scope 3.11 tab in the Atmoz collection file, for one whole calendar year.
+    /// Built from the same report as the 3.11 page, so the numbers always match.
+    /// </summary>
+    [HasPermission(Permission.ReadScope311)]
+    [HttpGet("atmoz-export/products")]
+    public async Task<AtmozScope311ExportResponse> GetAtmozExport(
+        [FromQuery, BindRequired, Range(2000, 2100, ErrorMessage = "Ange ett år mellan 2000 och 2100.")] int year)
+    {
+        var report = await GetEnergyConsumption(year);
+
+        return new AtmozScope311ExportResponse(year, EnergyConsumptionCalculator.BuildAtmozRows(report.Products));
+    }
 }

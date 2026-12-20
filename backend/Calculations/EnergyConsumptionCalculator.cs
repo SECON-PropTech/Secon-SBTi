@@ -1,3 +1,4 @@
+using System.Globalization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Models;
 
@@ -120,6 +121,35 @@ public static class EnergyConsumptionCalculator
             SharePercent: SharePercent(groupActivityKwh, totalActivityKwh),
             ProductCount: rowsInGroup.Count,
             IncompleteCount: rowsInGroup.Count(productRow => productRow.Missing.Count > 0));
+    }
+
+    private static readonly StringComparer SwedishOrder =
+        StringComparer.Create(CultureInfo.GetCultureInfo("sv-SE"), ignoreCase: true);
+
+    /// <summary>
+    /// Rows for the Atmoz tab "3.11 Användning av sålda prod.": one per product group and measurement quality.
+    /// Only complete products with energy use count; products missing data are left out here.
+    /// </summary>
+    public static List<AtmozScope311Row> BuildAtmozRows(IEnumerable<EnergyProductRow> products)
+    {
+        return products
+            .Where(product => product.Missing.Count == 0 && product.ActivityKwh > 0)
+            .GroupBy(product => (product.GroupId, product.GroupName, Measured: product.MeasurementQuality == "measured"))
+            .Select(group => new AtmozScope311Row(
+                OrgLevel1: "Secon",
+                OrgLevel2: null,
+                OrgLevel3: null,
+                Country: null,
+                ProductType: group.Key.GroupName!,
+                Usage: "Energiförbrukning",
+                ActivityData: group.Sum(product => product.ActivityKwh!.Value),
+                Unit: "kWh",
+                // Anything not explicitly measured is reported as estimated, so only list values reach Atmoz.
+                MeasuredOrEstimated: group.Key.Measured ? "Uppmätt" : "Uppskattat",
+                Comment: null))
+            .OrderBy(row => row.ProductType, SwedishOrder)
+            .ThenBy(row => row.MeasuredOrEstimated, SwedishOrder)
+            .ToList();
     }
 
     /// <summary>
