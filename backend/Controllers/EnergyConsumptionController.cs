@@ -66,6 +66,9 @@ public class EnergyConsumptionController(ApplicationDbContext dbContext) : Contr
     {
         var report = await GetEnergyConsumption(year);
 
-        return new AtmozScope311ExportResponse(year, EnergyConsumptionCalculator.BuildAtmozRows(report.Products));
+        return new AtmozScope311ExportResponse(
+            year,
+            EnergyConsumptionCalculator.BuildAtmozRows(report.Products),
+            report.Products.Where(product => product.Missing.Count > 0).ToList());
     }
 }

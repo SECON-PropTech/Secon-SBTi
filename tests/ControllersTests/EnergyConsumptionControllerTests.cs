@@ -87,6 +87,25 @@ public class EnergyConsumptionControllerTests
     }
 
     /// <summary>
+    /// Tests the GetAtmozExport method to make sure a product missing data is listed as incomplete instead of disappearing.
+    /// </summary>
+    [Fact]
+    public async Task GetAtmozExport_lists_incomplete_products_instead_of_exporting_them()
+    {
+        using var dbContext = TestDatabase.Create();
+        var withoutGroup = AddProduct(dbContext, "Pump utan grupp");
+        AddMaterialLine(dbContext, withoutGroup, quantity: 1, date: new DateOnly(2025, 6, 1));
+        await dbContext.SaveChangesAsync();
+
+        var export = await new EnergyConsumptionController(dbContext).GetAtmozExport(2025);
+
+        export.Rows.Should().BeEmpty();
+        var incomplete = export.IncompleteProducts.Should().ContainSingle().Subject;
+        incomplete.Name.Should().Be("Pump utan grupp");
+        incomplete.Missing.Should().Equal("group");
+    }
+
+    /// <summary>
     /// Test helper: adds a product that uses 50 kWh/year for 10 years.
     /// </summary>
     private static SoldProduct AddProduct(ApplicationDbContext dbContext, string name)

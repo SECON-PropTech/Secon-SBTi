@@ -65,10 +65,12 @@ public record AtmozScope311Row(
 
 /// <summary>
 /// Response for GET /api/scope311/atmoz-export/products: one calendar year, ready to paste from B15.
+/// IncompleteProducts were sold that year but are left out of Rows until their missing fields are filled in.
 /// </summary>
 public record AtmozScope311ExportResponse(
     int Year,
-    IReadOnlyList<AtmozScope311Row> Rows)
+    IReadOnlyList<AtmozScope311Row> Rows,
+    IReadOnlyList<EnergyProductRow> IncompleteProducts)
 {
     public decimal TotalActivityKwh => Rows.Sum(row => row.ActivityData);
 }
