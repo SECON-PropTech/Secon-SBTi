@@ -106,6 +106,65 @@ public class EnergyConsumptionControllerTests
     }
 
     /// <summary>
+    /// Tests the GetAtmozExport method to make sure a product with no energy use is not listed as incomplete, since it never gives a row.
+    /// </summary>
+    [Fact]
+    public async Task GetAtmozExport_does_not_list_products_without_energy_use_as_incomplete()
+    {
+        using var dbContext = TestDatabase.Create();
+        var passive = AddProduct(dbContext, "Passiv del utan grupp");
+        passive.KwhPerYear = 0;
+        AddMaterialLine(dbContext, passive, quantity: 1, date: new DateOnly(2025, 6, 1));
+        await dbContext.SaveChangesAsync();
+
+        var export = await new EnergyConsumptionController(dbContext).GetAtmozExport(2025);
+
+        export.IncompleteProducts.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Tests the GetAtmozExport method to make sure a product with only zero quantities that year is not listed as incomplete.
+    /// </summary>
+    [Fact]
+    public async Task GetAtmozExport_does_not_list_products_with_zero_quantity_as_incomplete()
+    {
+        using var dbContext = TestDatabase.Create();
+        var unsold = AddProduct(dbContext, "Osåld pump");
+        AddMaterialLine(dbContext, unsold, quantity: 0, date: new DateOnly(2025, 6, 1));
+        await dbContext.SaveChangesAsync();
+
+        var export = await new EnergyConsumptionController(dbContext).GetAtmozExport(2025);
+
+        export.IncompleteProducts.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Tests the GetAtmozExport method to make sure a measured product sold in estimated quantities is exported as estimated.
+    /// </summary>
+    [Fact]
+    public async Task GetAtmozExport_reports_estimated_quantities_as_estimated()
+    {
+        using var dbContext = TestDatabase.Create();
+        var group = new ProductGroup { Id = Guid.NewGuid(), Name = "Fläktar" };
+        dbContext.ProductGroups.Add(group);
+        var countedFan = AddProduct(dbContext, "Fläkt räknad");
+        var guessedFan = AddProduct(dbContext, "Fläkt gissad");
+        foreach (var fan in new[] { countedFan, guessedFan })
+        {
+            fan.GroupId = group.Id;
+            fan.MeasurementQuality = "measured";
+        }
+        AddMaterialLine(dbContext, countedFan, quantity: 1, date: new DateOnly(2025, 3, 1));
+        AddMaterialLine(dbContext, guessedFan, quantity: 1, date: new DateOnly(2025, 3, 1), measurementQuality: "estimated");
+        await dbContext.SaveChangesAsync();
+
+        var export = await new EnergyConsumptionController(dbContext).GetAtmozExport(2025);
+
+        export.Rows.Select(row => (row.MeasuredOrEstimated, row.ActivityData))
+            .Should().Equal(("Uppmätt", 500m), ("Uppskattat", 500m));
+    }
+
+    /// <summary>
     /// Test helper: adds a product that uses 50 kWh/year for 10 years.
     /// </summary>
     private static SoldProduct AddProduct(ApplicationDbContext dbContext, string name)
@@ -125,7 +184,8 @@ public class EnergyConsumptionControllerTests
     /// <summary>
     /// Test helper: adds one sale (material line from Mobigo) of a product on a given date.
     /// </summary>
-    private static void AddMaterialLine(ApplicationDbContext dbContext, SoldProduct product, decimal quantity, DateOnly date)
+    private static void AddMaterialLine(
+        ApplicationDbContext dbContext, SoldProduct product, decimal quantity, DateOnly date, string measurementQuality = "measured")
     {
         dbContext.MobigoMaterialLines.Add(new MobigoMaterialLine
         {
@@ -133,7 +193,7 @@ public class EnergyConsumptionControllerTests
             ProductId = product.Id,
             Quantity = quantity,
             Date = date,
-            MeasurementQuality = "measured"
+            MeasurementQuality = measurementQuality
         });
     }
 }

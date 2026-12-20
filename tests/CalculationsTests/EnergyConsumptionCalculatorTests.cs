@@ -176,6 +176,22 @@ public class EnergyConsumptionCalculatorTests
     }
 
     /// <summary>
+    /// Tests the BuildAtmozRows method to make sure lifetimes that look the same once rounded give one value, never "10–10 år".
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_comment_shows_one_lifetime_when_rounded_lifetimes_match()
+    {
+        var report = EnergyConsumptionCalculator.BuildReport(2025,
+        [
+            (CreateProduct("Fläkt A", 50, 10.001m, FansGroup), 1),
+            (CreateProduct("Fläkt B", 50, 10.004m, FansGroup), 1)
+        ]);
+
+        EnergyConsumptionCalculator.BuildAtmozRows(report.Products).Single().Comment
+            .Should().Be("2 st sålda, livslängd 10 år");
+    }
+
+    /// <summary>
     /// Tests the BuildAtmozRows method to make sure measured and estimated products in the same group become separate rows.
     /// </summary>
     [Fact]

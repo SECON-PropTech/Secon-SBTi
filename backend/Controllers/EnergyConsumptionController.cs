@@ -66,9 +66,26 @@ public class EnergyConsumptionController(ApplicationDbContext dbContext) : Contr
     {
         var report = await GetEnergyConsumption(year);
 
+        // Activity is quantity × kWh × lifetime, so a row is only measured if the quantities are measured too.
+        var yearStart = new DateOnly(year, 1, 1);
+        var productsWithEstimatedQuantity = await dbContext.MobigoMaterialLines
+            .Where(line => line.Date >= yearStart && line.Date < yearStart.AddYears(1)
+                && line.Quantity > 0 && line.MeasurementQuality != "measured")
+            .Select(line => line.ProductId)
+            .Distinct()
+            .ToListAsync();
+        var products = report.Products
+            .Select(product => productsWithEstimatedQuantity.Contains(product.ProductId)
+                ? product with { MeasurementQuality = "estimated" }
+                : product)
+            .ToList();
+
         return new AtmozScope311ExportResponse(
             year,
-            EnergyConsumptionCalculator.BuildAtmozRows(report.Products),
-            report.Products.Where(product => product.Missing.Count > 0).ToList());
+            EnergyConsumptionCalculator.BuildAtmozRows(products),
+            // Unsold products and products with no energy use never give a row, so they need no warning.
+            report.Products
+                .Where(product => product.Missing.Count > 0 && product.Quantity > 0 && product.KwhPerYear != 0)
+                .ToList());
     }
 }

@@ -159,9 +159,10 @@ public static class EnergyConsumptionCalculator
     /// </summary>
     private static string AtmozComment(List<EnergyProductRow> products)
     {
-        var shortest = products.Min(product => product.LifetimeYears!.Value);
-        var longest = products.Max(product => product.LifetimeYears!.Value);
-        var lifetime = shortest == longest ? Format(shortest) : $"{Format(shortest)}–{Format(longest)}";
+        // Compared after formatting, so 10,001 and 10,004 give "10" and not "10–10".
+        var shortest = Format(products.Min(product => product.LifetimeYears!.Value));
+        var longest = Format(products.Max(product => product.LifetimeYears!.Value));
+        var lifetime = shortest == longest ? shortest : $"{shortest}–{longest}";
 
         return $"{Format(products.Sum(product => product.Quantity))} st sålda, livslängd {lifetime} år";
     }
