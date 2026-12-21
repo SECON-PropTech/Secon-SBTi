@@ -63,3 +63,21 @@ export type UpdateProductPeriodEntry = {
     measurementQuality: "measured" | "estimated";
     comment: string | null;
 };
+
+// Data sent when adding or updating a product material weight.
+export type UpdateProductMaterialWeight = {
+    weightKg: number;
+};
+
+// Data sent when updating a product's group.
+export type UpdateProductGroup = {
+    groupId: string;
+};
+
+// Available material and its end-of-life treatment.
+export type Material = {
+    id: string;
+    name: string;
+    treatmentId: string;
+    treatmentName: string;
+};

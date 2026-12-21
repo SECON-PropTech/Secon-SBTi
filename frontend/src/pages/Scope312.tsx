@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getSoldProducts, getAllProductMaterials } from "../Services/soldProductsService";
 
-import type { SoldProducts, ProductMaterials } from "../types/soldProducts";
+import type { SoldProducts, ProductMaterials, ProductMaterial, } from "../types/soldProducts";
 
 
 import Table from "../components/Scope312/Table";
@@ -97,6 +97,76 @@ function Scope312HomePage() {
             )
         );
     }
+
+    // Updates the material weight after a successful save.
+    function handleMaterialUpdated(
+        productId: string,
+        materialId: string,
+        weightKg: number
+    ) {
+        setProductMaterials((previous) =>
+            previous.map((product) =>
+                product.productId === productId
+                    ? {
+                        ...product,
+                        materials: product.materials.map((material) =>
+                            material.materialId === materialId
+                                ? { ...material, weightKg }
+                                : material
+                        ),
+                    }
+                    : product
+            )
+        );
+    }
+
+    // Adds the new material after a successful save.
+    function handleMaterialAdded(
+        productId: string,
+        material: ProductMaterial
+    ) {
+        const product = products.find(
+            (product) => product.id === productId
+        );
+
+        if (!product) return;
+
+        setProductMaterials((previous) => {
+            const existingProduct = previous.find(
+                (item) => item.productId === productId
+            );
+
+            // Add the material to an existing product.
+            if (existingProduct) {
+                return previous.map((item) =>
+                    item.productId === productId
+                        ? {
+                            ...item,
+                            materials: [
+                                ...item.materials.filter(
+                                    (existingMaterial) =>
+                                        existingMaterial.materialId !== material.materialId
+                                ),
+                                material,
+                            ],
+                        }
+                        : item
+                );
+            }
+
+            // Create a material record for a product without materials.
+            return [
+                ...previous,
+                {
+                    productId: product.id,
+                    productName: product.name,
+                    articleNo: product.articleNo,
+                    materials: [material],
+                },
+            ];
+        });
+    }    
+
     // Decides what to display while loading, on error or when no products exist.
     let content;
 
@@ -112,6 +182,8 @@ function Scope312HomePage() {
                 <Table
                     products={products}
                     productMaterials={productMaterials}
+                    onMaterialUpdated={handleMaterialUpdated}
+                    onMaterialAdded={handleMaterialAdded}
                     year={year}
                     selectedMonth={selectedMonth}
                     onProductGroupUpdated={handleProductGroupUpdated}    

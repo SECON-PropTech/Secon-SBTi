@@ -5,6 +5,7 @@ import Tooltip from "../Scope311/Tooltip";
 import type {
     SoldProducts,
     ProductMaterials,
+    ProductMaterial,
     ProductPeriodEntry,
     ProductFilter,
     UpdateProductPeriodEntry,
@@ -20,13 +21,11 @@ import FoldOutRow from "./FoldOutRow";
 type Props = {
     products: SoldProducts[];
     productMaterials: ProductMaterials[];
+    onMaterialUpdated: ( productId: string, materialId: string, weightKg: number ) => void;
+    onMaterialAdded: ( productId: string, material: ProductMaterial ) => void;
     year: number;
     selectedMonth: string;
-    onProductGroupUpdated: (
-        productId: string,
-        groupId: string,
-        groupName: string
-    ) => void;
+    onProductGroupUpdated: ( productId: string, groupId: string, groupName: string ) => void;
 };
 
 const formatNumber = (value: number) =>
@@ -36,6 +35,8 @@ const formatNumber = (value: number) =>
 function Table({
     products,
     productMaterials,
+    onMaterialUpdated,
+    onMaterialAdded,
     year,
     selectedMonth,
     onProductGroupUpdated,
@@ -350,6 +351,8 @@ function Table({
                                     key={row.product.id}
                                     product={row.product}
                                     materials={row.materials}
+                                    onMaterialUpdated={onMaterialUpdated}
+                                    onMaterialAdded={onMaterialAdded}
                                     entries={row.entries}
                                     quantity={row.quantity}
                                     weightPerUnit={row.weightPerUnit}

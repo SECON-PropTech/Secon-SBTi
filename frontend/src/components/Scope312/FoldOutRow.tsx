@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Info, TriangleAlert, Pencil, Check, X } from "lucide-react";
 
 import AddButton from "../Scope311/AddButton";
-import { updateProduct } from "../../Services/productService";
+import { updateProductGroup } from "../../Services/soldProductsService";
 
 import type {
     SoldProducts,
@@ -18,6 +18,8 @@ import ProductDetails from "./ProductDetails";
 type Props = {
     product: SoldProducts;
     materials: ProductMaterial[];
+    onMaterialUpdated: ( productId: string, materialId: string, weightKg: number ) => void;
+    onMaterialAdded: ( productId: string, material: ProductMaterial ) => void;
     entries: ProductPeriodEntry[];
     quantity: number;
     weightPerUnit: number;
@@ -25,16 +27,9 @@ type Props = {
     isOpen: boolean;
     onToggle: () => void;
     onOpen: () => void;
-    onEntryUpdated: (
-        entryId: string,
-        data: UpdateProductPeriodEntry
-    ) => void;
+    onEntryUpdated: ( entryId: string, data: UpdateProductPeriodEntry ) => void;
     groups: ProductGroup[];
-    onProductGroupUpdated: (
-        productId: string,
-        groupId: string,
-        groupName: string
-    ) => void;  
+    onProductGroupUpdated: ( productId: string, groupId: string, groupName: string ) => void;  
     editingEntryId: string | null;
     setEditingEntryId: (entryId: string | null) => void;  
 }
@@ -48,6 +43,8 @@ const formatNumber = (value: number) =>
 function FoldOutRow({
     product,
     materials,
+    onMaterialUpdated,
+    onMaterialAdded,
     entries,
     quantity,
     weightPerUnit,
@@ -110,13 +107,8 @@ function FoldOutRow({
         setGroupError(null);
 
         try {
-            await updateProduct(product.id, {
+            await updateProductGroup(product.id, {
                 groupId: selectedGroup.id,
-                updateGroup: true,
-                kwhPerYear: product.kwhPerYear,
-                lifetimeYears: product.lifetimeYears,
-                measurementQuality: product.measurementQuality,
-                comment: product.comment,
             });
 
             setIsEditingGroup(false);
@@ -279,6 +271,8 @@ function FoldOutRow({
                         <ProductDetails
                             product={product}
                             materials={materials}
+                            onMaterialUpdated={(materialId, weightKg) => onMaterialUpdated(product.id, materialId, weightKg)}
+                            onMaterialAdded={(material) => onMaterialAdded(product.id, material)}
                             entries={entries}
                             quantity={quantity}
                             weightPerUnit={weightPerUnit}

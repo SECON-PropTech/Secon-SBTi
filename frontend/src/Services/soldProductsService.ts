@@ -6,6 +6,9 @@ import type {
     ProductMaterials,
     ProductPeriodEntry,
     UpdateProductPeriodEntry,
+    UpdateProductMaterialWeight,
+    UpdateProductGroup,
+    Material,
 } from "../types/soldProducts";
 import { NO_PERMISSION_MESSAGE } from "../utils/noPermission.ts";
 
@@ -112,4 +115,74 @@ export async function updateProductPeriodEntry(
     if (!response.ok) {
         throw new Error("Kunde inte uppdatera periodregistreringen");
     }
+}
+
+// Adds or updates the weight of a material belonging to a product.
+export async function updateProductMaterialWeight(
+    productId: string,
+    materialId: string,
+    data: UpdateProductMaterialWeight
+): Promise<void> {
+    const response = await fetch(
+        `/api/product-materials/${productId}/${materialId}`,
+        {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data),
+        }
+    );
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
+    if (!response.ok) {
+        throw new Error("Kunde inte spara materialvikten");
+    }
+}
+
+// Updates a product's group independently of its energy values.
+export async function updateProductGroup(
+    productId: string,
+    data: UpdateProductGroup
+): Promise<void> {
+    const response = await fetch(
+        `/api/products/${productId}/group`,
+        {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data),
+        }
+    );
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
+    if (!response.ok) {
+        throw new Error("Kunde inte uppdatera produktgruppen");
+    }
+}
+
+// Fetches all available materials and their end-of-life treatment.
+export async function getMaterials(): Promise<Material[]> {
+    const response = await fetch("/api/materials", {
+        credentials: "include",
+    });
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
+    if (!response.ok) {
+        throw new Error("Kunde inte hämta tillgängliga material");
+    }
+
+    return await response.json() as Material[];
 }
