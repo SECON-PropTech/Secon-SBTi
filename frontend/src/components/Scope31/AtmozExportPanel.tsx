@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FileSpreadsheet, Copy, Info, TriangleAlert, ChevronDown, PackageOpen } from "lucide-react";
 import { getAtmozPurchasedGoodsExport } from "../../Services/atmozExportService";
 import type { AtmozPurchasedGoodRow, AtmozPurchasedGoodsExport } from "../../types/atmozExport";
 import {
@@ -82,50 +83,114 @@ export default function AtmozExportPanel({ year, decimalSeparator }: Props) {
     }
 
     return (
-        <section className="mb-4" aria-labelledby="atmoz-export-goods-heading">
-            <h2 id="atmoz-export-goods-heading" className="h4">{ATMOZ_TAB}</h2>
+        <section className="exports-box mb-4" aria-labelledby="atmoz-export-goods-heading">
+            <div className="exports-section-header">
+                <div className="exports-icon">
+                    <FileSpreadsheet size={22} />
+                </div>
+                <h2 id="atmoz-export-goods-heading" className="fs-5 mb-0">{ATMOZ_TAB}</h2>
+            </div>
 
-            {loadError ? <div className="alert alert-danger" role="alert">{loadError}</div> : exportData === null || exportData.year !== Number(year) ? (
+            {loadError ? (
+                <div className="alert alert-danger" role="alert">{loadError}</div>
+            ) : exportData === null || exportData.year !== Number(year) ? (
                 <p>Hämtar rader till Atmoz...</p>
             ) : rows.length === 0 ? (
-                <p>Inga köpta varor för {year}.</p>
+                <div className="exports-empty">
+                    <PackageOpen size={32} aria-hidden="true" />
+                    <h3 className="fs-6 fw-semibold mb-1">Inga köpta varor hittades</h3>
+                    <p className="mb-0">Det finns inga exporterbara köpta varor för {year}.</p>
+                </div>
             ) : (
                 <>
+                    <div className="exports-summary">
+                        <div className="exports-summary-card">
+                            <span className="exports-summary-label">Rader att exportera</span>
+                            <span className="exports-summary-value">{formatAmount(rows.length)}</span>
+                        </div>
+
+                        <div className="exports-summary-card">
+                            <span className="exports-summary-label">Totalt belopp</span>
+                            <span className="exports-summary-value">
+                                {[...totals].map(([unit, total]) =>
+                                    `${formatAmount(total)} ${unit}`
+                                ).join(", ")}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="exports-instructions">
+                        <Info size={20} aria-hidden="true" />
+
+                        <div>
+                            <h3 className="fs-6 mb-2">Så exporterar du</h3>
+                            <ol className="mb-0">
+                                <li>Kopiera raderna med knappen nedan.</li>
+                                <li>Öppna fliken "{ATMOZ_TAB}" i Atmoz insamlingsfil.</li>
+                                <li>Klistra in i cell {FIRST_DATA_CELL}, eller i kolumn B på första tomma raden.</li>
+                            </ol>
+                        </div>
+                    </div>
+
                     {/* The copy button comes before the warnings, which can be long. */}
-                    <button type="button" className="btn btn-primary" onClick={handleCopy}>
+                    <button type="button" className="exports-button mb-3" onClick={handleCopy}>
+                        <Copy size={16} />
                         Kopiera {rows.length} rader
                     </button>
                     {copyMessage && <div className="alert alert-success mt-2" role="status">{copyMessage}</div>}
                     {copyError && <div className="alert alert-danger mt-2" role="alert">{copyError}</div>}
 
-                    <p className="mt-3">
-                        Klistra in i cell {FIRST_DATA_CELL}, eller i kolumn B på första tomma raden.
-                        <br />
-                        Summa: {[...totals].map(([unit, total]) => `${formatAmount(total)} ${unit}`).join(", ")}
-                    </p>
-
                     {rowsWithoutCategory.length > 0 && (
-                        <div className="alert alert-warning">
-                            <p>Saknar kategori (kopieras med tom Kategori):</p>
-                            <ul className="mb-0">
+                        <details className="exports-warning">
+                            <summary>
+                                <TriangleAlert size={20} aria-hidden="true" />
+
+                                <div className="exports-warning-title">
+                                    <div className="fw-medium">
+                                        Rader som saknar kategori ({rowsWithoutCategory.length})
+                                    </div>
+                                    <div className="small">
+                                        Kopieras med tom kategori.
+                                    </div>
+                                </div>
+                                <ChevronDown size={20} className="exports-warning-chevron" aria-hidden="true"/>
+                            </summary>
+
+                            <ul className="exports-warning-list">
                                 {rowsWithoutCategory.map((row, index) => (
                                     <li key={index}>{row.supplier}: {formatAmount(row.activityData)} {row.unit}</li>
                                 ))}
                             </ul>
-                        </div>
+                        </details>
                     )}
 
                     {negativeRows.length > 0 && (
-                        <div className="alert alert-warning">
-                            <p>Negativ summa:</p>
-                            <ul className="mb-0">
+                        <details className="exports-warning">
+                            <summary>
+                                <TriangleAlert size={20} aria-hidden="true" />
+
+                                <div className="exports-warning-title">
+                                    <div className="fw-medium">
+                                        Negativa belopp ({negativeRows.length})
+                                    </div>
+                                    <div className="small">
+                                        Kontrollera att de negativa beloppen är korrekta.
+                                    </div>
+                                </div>
+
+                                <ChevronDown size={20} className="exports-warning-chevron" aria-hidden="true"/>
+                            </summary>
+
+                            <ul className="exports-warning-list">
                                 {negativeRows.map((row, index) => (
                                     <li key={index}>
-                                        {row.supplier}{row.category && ` (${row.category})`}: {formatAmount(row.activityData)} {row.unit}
+                                        {row.supplier}
+                                        {row.category && ` (${row.category})`}:{" "}
+                                        {formatAmount(row.activityData)} {row.unit}
                                     </li>
                                 ))}
                             </ul>
-                        </div>
+                        </details>
                     )}
                 </>
             )}
