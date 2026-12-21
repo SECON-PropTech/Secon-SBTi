@@ -22,3 +22,9 @@ export type UsersOutcome =
 export type UserActionOutcome =
     | { kind: "ok" }
     | { kind: "error"; message: string };
+
+// Create answers 201 with the new user, and the id is needed to set their roles.
+export type UserCreateOutcome =
+    | { kind: "ok"; id: string }
+    | { kind: "error"; message: string };
+

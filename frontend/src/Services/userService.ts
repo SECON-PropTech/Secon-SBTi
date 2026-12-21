@@ -1,4 +1,4 @@
-import type { User, UserActionOutcome, UserDetails, UsersOutcome } from "../types/user";
+import type { User, UserCreateOutcome, UserActionOutcome, UserDetails, UsersOutcome } from "../types/user";
 
 // Communicates with UsersController in the backend API
 
@@ -20,8 +20,26 @@ export async function getUsers(): Promise<UsersOutcome> {
 }
 
 // A null password creates the user without one, so they can't log in until a password is set.
-export function createUser(details: UserDetails, password: string | null): Promise<UserActionOutcome> {
-    return send("/api/users", "POST", { ...details, password });
+// Unlike the others this one reads the body, since the new id is needed to set their roles.
+export async function createUser(details: UserDetails, password: string | null): Promise<UserCreateOutcome> {
+    let response: Response;
+    try {
+        response = await fetch("/api/users", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...details, password }),
+        });
+    } catch {
+        return { kind: "error", message: serverUnreachable };
+    }
+
+    if (response.ok) {
+        const created = await response.json() as { id: string };
+        return { kind: "ok", id: created.id };
+    }
+
+    return { kind: "error", message: await errorMessage(response) };
 }
 
 export function updateUser(id: string, details: UserDetails): Promise<UserActionOutcome> {
