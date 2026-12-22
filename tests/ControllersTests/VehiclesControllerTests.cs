@@ -79,6 +79,8 @@ public class VehiclesControllerTests
     [InlineData("ABC12D", "ABC12D")]
     [InlineData(" abc 12d ", "ABC12D")]
     [InlineData("abc-123", "ABC123")]
+    [InlineData("abc\u2013123", "ABC123")]
+    [InlineData("abc\u2011123", "ABC123")]
     [InlineData("abc\u00a0123\t", "ABC123")]
     public async Task Create_saves_number_in_upper_case_without_spaces_and_hyphens(string sent, string saved)
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +42,8 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
     {
         // The same vehicle must always get the same number: "abc 123", "ABC-123" and "ABC123" are one vehicle.
         var registrationNumber = string.Concat((request.RegistrationNumber ?? "")
-            .Where(character => !char.IsWhiteSpace(character) && character != '-'))
+            .Where(character => !char.IsWhiteSpace(character) &&
+                char.GetUnicodeCategory(character) != UnicodeCategory.DashPunctuation))
             .ToUpperInvariant();
 
         // Checked here and not with [Required], since a lone "-" is also empty once cleaned.
