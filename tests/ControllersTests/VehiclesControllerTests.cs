@@ -1,10 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +59,105 @@ public class VehiclesControllerTests
             vehicles.GetRawText());
     }
 
+    [Theory]
+    [InlineData(false, null, HttpStatusCode.Unauthorized)]
+    [InlineData(true, null, HttpStatusCode.Forbidden)]
+    [InlineData(true, "ReadVehicles", HttpStatusCode.Forbidden)]
+    [InlineData(true, "WriteVehicles", HttpStatusCode.Created)]
+    public async Task Create_requires_WriteVehicles(bool loggedIn, string? permission, HttpStatusCode expectedStatus)
+    {
+        await using var app = await StartApi(permission);
+        using var client = CreateClient(app, loggedIn);
+
+        using var response = await client.PostAsJsonAsync("/api/vehicles", new { registrationNumber = "ABC123" });
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("ABC123", "ABC123")]
+    [InlineData("ABC12D", "ABC12D")]
+    [InlineData(" abc 12d ", "ABC12D")]
+    [InlineData("abc-123", "ABC123")]
+    [InlineData("abc\u00a0123\t", "ABC123")]
+    public async Task Create_saves_number_in_upper_case_without_spaces_and_hyphens(string sent, string saved)
+    {
+        await using var app = await StartApi("WriteVehicles");
+        using var client = CreateClient(app);
+
+        using var response = await client.PostAsJsonAsync("/api/vehicles", new { registrationNumber = sent });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(saved, (await SavedVehicles(app)).Single().RegistrationNumber);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"registrationNumber":null}""")]
+    [InlineData("""{"registrationNumber":""}""")]
+    [InlineData("""{"registrationNumber":"   "}""")]
+    [InlineData("""{"registrationNumber":" - "}""")]
+    public async Task Create_rejects_vehicle_without_registration_number(string json)
+    {
+        await using var app = await StartApi("WriteVehicles");
+        using var client = CreateClient(app);
+
+        using var response = await client.PostAsync(
+            "/api/vehicles", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        await AssertFieldError(response, "registrationNumber", "Ange ett registreringsnummer.");
+        Assert.Empty(await SavedVehicles(app));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Bil")]
+    [InlineData("Skåpbil")]
+    [InlineData("Buss")]
+    [InlineData("Lastbil")]
+    [InlineData("Grävmaskin")]
+    public async Task Create_saves_vehicle_type(string? vehicleType)
+    {
+        await using var app = await StartApi("WriteVehicles");
+        using var client = CreateClient(app);
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/vehicles", new { registrationNumber = "ABC123", vehicleType });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(vehicleType, (await SavedVehicles(app)).Single().VehicleType);
+    }
+
+    [Theory]
+    [InlineData("Båt")]
+    [InlineData("bil")]
+    [InlineData("")]
+    public async Task Create_rejects_unknown_vehicle_type(string vehicleType)
+    {
+        await using var app = await StartApi("WriteVehicles");
+        using var client = CreateClient(app);
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/vehicles", new { registrationNumber = "ABC123", vehicleType });
+
+        await AssertFieldError(
+            response, "vehicleType", "Välj Bil, Skåpbil, Buss, Lastbil eller Grävmaskin.");
+        Assert.Empty(await SavedVehicles(app));
+    }
+
+    private static async Task AssertFieldError(HttpResponseMessage response, string field, string message)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+        Assert.Equal([message], problem!.Errors[field]);
+    }
+
+    private static async Task<List<Vehicle>> SavedVehicles(WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Vehicles.ToListAsync();
+    }
+
     private static HttpClient CreateClient(WebApplication app, bool loggedIn = true)
     {
         var client = app.GetTestClient();
@@ -78,7 +180,11 @@ public class VehiclesControllerTests
         builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseInMemoryDatabase(databaseName));
         builder.Services.AddScoped<IPermissionService, PermissionService>();
         builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
-        builder.Services.AddControllers().AddApplicationPart(typeof(ProductsController).Assembly);
+        // Same as Program.cs: field names in validation errors follow the JSON names.
+        builder.Services
+            .AddControllers(options =>
+                options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
+            .AddApplicationPart(typeof(ProductsController).Assembly);
         builder.Services
             .AddAuthentication(HeaderAuthenticationHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(

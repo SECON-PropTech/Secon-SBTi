@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
+using SeconSbtiBackend.Models;
+using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.Controllers;
 
@@ -26,5 +28,36 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
             .OrderBy(vehicle => vehicle.RegistrationNumber)
             .Select(vehicle => new VehicleResponse(vehicle.RegistrationNumber, vehicle.VehicleType))
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// Registers a vehicle. 201 with the saved vehicle, 400 if the registration number is missing
+    /// or the vehicle type is unknown.
+    /// </summary>
+    [HasPermission(Permission.WriteVehicles)]
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateVehicleRequest request)
+    {
+        // The same vehicle must always get the same number: "abc 123", "ABC-123" and "ABC123" are one vehicle.
+        var registrationNumber = string.Concat((request.RegistrationNumber ?? "")
+            .Where(character => !char.IsWhiteSpace(character) && character != '-'))
+            .ToUpperInvariant();
+
+        // Checked here and not with [Required], since a lone "-" is also empty once cleaned.
+        if (registrationNumber == "")
+        {
+            return this.FieldValidationProblem("registrationNumber", "Ange ett registreringsnummer.");
+        }
+
+        dbContext.Vehicles.Add(new Vehicle
+        {
+            RegistrationNumber = registrationNumber,
+            VehicleType = request.VehicleType
+        });
+        await dbContext.SaveChangesAsync();
+
+        return StatusCode(
+            StatusCodes.Status201Created,
+            new VehicleResponse(registrationNumber, request.VehicleType));
     }
 }
