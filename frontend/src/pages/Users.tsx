@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { User, UserActionOutcome, UserDetails, UsersOutcome } from "../types/user";
+import type { Permissions, Role } from "../types/role";
 import { createUser, deleteUser, getUsers, removePassword, setPassword, updateUser } from "../Services/userService";
-import { emptyPermissions } from "../utils/permissions";
+import { createRole, getRoles, setUserRoles } from "../Services/roleService";
+import { definitionFor, emptyPermissions, permissionsFromRoles, roleNamesFor, 
+  samePermissions } from "../utils/permissions";
 import { Search, UserRoundPlus } from "lucide-react";
 import { getCurrentUser } from "../Services/authService";
 import "../components/Users/Users.css";
@@ -37,11 +40,25 @@ function Users() {
   const [panel, setPanel] = useState<{ userId: string | null } | null>(null);
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "delete" | "removePassword"; user: User } | null>(null);
+  
+  // Every role in the system, used to read the checkboxes out of each user's roleIds.
+  const [roles, setRoles] = useState<Role[]>([]);
 
+  // a panel can't be opened before the roles behind its boxes are known
   useEffect(() => {
-    getUsers().then(setList);
+    Promise.all([getUsers(), getRoles()]).then(([usersResult, rolesResult]) => {
+      if (rolesResult.kind === "ok") {
+        setRoles(rolesResult.data);
+      } else {
+        setMessage(rolesResult.message);
+      }
+
+      setList(usersResult);
+    });
+
     getCurrentUser().then((user) => setCurrentUserId(user?.id ?? null));
   }, []);
+
 
   // Clears the green highlight
   useEffect(() => {
@@ -70,6 +87,11 @@ function Users() {
   const panelUser = panel === null || panel.userId === null
     ? null
     : users.find((user) => user.id === panel.userId) ?? null;
+
+  const panelPermissions = useMemo(
+    () => (panelUser === null ? emptyPermissions() : permissionsFromRoles(panelUser.roleIds, roles)),
+    [panelUser, roles]
+  );
 
   // Plain text search over name and email
   const visible = useMemo(() => {
@@ -109,36 +131,123 @@ function Users() {
     setMessage(null);
   }
 
-  async function handleSaveUser(details: UserDetails, password: string | null, existing: User | null) {
-    if (existing !== null) {
-      const saved = await run(() => updateUser(existing.id, details));
+  // Makes sure every role in names exists, creating the ones that don't.
+  // Returns their ids, or null and a message when something failed.
+  // The list is fetched again because a role may have been created after the page loaded
+  async function resolveRoleIds(names: string[]): Promise<string[] | null> {
+    const current = await getRoles();
 
-      if (saved !== null) {
-        setPanel(null);
-        setFlashId(existing.id);
-      }
-
-      return;
+    if (current.kind === "error") {
+      setMessage(current.message);
+      return null;
     }
 
-    const saved = await run(() => createUser(details, password));
+    let known = current.data;
+    const ids: string[] = [];
 
-    if (saved === null) {
+    for (const name of names) {
+      const existing = known.find((role) => role.name === name);
+
+      if (existing !== undefined) {
+        ids.push(existing.id);
+        continue;
+      }
+
+      const definition = definitionFor(name);
+
+      if (definition === undefined) {
+        setMessage("Rollen " + name + " saknas och kunde inte skapas.");
+        return null;
+      }
+
+      const created = await createRole(definition);
+
+      if (created.kind === "error") {
+        setMessage(created.message);
+        return null;
+      }
+
+      known = [...known, created.role];
+      ids.push(created.role.id);
+    }
+
+    setRoles(known);
+    return ids;
+  }
+
+  // Saves the user first then their roles since a new user has no id until they exist.
+  async function handleSaveUser(
+    details: UserDetails,
+    password: string | null,
+    existing: User | null,
+    permissions: Permissions,
+  ) {
+    setIsWorking(true);
+    setMessage(null);
+
+    let userId: string;
+
+    if (existing === null) {
+      const created = await createUser(details, password);
+
+      if (created.kind === "error") {
+        setList(await getUsers());
+        setIsWorking(false);
+        setMessage(created.message);
+        return;
+      }
+
+      userId = created.id;
+    } else {
+      const updated = await updateUser(existing.id, details);
+
+      if (updated.kind === "error") {
+        setList(await getUsers());
+        setIsWorking(false);
+        setMessage(updated.message);
+        return;
+      }
+
+      userId = existing.id;
+    }
+
+    let hasRoleError = false;
+
+    // Untouched boxes are not sent, changing a name never replaces someones role
+    if (!samePermissions(permissions, panelPermissions)) {
+      const roleIds = await resolveRoleIds(roleNamesFor(permissions));
+
+      if (roleIds === null) {
+        hasRoleError = true;
+      } else {
+        const saved = await setUserRoles(userId, roleIds);
+
+        if (saved.kind === "error") {
+          setMessage(saved.message);
+          hasRoleError = true;
+        }
+      }
+    }
+
+    setList(await getUsers());
+    setIsWorking(false);
+
+    if (hasRoleError) {
+      setPanel({ userId });
       return;
     }
 
     setPanel(null);
-    setToast({
-      title: fullName(details) + " skapad",
-      description: password === null ? "Kan logga in när ett lösenord satts." : "Kan logga in direkt.",
-    });
+    setFlashId(userId);
 
-    const created = saved.find((user) => user.email !== null && user.email.toLowerCase() === details.email.toLowerCase());
-
-    if (created !== undefined) {
-      setFlashId(created.id);
+    if (existing === null) {
+      setToast({
+        title: fullName(details) + " skapad",
+        description: password === null ? "Kan logga in när ett lösenord satts." : "Kan logga in direkt.",
+      });
     }
   }
+
 
   async function handleSetPassword(user: User, password: string) {
     const saved = await run(() => setPassword(user.id, password));
@@ -277,7 +386,7 @@ function Users() {
                 user={panelUser}
                 users={users}
                 isMe={panelUser !== null && panelUser.id === currentUserId}
-                initialPermissions={emptyPermissions()}
+                initialPermissions={panelPermissions}
                 isWorking={isWorking}
                 error={message}
                 onClose={closePanel}
