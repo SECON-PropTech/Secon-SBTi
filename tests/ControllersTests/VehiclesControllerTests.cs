@@ -82,7 +82,10 @@ public class VehiclesControllerTests
     [InlineData("abc\u2013123", "ABC123")]
     [InlineData("abc\u2011123", "ABC123")]
     [InlineData("abc\u00a0123\t", "ABC123")]
-    public async Task Create_saves_number_in_upper_case_without_spaces_and_hyphens(string sent, string saved)
+    [InlineData("abc\u200b123", "ABC123")]
+    [InlineData("abc\u2212123", "ABC123")]
+    [InlineData("abc.123", "ABC123")]
+    public async Task Create_saves_number_in_upper_case_with_only_letters_and_digits(string sent, string saved)
     {
         await using var app = await StartApi("WriteVehicles");
         using var client = CreateClient(app);
@@ -99,6 +102,7 @@ public class VehiclesControllerTests
     [InlineData("""{"registrationNumber":""}""")]
     [InlineData("""{"registrationNumber":"   "}""")]
     [InlineData("""{"registrationNumber":" - "}""")]
+    [InlineData("""{"registrationNumber":"\u200b"}""")]
     public async Task Create_rejects_vehicle_without_registration_number(string json)
     {
         await using var app = await StartApi("WriteVehicles");
