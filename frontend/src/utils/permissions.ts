@@ -33,14 +33,14 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
             "ImportVismaGoods", "ImportMobigo", "ManageRoles", "ManageUsers",
             "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311",
             "ManageProductGroups", "ReadScope312", "WriteScope312",
-            "ViewImports", "ManageImports",
+            "ViewImports", "ManageImports", "ManageServiceAccounts",
         ],
     },
     {
         name: REPORTER_ROLE,
         // ManageImports goes with ViewImports, since reverting is done from the list.
-        description: "Ladda upp underlag och ångra importer.",
-        permissions: ["ImportVismaGoods", "ImportMobigo", "ViewImports", "ManageImports"],
+        description: "Ladda upp underlag, ångra importer och hantera tjänstekonton.",
+        permissions: ["ImportVismaGoods", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts"],
     },
     { name: READ_ROLE["3.1"], description: "Läsa köpta varor och tjänster.", permissions: ["ReadScope31"] },
     { name: EDIT_ROLE["3.1"], description: "Redigera köpta varor och tjänster.", permissions: ["WriteScope31"] },
