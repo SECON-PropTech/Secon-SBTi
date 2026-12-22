@@ -173,11 +173,12 @@ export default function Scope31Overview() {
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setServicesResult({
+          setServicesResult((current) => ({
             year: selectedPeriod,
-            rows: [],
+            //keep the current year's rows mounted when a refresh fails.
+            rows: current?.year === selectedPeriod ? current.rows : [],
             error: error instanceof Error ? error.message : "Kunde inte hämta tjänster.",
-          });
+          }));
         }
       }
     }
@@ -723,19 +724,23 @@ export default function Scope31Overview() {
           </p>
         )}
 
+        {activeTab === "services" && currentServices?.error && (
+          <div className="alert alert-danger" role="alert">
+            {currentServices.error}
+          </div>
+        )}
+
         {activeTab === "services" && (
           currentServices === null ? (
             <p className="text-secondary mb-0" role="status">Hämtar tjänster…</p>
-          ) : currentServices.error ? (
-            <div className="alert alert-danger mb-0" role="alert">
-              {currentServices.error}
-            </div>
           ) : visibleServices.length === 0 && serviceEditor === null ? (
-            <p className="py-5 text-center text-secondary mb-0">
-              {servicesCount === 0
-                ? `Inga registreringar för ${selectedPeriod}.`
-                : "Inga rader matchar filtret."}
-            </p>
+            currentServices.error ? null : (
+              <p className="py-5 text-center text-secondary mb-0">
+                {servicesCount === 0
+                  ? `Inga registreringar för ${selectedPeriod}.`
+                  : "Inga rader matchar filtret."}
+              </p>
+            )
           ) : (
             <PurchasedServicesTable
               year={selectedPeriod}
