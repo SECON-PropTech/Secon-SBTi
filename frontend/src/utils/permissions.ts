@@ -38,9 +38,12 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
     },
     {
         name: REPORTER_ROLE,
-        // ManageImports goes with ViewImports, since reverting is done from the list.
-        description: "Ladda upp underlag, ångra importer och hantera tjänstekonton.",
-        permissions: ["ImportVismaGoods", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts"],
+        description: "Läsa, redigera, importera och hantera tjänstekonton.",
+        permissions: [
+            "ImportVismaGoods", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts",
+            "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311", "ReadScope312", "WriteScope312",
+        ],
+
     },
     { name: READ_ROLE["3.1"], description: "Läsa köpta varor och tjänster.", permissions: ["ReadScope31"] },
     { name: EDIT_ROLE["3.1"], description: "Redigera köpta varor och tjänster.", permissions: ["WriteScope31"] },
@@ -82,9 +85,9 @@ export function permissionsFromRoles(roleIds: string[], roles: Role[]): Permissi
     return permissions;
 }
 
-// What the grid shows. An administrator covers every scope whatever the boxes say.
+// What the grid shows. Administrators and reporters cover every scope
 export function scopeLevel(permissions: Permissions, code: ScopeCode): ScopeLevel {
-    if (permissions.isAdmin) {
+    if (permissions.isAdmin || permissions.isReporter) {
         return "edit";
     }
 
@@ -105,18 +108,19 @@ export function setScopeRead(permissions: Permissions, code: ScopeCode, on: bool
     return { ...permissions, scopes: { ...permissions.scopes, [code]: on ? "read" : "none" } };
 }
 
-// The roles to save. Administratör already covers everything the others would give,
-// so it is sent on its own.
+// The roles to save. Administratör and Rapportör already cover every scope,
+// so they are sent on their own.
 export function roleNamesFor(permissions: Permissions): string[] {
     if (permissions.isAdmin) {
         return [ADMIN_ROLE];
     }
 
+    if (permissions.isReporter) {
+        return [REPORTER_ROLE];
+    }
+
     const names: string[] = [];
 
-    if (permissions.isReporter) {
-        names.push(REPORTER_ROLE);
-    }
 
     for (const scope of SCOPES) {
         const level = permissions.scopes[scope.code];
