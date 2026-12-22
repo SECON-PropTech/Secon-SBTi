@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
@@ -32,7 +33,7 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
 
     /// <summary>
     /// Registers a vehicle. 201 with the saved vehicle, 400 if the registration number is missing
-    /// or the vehicle type is unknown.
+    /// or already registered, or the vehicle type is unknown.
     /// </summary>
     [HasPermission(Permission.WriteVehicles)]
     [HttpPost]
@@ -54,7 +55,17 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
             RegistrationNumber = registrationNumber,
             VehicleType = request.VehicleType
         });
-        await dbContext.SaveChangesAsync();
+
+        // The registration number is the primary key, so the database stops duplicates.
+        try
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return this.FieldValidationProblem("registrationNumber", "Registreringsnumret är redan registrerat.");
+        }
 
         return StatusCode(
             StatusCodes.Status201Created,
