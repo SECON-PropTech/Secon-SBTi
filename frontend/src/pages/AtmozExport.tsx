@@ -99,10 +99,10 @@ function AtmozExport({ onBack }: Props) {
             </div>
         </div>
 
-            {/* The key starts the section fresh, so a "copied" message never belongs to another year or format. */}
-            <AtmozExportPanel key={`${year}-${decimalSeparator}`} year={year} decimalSeparator={decimalSeparator} />
-        </div>
-    );
+        {/* The key starts the section fresh, so a "copied" message never belongs to another year or format. */}
+        <AtmozExportPanel key={`${year}-${decimalSeparator}`} year={year} decimalSeparator={decimalSeparator} />
+    </div>
+);
 }
 
 export default AtmozExport;

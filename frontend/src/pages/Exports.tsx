@@ -77,10 +77,12 @@ function Exports({ onSelect }: Props) {
                         <div className="fw-medium">
                             3.12 Slutbehandling av sålda produkter
                         </div>
-                        <div className="text-muted small">Kommer snart</div>
+                        <div className="text-muted small">
+                            Exportera till Atmoz-excel
+                        </div>
                     </div>
 
-                    <button type="button" className="exports-button" disabled>
+                    <button type="button" className="exports-button" onClick={() => onSelect("atmoz-scope312-export")}>
                         <Download size={16} />
                         Exportera
                     </button>
