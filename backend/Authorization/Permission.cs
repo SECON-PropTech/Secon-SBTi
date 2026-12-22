@@ -49,4 +49,10 @@ public enum Permission
 
     /// <summary>Choose which Visma accounts count as purchased services, and the service category each is reported in.</summary>
     ManageServiceAccounts,
+
+    /// <summary>Read vehicles.</summary>
+    ReadVehicles,
+
+    /// <summary>Register vehicles.</summary>
+    WriteVehicles,
 }
