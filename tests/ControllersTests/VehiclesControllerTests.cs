@@ -115,6 +115,20 @@ public class VehiclesControllerTests
         Assert.Empty(await SavedVehicles(app));
     }
 
+    [Fact]
+    public async Task Create_rejects_registration_number_over_20_characters()
+    {
+        await using var app = await StartApi("WriteVehicles");
+        using var client = CreateClient(app);
+
+        using var response = await client.PostAsJsonAsync(
+            "/api/vehicles", new { registrationNumber = new string('A', 21) });
+
+        await AssertFieldError(
+            response, "registrationNumber", "Registreringsnumret får vara högst 20 tecken.");
+        Assert.Empty(await SavedVehicles(app));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("Bil")]

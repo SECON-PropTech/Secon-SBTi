@@ -32,8 +32,8 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
     }
 
     /// <summary>
-    /// Registers a vehicle. 201 with the saved vehicle, 400 if the registration number is missing
-    /// or already registered, or the vehicle type is unknown.
+    /// Registers a vehicle. 201 with the saved vehicle, 400 if the registration number is missing,
+    /// too long or already registered, or the vehicle type is unknown.
     /// </summary>
     [HasPermission(Permission.WriteVehicles)]
     [HttpPost]

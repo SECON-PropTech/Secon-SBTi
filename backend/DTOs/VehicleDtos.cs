@@ -7,6 +7,7 @@ namespace SeconSbtiBackend.DTOs;
 /// </summary>
 public record CreateVehicleRequest
 {
+    [StringLength(20, ErrorMessage = "Registreringsnumret får vara högst 20 tecken.")]
     public string? RegistrationNumber { get; init; }
 
     /// <summary>
