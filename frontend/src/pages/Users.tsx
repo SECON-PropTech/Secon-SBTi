@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { User, UserActionOutcome, UserDetails, UsersOutcome } from "../types/user";
 import { createUser, deleteUser, getUsers, removePassword, setPassword, updateUser } from "../Services/userService";
+import { emptyPermissions } from "../utils/permissions";
 import { Search, UserRoundPlus } from "lucide-react";
 import { getCurrentUser } from "../Services/authService";
 import "../components/Users/Users.css";
@@ -276,6 +277,7 @@ function Users() {
                 user={panelUser}
                 users={users}
                 isMe={panelUser !== null && panelUser.id === currentUserId}
+                initialPermissions={emptyPermissions()}
                 isWorking={isWorking}
                 error={message}
                 onClose={closePanel}

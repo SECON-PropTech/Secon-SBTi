@@ -737,3 +737,118 @@
     border-color: var(--users-danger);
 }
 
+/*        ROLES AND PERMISSIONS       */
+
+.users-checkbox {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--secon-blue);
+    border-radius: 4px;
+    background-color: var(--surface);
+    cursor: pointer;
+}
+
+.users-checkbox:checked {
+    background-color: var(--secon-blue);
+}
+
+.users-checkbox:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.users-checkbox:focus-visible {
+    outline: 2px solid var(--secon-blue);
+    outline-offset: 2px;
+}
+
+.users-checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.users-role-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.users-role-row .users-checkbox {
+    margin-top: 2px;
+}
+
+.users-role-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.users-role-row .users-hint {
+    margin: 2px 0 0;
+}
+
+.users-scope-block {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    transition: opacity 0.15s;
+}
+
+.users-scope-block-locked {
+    opacity: 0.5;
+}
+
+.users-scope-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px 64px;
+    align-items: center;
+    gap: 10px 8px;
+    font-size: 0.875rem;
+}
+
+.users-scope-heading {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.users-scope-heading-center {
+    text-align: center;
+}
+
+.users-scope-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.users-scope-pill {
+    flex-shrink: 0;
+    width: 40px;
+    padding: 2px 0;
+    border-radius: 4px;
+    background-color: var(--bg);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.users-scope-cell {
+    display: flex;
+    justify-content: center;
+}
+
+
