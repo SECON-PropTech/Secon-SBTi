@@ -544,6 +544,8 @@
 
 .scope31 .scope31__row-field-account {
   max-width: 7rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The comment sits in the fold-out and may use the whole width. */
@@ -678,4 +680,55 @@
   .scope31 .scope31__form-panel {
     padding: 1rem;
   }
+}
+
+
+.scope31 .scope31__supplier-summary {
+  color: var(--text);
+  background-color: var(--secon-blue-light-background);
+  transition: background-color 0.15s;
+}
+
+.scope31 .scope31__supplier-summary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--secon-blue-light-background) 85%, var(--secon-blue));
+}
+
+.scope31 .scope31__supplier-summary:focus-visible {
+  outline: 2px solid var(--secon-blue);
+  outline-offset: 2px;
+}
+
+.scope31 .scope31__supplier-allocation {
+  margin-bottom: 1rem;
+}
+
+.scope31 .scope31__supplier-allocation .scope31__bar {
+  height: 14px;
+}
+
+.scope31 .scope31__supplier-allocation .scope31__allocation {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.scope31 .scope31__allocation-sum-valid {
+  color: var(--scope31-green);
+}
+
+.scope31 .scope31__supplier-scroll {
+  max-height: 27rem;
+  overflow: auto;
+  scroll-padding-top: 3.5rem;
+}
+
+.scope31 .scope31__supplier-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+/* lifts the sticky actions cell while its tooltip is visible. */
+.scope31 .scope31__supplier-scroll tbody .scope31__actions-cell:has(.energy-tooltip:hover) {
+  z-index: 2;
 }

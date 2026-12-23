@@ -3,6 +3,7 @@ import { ChevronDown, ChevronsDown, Plus } from "lucide-react";
 
 import PurchaseForm from "./PurchaseForm";
 import PurchaseTable from "./PurchaseTable";
+import SupplierPurchaseGroups from "./SupplierPurchaseGroups";
 import { PurchaseAllocation } from "./PurchaseDetails";
 import SupplierAllocationForm from "./SupplierAllocationForm";
 import AnnualPurchaseSummary from "./AnnualPurchaseSummary";
@@ -55,6 +56,10 @@ function toPurchaseRow(good: Purchase): DemoPurchase {
 
 // The id of the unsaved row that "Lägg till vara" puts at the top of the table.
 const NEW_ROW_ID = "new-row";
+
+function supplierGroupId(purchase: DemoPurchase) {
+  return "supplier:" + purchase.data.supplierId;
+}
 
 /** Displays and manages purchased goods and services for a reporting year. */
 export default function Scope31Overview() {
@@ -310,6 +315,7 @@ export default function Scope31Overview() {
           );
         });
 
+        setExpandedIds((current) => new Set(current).add(supplierGroupId(savedPurchase)));
         setSavedId(savedPurchase.id);
         window.setTimeout(() => setSavedId(null), 1200);
         setReportReloadCount((count) => count + 1);
@@ -453,15 +459,34 @@ export default function Scope31Overview() {
     });
   }
 
-  const allExpanded =
-    visiblePurchases.length > 0 &&
-    visiblePurchases.every((purchase) => expandedIds.has(purchase.id));
+  const goodsGroups = new Map<string, DemoPurchase[]>();
+  if (activeTab === "goods") {
+    for (const purchase of visiblePurchases) {
+      if (purchase.id === NEW_ROW_ID) continue;
+
+      const id = supplierGroupId(purchase);
+      const group = goodsGroups.get(id);
+      if (group) group.push(purchase);
+      else goodsGroups.set(id, [purchase]);
+    }
+  }
+
+  const visibleGroupIds = [...goodsGroups.keys()];
+  const allExpanded = visibleGroupIds.length > 0 &&
+    visibleGroupIds.every((id) => expandedIds.has(id));
 
   function toggleAll() {
-    setExpandedIds(allExpanded
-      ? new Set()
-      : new Set(visiblePurchases.map((purchase) => purchase.id)));
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      for (const id of visibleGroupIds) {
+        if (allExpanded) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
   }
+
+  const VisiblePurchaseTable = activeTab === "goods" ? SupplierPurchaseGroups : PurchaseTable;
 
   const purchaseForm = isFormOpen && inlineEditingId === null ? (
     <PurchaseForm
@@ -608,7 +633,8 @@ export default function Scope31Overview() {
               aria-label={allExpanded ? "Fäll ihop alla" : "Fäll ut alla"}
               aria-expanded={allExpanded}
               className="scope31__fold-button"
-              onClick={toggleAll}
+              disabled={navigationDisabled || visibleGroupIds.length === 0}
+            onClick={toggleAll}
             >
               <ChevronsDown size={18} className="scope31__fold-icon" />
             </button>
@@ -616,9 +642,12 @@ export default function Scope31Overview() {
         </div>
 
         {visiblePurchases.length > 0 && (
-          <PurchaseTable
+          <VisiblePurchaseTable
             key={`${activeTab}-${selectedPeriod}`}
             purchases={visiblePurchases}
+            groups={goodsGroups}
+            draftId={NEW_ROW_ID}
+            isFiltered={onlyMissing}
             suppliers={suppliers}
             activeTab={activeTab}
             expandedIds={expandedIds}
@@ -633,7 +662,7 @@ export default function Scope31Overview() {
             renderAllocation={(purchase) => (
               <PurchaseAllocation
                 purchase={purchase}
-                canEditAllocation={!isSaving && Boolean(purchase.data.supplierId)}
+                canEditAllocation={!navigationDisabled && Boolean(purchase.data.supplierId)}
                 onEditAllocation={() => {
                   setMessage("");
                   setAllocationEditingId(purchase.id);
