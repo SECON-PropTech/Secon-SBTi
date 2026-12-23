@@ -11,6 +11,7 @@ import {
   type PurchasedServiceResponse,
 } from "../../Services/purchasedServicesService";
 
+import SupplierPurchaseGroups from "./SupplierPurchaseGroups";
 import { PurchaseAllocation } from "./PurchaseDetails";
 import SupplierAllocationForm from "./SupplierAllocationForm";
 import AnnualPurchaseSummary from "./AnnualPurchaseSummary";
@@ -63,6 +64,10 @@ function toPurchaseRow(good: Purchase): DemoPurchase {
 
 // The id of the unsaved row that "Lägg till vara" puts at the top of the table.
 const NEW_ROW_ID = "new-row";
+
+function supplierGroupId(purchase: DemoPurchase) {
+  return "supplier:" + purchase.data.supplierId;
+}
 
 /** Displays and manages purchased goods and services for a reporting year. */
 export default function Scope31Overview() {
@@ -354,6 +359,7 @@ export default function Scope31Overview() {
           );
         });
 
+        setExpandedIds((current) => new Set(current).add(supplierGroupId(savedPurchase)));
         setSavedId(savedPurchase.id);
         window.setTimeout(() => setSavedId(null), 1200);
         setReportReloadCount((count) => count + 1);
@@ -503,16 +509,37 @@ export default function Scope31Overview() {
     });
   }
 
+  const goodsGroups = new Map<string, DemoPurchase[]>();
+  if (activeTab === "goods") {
+    for (const purchase of visiblePurchases) {
+      if (purchase.id === NEW_ROW_ID) continue;
+
+      const id = supplierGroupId(purchase);
+      const group = goodsGroups.get(id);
+      if (group) group.push(purchase);
+      else goodsGroups.set(id, [purchase]);
+    }
+  }
+
   const visibleRowIds = activeTab === "services"
     ? visibleServices.map(serviceRowId)
-    : visiblePurchases.map((purchase) => purchase.id);
+    : [...goodsGroups.keys()];
 
   const allExpanded = visibleRowIds.length > 0 &&
     visibleRowIds.every((id) => expandedIds.has(id));
 
   function toggleAll() {
-    setExpandedIds(allExpanded ? new Set() : new Set(visibleRowIds));
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      for (const id of visibleRowIds) {
+        if (allExpanded) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
   }
+
+  const VisiblePurchaseTable = activeTab === "goods" ? SupplierPurchaseGroups : PurchaseTable;
 
   const purchaseForm = isFormOpen && inlineEditingId === null ? (
     <PurchaseForm
@@ -663,9 +690,12 @@ export default function Scope31Overview() {
         </div>
 
         {activeTab === "goods" && !isLoading && !loadError && visiblePurchases.length > 0 && (
-          <PurchaseTable
+          <VisiblePurchaseTable
             key={`${activeTab}-${selectedPeriod}`}
             purchases={visiblePurchases}
+            groups={goodsGroups}
+            draftId={NEW_ROW_ID}
+            isFiltered={onlyMissing}
             suppliers={suppliers}
             activeTab={activeTab}
             expandedIds={expandedIds}
@@ -680,7 +710,7 @@ export default function Scope31Overview() {
             renderAllocation={(purchase) => (
               <PurchaseAllocation
                 purchase={purchase}
-                canEditAllocation={!isSaving && Boolean(purchase.data.supplierId)}
+                canEditAllocation={!navigationDisabled && Boolean(purchase.data.supplierId)}
                 onEditAllocation={() => {
                   setMessage("");
                   setAllocationEditingId(purchase.id);

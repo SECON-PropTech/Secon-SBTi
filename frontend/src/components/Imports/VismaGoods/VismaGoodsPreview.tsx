@@ -7,6 +7,9 @@ const blockerTexts: Record<string, string> = {
   FileAlreadyImported: "Filen har redan importerats.",
   ReconciliationFailed: "Summorna i filen stämmer inte, se avvikelserna nedan.",
   DuplicateInvoiceNumber: "Samma fakturanummer (LevFktnr) finns på flera rader för samma konto i filen.",
+  AccountsAlreadyRegisteredAsServices:
+    "Några av kontona är redan registrerade som köpta tjänster för samma tid, så kostnaderna skulle räknas dubbelt. " +
+    "Exportera huvudboken utan dem, eller ångra importen av resultatrapporten.",
   NothingToImport: "Filen innehåller inga leverantörsfakturor som inte redan är importerade.",
 };
 
@@ -65,6 +68,9 @@ function VismaGoodsPreview({ result, isImported }: VismaGoodsPreviewProps) {
             {blockerTexts[code] ?? code}
             {code === "FileAlreadyImported" && result.previousImport && (
             <> Importerad {new Date(result.previousImport.importedAt).toLocaleString("sv-SE")} av {result.previousImport.importedBy}.</>
+            )}
+            {code === "AccountsAlreadyRegisteredAsServices" && (
+            <> Konton: {result.accountsWithServices.join(", ")}.</>
             )}
         </div>
     ))}

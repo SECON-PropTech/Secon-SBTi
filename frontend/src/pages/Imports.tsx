@@ -16,9 +16,9 @@ const importSources = [
     },
     {
         id: "visma-services",
-        name: "Visma",
+        name: "Visma - resultatrapport",
         description: "Köpta tjänster",
-        available: false,
+        available: true,
     },
     {
         id: "mobigo",
@@ -96,6 +96,9 @@ function Imports({ onSelect }: Props) {
                         onClick={() => {
                             if (source.id === "visma-goods") {
                                 onSelect("visma-goods")
+                            }
+                            if (source.id === "visma-services") {
+                                onSelect("visma-services")
                             }
                                 if (source.id === "mobigo") {
                                 onSelect("mobigo")
