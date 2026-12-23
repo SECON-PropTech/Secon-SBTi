@@ -145,4 +145,77 @@ public class EnergyConsumptionCalculatorTests
 
         report.Groups.Single().SharePercent.Should().Be(0);
     }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure complete products are summed per group, and products missing data or a group are left out.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_sums_complete_products_per_group()
+    {
+        var rows = EnergyConsumptionCalculator.BuildAtmozRows(CreateSampleReport().Products);
+
+        rows.Should().ContainSingle().Which.Should().Be(new AtmozScope311Row(
+            "Secon", null, null, null, "Fläktar", "Energiförbrukning", 4000, "kWh", "Uppskattat",
+            "5 st sålda, livslängd 10 år"));
+    }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure the comment shows a lifetime range, with Swedish decimals and no trailing zeros.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_comment_shows_lifetime_range()
+    {
+        var report = EnergyConsumptionCalculator.BuildReport(2025,
+        [
+            (CreateProduct("Fläkt kort", 50, 10.00m, FansGroup), 4.00m),
+            (CreateProduct("Fläkt lång", 50, 12.5m, FansGroup), 1)
+        ]);
+
+        EnergyConsumptionCalculator.BuildAtmozRows(report.Products).Single().Comment
+            .Should().Be("5 st sålda, livslängd 10–12,5 år");
+    }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure lifetimes that look the same once rounded give one value, never "10–10 år".
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_comment_shows_one_lifetime_when_rounded_lifetimes_match()
+    {
+        var report = EnergyConsumptionCalculator.BuildReport(2025,
+        [
+            (CreateProduct("Fläkt A", 50, 10.001m, FansGroup), 1),
+            (CreateProduct("Fläkt B", 50, 10.004m, FansGroup), 1)
+        ]);
+
+        EnergyConsumptionCalculator.BuildAtmozRows(report.Products).Single().Comment
+            .Should().Be("2 st sålda, livslängd 10 år");
+    }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure measured and estimated products in the same group become separate rows.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_splits_measured_and_estimated()
+    {
+        var measured = CreateProduct("Fläkt M", 50, 10, FansGroup);
+        measured.MeasurementQuality = "measured";
+        var report = EnergyConsumptionCalculator.BuildReport(2025,
+            [(measured, 1), (CreateProduct("Fläkt E", 50, 10, FansGroup), 2)]);
+
+        var rows = EnergyConsumptionCalculator.BuildAtmozRows(report.Products);
+
+        rows.Select(row => (row.MeasuredOrEstimated, row.ActivityData))
+            .Should().Equal(("Uppmätt", 500m), ("Uppskattat", 1000m));
+    }
+
+    /// <summary>
+    /// Tests the BuildAtmozRows method to make sure products with no energy use give no row.
+    /// </summary>
+    [Fact]
+    public void BuildAtmozRows_leaves_out_products_without_energy_use()
+    {
+        var report = EnergyConsumptionCalculator.BuildReport(2025, [(CreateProduct("Passiv del", 0, null, FansGroup), 5)]);
+
+        EnergyConsumptionCalculator.BuildAtmozRows(report.Products).Should().BeEmpty();
+    }
 }

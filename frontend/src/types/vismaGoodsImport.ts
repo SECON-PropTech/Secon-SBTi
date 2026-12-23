@@ -27,6 +27,7 @@ export type VismaGoodsImportResponse = {
     toImport: VismaGoodsRowsSummary;
     alreadyImported: VismaGoodsRowsSummary;
     withoutSupplier: VismaGoodsRowsSummary;
+    accountsWithServices: string[];
     newSuppliers: string[];
     rowsWithoutSupplier: VismaGoodsRow[];
     importBatchId: string | null;

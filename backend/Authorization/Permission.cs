@@ -11,6 +11,9 @@ public enum Permission
     /// <summary>Import supplier invoices from a Visma general ledger (huvudbok) export, any account.</summary>
     ImportVismaGoods,
 
+    /// <summary>Import purchased services from a Visma income statement (resultatrapport) export.</summary>
+    ImportVismaServices,
+
     /// <summary>Import material lines from Mobigo.</summary>
     ImportMobigo,
 
@@ -49,4 +52,10 @@ public enum Permission
 
     /// <summary>Choose which Visma accounts count as purchased services, and the service category each is reported in.</summary>
     ManageServiceAccounts,
+
+    /// <summary>Read vehicles.</summary>
+    ReadVehicles,
+
+    /// <summary>Register vehicles.</summary>
+    WriteVehicles,
 }

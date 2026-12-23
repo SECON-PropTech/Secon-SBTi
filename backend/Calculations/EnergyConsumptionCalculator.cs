@@ -1,3 +1,4 @@
+using System.Globalization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Models;
 
@@ -121,6 +122,53 @@ public static class EnergyConsumptionCalculator
             ProductCount: rowsInGroup.Count,
             IncompleteCount: rowsInGroup.Count(productRow => productRow.Missing.Count > 0));
     }
+
+    private static readonly CultureInfo Swedish = CultureInfo.GetCultureInfo("sv-SE");
+
+    private static readonly StringComparer SwedishOrder = StringComparer.Create(Swedish, ignoreCase: true);
+
+    /// <summary>
+    /// Rows for the Atmoz tab "3.11 Användning av sålda prod.": one per product group and measurement quality.
+    /// Only complete products with energy use count; products missing data are left out here.
+    /// </summary>
+    public static List<AtmozScope311Row> BuildAtmozRows(IEnumerable<EnergyProductRow> products)
+    {
+        return products
+            .Where(product => product.Missing.Count == 0 && product.ActivityKwh > 0)
+            .GroupBy(product => (product.GroupId, product.GroupName, Measured: product.MeasurementQuality == "measured"))
+            .Select(group => new AtmozScope311Row(
+                OrgLevel1: "Secon",
+                OrgLevel2: null,
+                OrgLevel3: null,
+                Country: null,
+                ProductType: group.Key.GroupName!,
+                Usage: "Energiförbrukning",
+                ActivityData: group.Sum(product => product.ActivityKwh!.Value),
+                Unit: "kWh",
+                // Anything not explicitly measured is reported as estimated, so only list values reach Atmoz.
+                MeasuredOrEstimated: group.Key.Measured ? "Uppmätt" : "Uppskattat",
+                Comment: AtmozComment(group.ToList())))
+            .OrderBy(row => row.ProductType, SwedishOrder)
+            .ThenBy(row => row.MeasuredOrEstimated, SwedishOrder)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Shows how the kWh was reached, e.g. "15 st sålda, livslängd 10–15 år".
+    /// Only called for complete products with energy use, so every lifetime is set.
+    /// </summary>
+    private static string AtmozComment(List<EnergyProductRow> products)
+    {
+        // Compared after formatting, so 10,001 and 10,004 give "10" and not "10–10".
+        var shortest = Format(products.Min(product => product.LifetimeYears!.Value));
+        var longest = Format(products.Max(product => product.LifetimeYears!.Value));
+        var lifetime = shortest == longest ? shortest : $"{shortest}–{longest}";
+
+        return $"{Format(products.Sum(product => product.Quantity))} st sålda, livslängd {lifetime} år";
+    }
+
+    // "0.##" drops trailing zeros that decimals from the database keep (15.00 -> 15).
+    private static string Format(decimal value) => value.ToString("0.##", Swedish);
 
     /// <summary>
     /// A part's share of the total in percent, rounded to two decimals.
