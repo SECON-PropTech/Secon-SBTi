@@ -370,6 +370,7 @@ function Users() {
                             key={user.id}
                             user={user}
                             isMe={user.id === currentUserId}
+                            permissions={permissionsFromRoles(user.roleIds, roles)}
                             isFlashing={user.id === flashId}
                             isWorking={isWorking}
                             onEdit={() => setPanel({ userId: user.id })}

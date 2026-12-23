@@ -1,5 +1,7 @@
 import { UserRoundPen } from "lucide-react";
 import type { User } from "../../types/user";
+import type { Permissions } from "../../types/role";
+import PermissionBadges from "./PermissionBadges";
 import Initials from "./Initials";
 import StatusText from "./StatusText";
 import UserCardMenu from "./UserCardMenu";
@@ -7,6 +9,7 @@ import UserCardMenu from "./UserCardMenu";
 type Props = {
     user: User;
     isMe: boolean;
+    permissions: Permissions;
     isFlashing: boolean;
     isWorking: boolean;
     onEdit: () => void;
@@ -16,7 +19,8 @@ type Props = {
 };
 
 // One user as a card in the grid.
-function UserCard({ user, isMe, isFlashing, isWorking, onEdit, onPassword, onRemovePassword, onDelete }: Props) {
+function UserCard({ user, isMe, permissions, isFlashing, isWorking, onEdit, 
+    onPassword, onRemovePassword, onDelete }: Props) {
     return (
         <div className={isFlashing ? "users-card users-card-flash" : "users-card"}>
             <div className="users-card-actions">
@@ -54,6 +58,11 @@ function UserCard({ user, isMe, isFlashing, isWorking, onEdit, onPassword, onRem
             <div className="users-card-status">
                 <StatusText isActivated={user.isActivated}/>
             </div>
+            
+            <div className="users-card-badges">
+                <PermissionBadges permissions={permissions}/>
+            </div>
+
         </div>
     );
 }

@@ -851,4 +851,49 @@
     justify-content: center;
 }
 
+.users-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.users-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.users-badge-read {
+    background-color: #e8f0fa;
+    color: #486491;
+}
+
+.users-badge-edit {
+    background-color: #d0ddf0;
+    color: #294778;
+}
+
+.users-badge-reporter {
+    background-color: #bdd0eb;
+    color: #153160;
+}
+
+.users-badge-admin {
+    background-color: #526d91;
+    color: white;
+}
+
+.users-badge-empty {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+
 
