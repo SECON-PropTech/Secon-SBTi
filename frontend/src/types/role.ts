@@ -3,6 +3,7 @@
 // The names of the permission enum in the backend
 export type Permission =
 | "ImportVismaGoods"
+| "ImportVismaServices"
 | "ImportMobigo"
 | "ManageRoles"
 | "ManageUsers"

@@ -31,6 +31,7 @@ const importSources: ImportSource[] = [
         name: "Visma - resultatrapport",
         description: "Köpta tjänster",
         available: true,
+        permission: "ImportVismaServices",
     },
     {
         id: "mobigo",

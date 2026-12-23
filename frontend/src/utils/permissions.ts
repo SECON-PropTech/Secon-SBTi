@@ -30,7 +30,7 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
         name: ADMIN_ROLE,
         description: "Full behörighet till allt i systemet.",
         permissions: [
-            "ImportVismaGoods", "ImportMobigo", "ManageRoles", "ManageUsers",
+            "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ManageRoles", "ManageUsers",
             "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311",
             "ManageProductGroups", "ReadScope312", "WriteScope312",
             "ViewImports", "ManageImports", "ManageServiceAccounts",
@@ -40,7 +40,7 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
         name: REPORTER_ROLE,
         description: "Läsa, redigera, importera och hantera tjänstekonton.",
         permissions: [
-            "ImportVismaGoods", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts",
+            "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts",
             "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311", "ReadScope312", "WriteScope312",
         ],
 
