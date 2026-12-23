@@ -38,7 +38,7 @@ function Users() {
   const [isWorking, setIsWorking] = useState(false);
   const [query, setQuery] = useState("");
 
-  // used for the blue ring, so you can see which card is yours
+  // used for the blue ring and to put the logged in users card first
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
 
@@ -51,7 +51,11 @@ function Users() {
 
   // a panel can't be opened before the roles behind its boxes are known
   useEffect(() => {
-    Promise.all([getUsers(), getRoles()]).then(([usersResult, rolesResult]) => {
+    const currentUser = getCurrentUser().catch(() => null);
+
+    Promise.all([getUsers(), getRoles(), currentUser]).then(([usersResult, rolesResult, me]) => {
+      setCurrentUserId(me?.id ?? null);
+
       if (rolesResult.kind === "ok") {
         setRoles(rolesResult.data);
       } else {
@@ -60,8 +64,6 @@ function Users() {
 
       setList(usersResult);
     });
-
-    getCurrentUser().then((user) => setCurrentUserId(user?.id ?? null));
   }, []);
 
 
@@ -87,7 +89,17 @@ function Users() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const users = useMemo(() => (list?.kind === "ok" ? list.data : []), [list]);
+  // Logged in users card first, the others in the order they came.
+  const users = useMemo(() => {
+    if (list?.kind !== "ok") {
+      return [];
+    }
+
+    return [
+      ...list.data.filter((user) => user.id === currentUserId),
+      ...list.data.filter((user) => user.id !== currentUserId),
+    ];
+  }, [list, currentUserId]);
 
   // Read from the list, so the panel follows when the user is changed from a dialog.
   // A deleted user is no longer in the list but is still shown while the panel slides out.
