@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace SeconSbtiBackend.Authorization;
 
 /// <summary>
-/// All availalbe permissions in the system.
+/// All available permissions in the system.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<Permission>))]
 public enum Permission
@@ -50,5 +50,12 @@ public enum Permission
     /// <summary>Choose which Visma accounts count as purchased services, and the service category each is reported in.</summary>
     ManageServiceAccounts,
 
+    /// <summary>Read vehicles.</summary>
+    ReadVehicles,
+
+    /// <summary>Register vehicles.</summary>
+    WriteVehicles,
+
+    /// <summary>Read and create materials in the shared material catalogue.</summary>
     ManageMaterials
 }
