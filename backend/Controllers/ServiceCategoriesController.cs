@@ -17,7 +17,7 @@ public class ServiceCategoriesController(IServiceAccountMappingService mappingSe
     /// All service categories, sorted by name.
     /// </summary>
     [HttpGet]
-    [HasAnyPermission(Permission.ReadScope31, Permission.ManageServiceAccounts)]
+    [HasAnyPermission(Permission.ReadPurchasedGoodsAndServices, Permission.ManageServiceAccounts)]
     public async Task<List<ServiceCategoryResponse>> GetAll(CancellationToken cancellationToken)
     {
         return await mappingService.GetCategoriesAsync(cancellationToken);
