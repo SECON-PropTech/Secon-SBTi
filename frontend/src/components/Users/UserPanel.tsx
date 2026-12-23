@@ -14,6 +14,8 @@ type Props = {
     initialPermissions: Permissions;
     isWorking: boolean;
     error: string | null;
+    isClosing: boolean;
+    onClosed: () => void;
     onClose: () => void;
     onSave: (details: UserDetails, password: string | null, existing: 
         User | null, permissions: Permissions) => void;
@@ -50,7 +52,7 @@ function findEmailError(email: string, others: User[]): string | null {
 
 // The panel that slides in from the right. Used for both "Ny användare" and "Ändra".
 function UserPanel({ user, users, isMe, initialPermissions, isWorking, error, 
-    onClose, onSave, onPassword, onRemovePassword, onDelete }: Props) {
+    isClosing, onClosed, onClose, onSave, onPassword, onRemovePassword, onDelete }: Props) {
     const [firstName, setFirstName] = useState(user?.firstName ?? "");
     const [lastName, setLastName] = useState(user?.lastName ?? "");
     const [email, setEmail] = useState(user?.email ?? "");
@@ -104,10 +106,20 @@ function UserPanel({ user, users, isMe, initialPermissions, isWorking, error,
 
     return createPortal(
         <>
-            <div className="users-panel-backdrop" onClick={onClose}/>
+            <div
+                className={isClosing ? "users-panel-backdrop users-panel-backdrop-closing" : "users-panel-backdrop"}
+                onClick={onClose}/>
 
+            {/* inert: nothing in the panel can be clicked or saved on its way out */}
             <aside
-                className="users-panel"
+                className={isClosing ? "users-panel users-panel-closing" : "users-panel"}
+                inert={isClosing}
+                onAnimationEnd={(event) => {
+                    if (event.animationName === "users-panel-out") {
+                        onClosed();
+                    }
+                }}
+
                 role="dialog"
                 aria-modal="true"
                 aria-label={isNew ? "Ny användare" : "Ändra användare"}>

@@ -21,6 +21,12 @@ type ToastMessage = {
   description?: string;
 };
 
+// user is null for "Ny användare". isClosing is true while the panel slides out.
+type PanelState = {
+  user: User | null;
+  isClosing: boolean;
+};
+
 function fullName(user: { firstName: string; lastName: string }): string {
   return user.firstName + " " + user.lastName;
 }
@@ -36,8 +42,7 @@ function Users() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
 
-  // Only the id, so the panel follows the list when the user is changed from a dialog.
-  const [panel, setPanel] = useState<{ userId: string | null } | null>(null);
+  const [panel, setPanel] = useState<PanelState | null>(null);
   const [passwordUser, setPasswordUser] = useState<User | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "delete" | "removePassword"; user: User } | null>(null);
   
@@ -84,9 +89,13 @@ function Users() {
 
   const users = useMemo(() => (list?.kind === "ok" ? list.data : []), [list]);
 
-  const panelUser = panel === null || panel.userId === null
+  // Read from the list, so the panel follows when the user is changed from a dialog.
+  // A deleted user is no longer in the list but is still shown while the panel slides out.
+  const openUser = panel?.user ?? null;
+  const panelUser = openUser === null
     ? null
-    : users.find((user) => user.id === panel.userId) ?? null;
+    : users.find((user) => user.id === openUser.id) ?? openUser;
+
 
   const panelPermissions = useMemo(
     () => (panelUser === null ? emptyPermissions() : permissionsFromRoles(panelUser.roleIds, roles)),
@@ -126,8 +135,9 @@ function Users() {
     return reloaded.kind === "ok" ? reloaded.data : [];
   }
 
+  // Only starts the animation. The panel is removed in onClosed, when it is out of view.
   function closePanel() {
-    setPanel(null);
+    setPanel((current) => (current === null ? null : { ...current, isClosing: true }));
     setMessage(null);
   }
 
@@ -229,16 +239,19 @@ function Users() {
       }
     }
 
-    setList(await getUsers());
+    const reloaded = await getUsers();
+    setList(reloaded);
     setIsWorking(false);
 
     if (hasRoleError) {
-      setPanel({ userId });
+      const savedUser = reloaded.kind === "ok" ? reloaded.data.find((user) => user.id === userId) : undefined;
+      setPanel({ user: savedUser ?? existing, isClosing: false });
       return;
     }
 
-    setPanel(null);
+    closePanel();
     setFlashId(userId);
+
 
     if (existing === null) {
       setToast({
@@ -274,8 +287,8 @@ function Users() {
       const saved = await run(() => deleteUser(user.id));
 
       // The panel would be showing someone who no longer exists.
-      if (saved !== null && panel?.userId === user.id) {
-        setPanel(null);
+      if (saved !== null && panel?.user?.id === user.id) {
+        closePanel();
       }
 
       return;
@@ -319,7 +332,7 @@ function Users() {
             <button
                 type="button"
                 className="users-primary-button"
-                onClick={() => setPanel({ userId: null })}
+                onClick={() => setPanel({ user: null, isClosing: false })}                
                 disabled={isWorking}>
                 <UserRoundPlus size={16}/>
                 Ny användare
@@ -373,7 +386,7 @@ function Users() {
                             permissions={permissionsFromRoles(user.roleIds, roles)}
                             isFlashing={user.id === flashId}
                             isWorking={isWorking}
-                            onEdit={() => setPanel({ userId: user.id })}
+                            onEdit={() => setPanel({ user, isClosing: false })}                            
                             onPassword={() => setPasswordUser(user)}
                             onRemovePassword={() => setConfirm({ kind: "removePassword", user })}
                             onDelete={() => setConfirm({ kind: "delete", user })}/>
@@ -390,6 +403,8 @@ function Users() {
                 initialPermissions={panelPermissions}
                 isWorking={isWorking}
                 error={message}
+                isClosing={panel.isClosing}
+                onClosed={() => setPanel(null)}
                 onClose={closePanel}
                 onSave={handleSaveUser}
                 onPassword={setPasswordUser}
