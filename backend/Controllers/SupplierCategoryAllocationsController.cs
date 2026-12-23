@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Validation;
@@ -7,11 +9,14 @@ using SeconSbtiBackend.Validation;
 namespace SeconSbtiBackend.Controllers;
 
 [ApiController]
-// TODO: Permissions
+[Authorize]
 [Route("api/supplier-category-allocations")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 public class SupplierCategoryAllocationsController(
     ISupplierCategoryAllocationService service) : ControllerBase
 {
+    [HasPermission(Permission.ReadScope31)]
     [HttpGet("suppliers")]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<List<SupplierResponse>>> GetSuppliers(
@@ -29,11 +34,13 @@ public class SupplierCategoryAllocationsController(
             purchaseCategoryId, cancellationToken));
     }
 
+    [HasPermission(Permission.ReadScope31)]
     [HttpGet("categories")]
     public async Task<ActionResult<List<PurchaseCategoryResponse>>> GetCategories(
         CancellationToken cancellationToken) =>
         Ok(await service.GetCategoriesAsync(cancellationToken));
 
+    [HasPermission(Permission.ReadScope31)]
     [HttpGet("{supplierId:guid}")]
     [ProducesResponseType(
         typeof(List<SupplierCategoryAllocationResponse>),
@@ -46,6 +53,7 @@ public class SupplierCategoryAllocationsController(
         ToActionResult(await service.GetAsync(
             supplierId, cancellationToken));
 
+    [HasPermission(Permission.WriteScope31)]
     [HttpPut("{supplierId:guid}")]
     [ProducesResponseType(
         typeof(List<SupplierCategoryAllocationResponse>),
