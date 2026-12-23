@@ -1,18 +1,30 @@
+import { useEffect, useState } from "react";
 import { CalendarDays, FileSpreadsheet, Upload, History, ChevronRight } from "lucide-react";
 import "../components/Imports/Import.css"
 import type { PageId } from "../types/navigation";
+import type { Permission } from "../types/role";
+import { getCurrentUser } from "../Services/authService";
 
 type Props = {
     onSelect: (page: PageId) => void;
 };
 
+type ImportSource = {
+    id: string;
+    name: string;
+    description: string;
+    available: boolean;
+    permission?: Permission;
+};
+
 // Available and upcoming import sources.
-const importSources = [
+const importSources: ImportSource[] = [
     {
         id: "visma-goods",
         name: "Visma - huvudbok",
         description: "Köpta varor",
         available: true,
+        permission: "ImportVismaGoods",
     },
     {
         id: "visma-services",
@@ -25,6 +37,7 @@ const importSources = [
         name: "Mobigo",
         description: "Sålda produkter",
         available: true,
+        permission: "ImportMobigo",
     },
     {
         id: "okq8",
@@ -41,7 +54,21 @@ const importSources = [
 ];
 
 function Imports({ onSelect }: Props) {
-
+    // "unknown" when they couldn't be read. The buttons are then open and the backend decides.
+    const [permissions, setPermissions] = useState<Permission[] | "loading" | "unknown">("loading");
+  
+    useEffect(() => {
+      getCurrentUser()
+        .then((user) => setPermissions(user?.permissions ?? "unknown"))
+        .catch(() => setPermissions("unknown"));
+    }, []);
+  
+    function lacksPermission(source: ImportSource): boolean {
+      return Array.isArray(permissions)
+        && source.permission !== undefined
+        && !permissions.includes(source.permission);
+    }
+  
   const currentMonth = new Date().toLocaleDateString("sv-SE", {
       month: "long",
       year: "numeric",
@@ -89,10 +116,14 @@ function Imports({ onSelect }: Props) {
                         )}
                     </div>
 
+                        {lacksPermission(source) && (
+                            <p className="small text-secondary mb-0">Du saknar behörighet att importera.</p>
+                        )}
+
                     <button
                         type="button"
                         className="imports-button"
-                        disabled={!source.available}
+                        disabled={!source.available || permissions === "loading" || lacksPermission(source)}
                         onClick={() => {
                             if (source.id === "visma-goods") {
                                 onSelect("visma-goods")
