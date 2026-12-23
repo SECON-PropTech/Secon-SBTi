@@ -11,6 +11,9 @@ public enum Permission
     /// <summary>Import supplier invoices from a Visma general ledger (huvudbok) export, any account.</summary>
     ImportVismaGoods,
 
+    /// <summary>Import purchased services from a Visma income statement (resultatrapport) export.</summary>
+    ImportVismaServices,
+
     /// <summary>Import material lines from Mobigo.</summary>
     ImportMobigo,
 
