@@ -33,7 +33,7 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
             "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ManageRoles", "ManageUsers",
             "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311",
             "ManageProductGroups", "ReadScope312", "WriteScope312",
-            "ViewImports", "ManageImports", "ManageServiceAccounts",
+            "ViewImports", "ManageImports", "ManageServiceAccounts", "ReadVehicles", "WriteVehicles",
         ],
     },
     {
@@ -42,6 +42,7 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
         permissions: [
             "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts",
             "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311", "ReadScope312", "WriteScope312",
+            "ReadVehicles", "WriteVehicles",
         ],
 
     },

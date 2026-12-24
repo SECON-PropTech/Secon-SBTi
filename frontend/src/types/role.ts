@@ -16,7 +16,9 @@ export type Permission =
 | "WriteScope312"
 | "ViewImports"
 | "ManageImports"
-| "ManageServiceAccounts";
+| "ManageServiceAccounts"
+| "ReadVehicles"
+| "WriteVehicles";
 
 export type Role = {
     id: string;
