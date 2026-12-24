@@ -14,8 +14,8 @@ public class AnyPermissionAuthorizationTests
     [Fact]
     public void Attribute_StoresPermissionsAndReturnsSelfAsRequirement()
     {
-        var attribute = new HasAnyPermissionAttribute(Permission.ReadScope31, Permission.WriteScope31);
-        attribute.Permissions.Should().Equal(Permission.ReadScope31, Permission.WriteScope31);
+        var attribute = new HasAnyPermissionAttribute(Permission.ReadPurchasedGoodsAndServices, Permission.WritePurchasedGoodsAndServices);
+        attribute.Permissions.Should().Equal(Permission.ReadPurchasedGoodsAndServices, Permission.WritePurchasedGoodsAndServices);
         attribute.GetRequirements().Should().ContainSingle().Which.Should().BeSameAs(attribute);
     }
 
@@ -38,31 +38,31 @@ public class AnyPermissionAuthorizationTests
     public async Task HandleAsync_WhenFirstPermissionMatches_SucceedsAndShortCircuits()
     {
         var userId = Guid.NewGuid();
-        _permissionService.HasPermissionAsync(userId, Permission.ReadScope31).Returns(true);
+        _permissionService.HasPermissionAsync(userId, Permission.ReadPurchasedGoodsAndServices).Returns(true);
 
-        var requirement = new HasAnyPermissionAttribute(Permission.ReadScope31, Permission.WriteScope31);
+        var requirement = new HasAnyPermissionAttribute(Permission.ReadPurchasedGoodsAndServices, Permission.WritePurchasedGoodsAndServices);
         var context = CreateContext(requirement, UserIdClaim(userId));
 
         await CreateHandler().HandleAsync(context);
         context.HasSucceeded.Should().BeTrue();
-        await _permissionService.Received(1).HasPermissionAsync(userId, Permission.ReadScope31);
-        await _permissionService.DidNotReceive().HasPermissionAsync(userId, Permission.WriteScope31);
+        await _permissionService.Received(1).HasPermissionAsync(userId, Permission.ReadPurchasedGoodsAndServices);
+        await _permissionService.DidNotReceive().HasPermissionAsync(userId, Permission.WritePurchasedGoodsAndServices);
     }
 
     [Fact]
     public async Task HandleAsync_WhenLaterPermissionMatches_Succeeds()
     {
         var userId = Guid.NewGuid();
-        _permissionService.HasPermissionAsync(userId, Permission.ReadScope31).Returns(false);
-        _permissionService.HasPermissionAsync(userId, Permission.WriteScope31).Returns(true);
+        _permissionService.HasPermissionAsync(userId, Permission.ReadPurchasedGoodsAndServices).Returns(false);
+        _permissionService.HasPermissionAsync(userId, Permission.WritePurchasedGoodsAndServices).Returns(true);
 
-        var requirement = new HasAnyPermissionAttribute(Permission.ReadScope31, Permission.WriteScope31);
+        var requirement = new HasAnyPermissionAttribute(Permission.ReadPurchasedGoodsAndServices, Permission.WritePurchasedGoodsAndServices);
         var context = CreateContext(requirement, UserIdClaim(userId));
 
         await CreateHandler().HandleAsync(context);
         context.HasSucceeded.Should().BeTrue();
-        await _permissionService.Received(1).HasPermissionAsync(userId, Permission.ReadScope31);
-        await _permissionService.Received(1).HasPermissionAsync(userId, Permission.WriteScope31);
+        await _permissionService.Received(1).HasPermissionAsync(userId, Permission.ReadPurchasedGoodsAndServices);
+        await _permissionService.Received(1).HasPermissionAsync(userId, Permission.WritePurchasedGoodsAndServices);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class AnyPermissionAuthorizationTests
         var userId = Guid.NewGuid();
         _permissionService.HasPermissionAsync(userId, Arg.Any<Permission>()).Returns(false);
 
-        var requirement = new HasAnyPermissionAttribute(Permission.ReadScope31, Permission.ManageRoles);
+        var requirement = new HasAnyPermissionAttribute(Permission.ReadPurchasedGoodsAndServices, Permission.ManageRoles);
         var context = CreateContext(requirement, UserIdClaim(userId));
 
         await CreateHandler().HandleAsync(context);

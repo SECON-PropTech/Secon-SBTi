@@ -21,7 +21,7 @@ namespace tests.AuthorizationTests;
 /// <summary>
 /// Sends HTTP requests to GET /api/materials.
 /// Checks that anonymous users get 401, missing permissions give 403,
-/// and ReadScope312 allows access.
+/// and ReadSoldProductEndOfLife allows access.
 /// </summary>
 public class MaterialsAuthorizationTests
 {
@@ -30,10 +30,10 @@ public class MaterialsAuthorizationTests
     [Theory]
     [InlineData(false, null, HttpStatusCode.Unauthorized)]
     [InlineData(true, null, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope312, HttpStatusCode.OK)]
+    [InlineData(true, Permission.ReadSoldProductUsage, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.WriteSoldProductUsage, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.WriteSoldProductEndOfLife, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.ReadSoldProductEndOfLife, HttpStatusCode.OK)]
     public async Task GetAll_requires_Scope_312_read_permission(
         bool loggedIn,
         Permission? permission,
