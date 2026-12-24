@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findRegistrationNumberError } from "../src/utils/newVehicleDraft.ts";
 
-for (const number of ["ABC123", "abc 12d", "ABC-123", "Å1"]) {
+for (const number of ["ABC123", "abc 12d", "ABC-123", "Å1", "ABCDEF"]) {
     test(`"${number}" is accepted`, () => {
         assert.equal(findRegistrationNumberError(number), null);
     });

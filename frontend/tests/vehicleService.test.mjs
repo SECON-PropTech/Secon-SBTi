@@ -23,6 +23,7 @@ test("sends the new vehicle and returns it as the backend saved it", async (t) =
     const [url, init] = fetch.mock.calls[0].arguments;
     assert.equal(url, "/api/vehicles");
     assert.equal(init.method, "POST");
+    assert.equal(init.headers["Content-Type"], "application/json");
     assert.deepEqual(JSON.parse(init.body), { registrationNumber: "abc 123", vehicleType: "Bil" });
     assert.deepEqual(saved, { registrationNumber: "ABC123", vehicleType: "Bil" });
 });
