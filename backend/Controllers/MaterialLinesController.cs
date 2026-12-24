@@ -124,14 +124,14 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
 
     /// <summary>
     /// Deletes a manual or imported line.
+    /// Either scope's write permission allows deletion.
     /// 204 when deleted, 404 if the line does not exist.
     /// </summary>
-
-    [HasPermission(Permission.WriteScope311)]
+    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        // Deletes straight in the database and returns how many rows were removed (0 or 1).
+        // Deletes only the selected sales line.
         var deletedCount = await dbContext.MobigoMaterialLines
             .Where(line => line.Id == id)
             .ExecuteDeleteAsync();
