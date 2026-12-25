@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 
@@ -15,12 +16,12 @@ namespace SeconSbtiBackend.Controllers;
 [Route("api/scope31/atmoz-export")]
 public sealed class AtmozExportsController(IAtmozExportService service) : ControllerBase
 {
-    // Scope permission checks remain paused during testing, as in PurchasedGoodsController (#132).
-    // [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet("goods")]
     [ProducesResponseType(typeof(AtmozPurchasedGoodsExportResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public Task<AtmozPurchasedGoodsExportResponse> GetPurchasedGoods(
         [FromQuery, BindRequired, Range(1, 9999, ErrorMessage = "Ange ett år mellan 1 och 9999.")] int year,
         CancellationToken cancellationToken) => service.GetPurchasedGoodsAsync(year, cancellationToken);

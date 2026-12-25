@@ -9,6 +9,7 @@ type Props = {
     services: PurchasedServiceResponse[];
     editor: "new" | PurchasedServiceResponse | null;
     editingDisabled: boolean;
+    canEdit: boolean;
     expandedIds: ReadonlySet<string>;
     onToggleDetails: (id: string) => void;
     onEdit: (service: PurchasedServiceResponse) => void;
@@ -19,7 +20,7 @@ type Props = {
 
 /** Inserts the new service above saved rows and edits existing services in place. */
 export default function PurchasedServicesTable({
-    year, services, editor, editingDisabled, expandedIds, onToggleDetails, onEdit, onCancel, onSaved, savedId,
+    year, services, editor, editingDisabled, canEdit, expandedIds, onToggleDetails, onEdit, onCancel, onSaved, savedId,
 }: Props) {
     return (
         <div className="table-responsive scope31__table-scroll"
@@ -90,7 +91,7 @@ export default function PurchasedServicesTable({
                                 <td className="text-end scope31__actions-cell">
                                     <button type="button" className="btn btn-sm border-0 scope31__edit-button"
                                         aria-label={`Redigera tjänst för konto ${service.accountNo}`}
-                                        disabled={editingDisabled} onClick={() => onEdit(service)}>
+                                        disabled={!canEdit || editingDisabled} onClick={() => onEdit(service)}>
                                         <Pencil size={16} aria-hidden="true" />
                                     </button>
                                 </td>
