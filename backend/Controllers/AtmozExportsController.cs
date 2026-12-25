@@ -16,7 +16,7 @@ namespace SeconSbtiBackend.Controllers;
 public sealed class AtmozExportsController(IAtmozExportService service) : ControllerBase
 {
     // Scope permission checks remain paused during testing, as in PurchasedGoodsController (#132).
-    // [HasPermission(Permission.ReadScope31)]
+    // [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet("goods")]
     [ProducesResponseType(typeof(AtmozPurchasedGoodsExportResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
