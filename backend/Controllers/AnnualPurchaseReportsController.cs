@@ -13,7 +13,7 @@ namespace SeconSbtiBackend.Controllers;
 [Route("api/scope31/annual-report")]
 public sealed class AnnualPurchaseReportsController(AnnualPurchaseReportService service) : ControllerBase
 {
-    [HasPermission(Permission.ReadScope31)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

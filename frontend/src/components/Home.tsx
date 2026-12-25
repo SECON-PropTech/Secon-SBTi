@@ -7,11 +7,13 @@ import Scope311 from "../pages/Scope311";
 import Scope312 from "../pages/Scope312";
 import Imports from "../pages/Imports";
 import ImportVismaGoods from "./Imports/VismaGoods/ImportVismaGoods";
+import ImportVismaServices from "./Imports/VismaServices/ImportVismaServices";
 import ImportMobigo from "./Imports/Mobigo/ImportMobigo";
 import ImportHistory from "./Imports/ImportHistory";
 import Users from "../pages/Users";
 import Exports from "../pages/Exports";
 import AtmozExport from "../pages/AtmozExport";
+import ServiceAccounts from "../pages/ServiceAccounts";
 
 function Home() {
   const [activePage, setActivePage] = useState<PageId>("imports");
@@ -22,11 +24,13 @@ function Home() {
       "scope-3.12": <Scope312 />,
       "imports": <Imports onSelect={setActivePage} />,
       "visma-goods": <ImportVismaGoods onBack={() => setActivePage("imports")} />,
+      "visma-services": <ImportVismaServices onBack={() => setActivePage("imports")} />,
       "mobigo": <ImportMobigo onBack={() => setActivePage("imports")} />,
       "history": <ImportHistory onBack={() => setActivePage("imports")} />,
       "users": <Users />,
       "exports": <Exports onSelect={setActivePage} />,
       "atmoz-export": <AtmozExport onBack={() => setActivePage("exports")} />,
+      "service-accounts": <ServiceAccounts />,
   };
 
   return (

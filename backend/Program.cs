@@ -12,6 +12,7 @@ using SeconSbtiBackend.Data;
 using SeconSbtiBackend.Importing.ImportBatches;
 using SeconSbtiBackend.Importing.Mobigo;
 using SeconSbtiBackend.Importing.VismaGoods;
+using SeconSbtiBackend.Importing.VismaServices;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Services;
 using SeconSbtiBackend.Models;
@@ -29,12 +30,14 @@ builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, AnyPermissionHandler>();
+builder.Services.AddScoped<IAtmozScope312ExportService, AtmozScope312ExportService>();
 builder.Services.AddScoped<
     IPurchasedServicesService,
     PurchasedServicesService>();
 builder.Services.AddScoped<
     ISupplierCategoryAllocationService,
     SupplierCategoryAllocationService>();
+builder.Services.AddScoped<IServiceAccountMappingService, ServiceAccountMappingService>();
 
 builder.Services.AddControllers(options =>
 {
@@ -52,6 +55,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<ProductMaterialQueryService>();
 
 builder.Services.AddScoped<IVismaGoodsImportService, VismaGoodsImportService>();
+builder.Services.AddScoped<IVismaServicesImportService, VismaServicesImportService>();
 builder.Services.AddScoped<IMobigoImportService, MobigoImportService>();
 builder.Services.AddScoped<IImportBatchService, ImportBatchService>();
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

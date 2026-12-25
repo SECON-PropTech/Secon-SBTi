@@ -32,11 +32,11 @@ function Scope31() {
   if (user === null) {
     return <Navigate to="/login" replace />;
   }
-  if (!user.permissions.includes("ReadScope31")) {
+  if (!user.permissions.includes("ReadPurchasedGoodsAndServices")) {
     return <div className="alert alert-danger" role="alert">Du saknar behörighet att visa Scope 3.1.</div>;
   }
 
-  return <Scope31Overview canWrite={user.permissions.includes("WriteScope31")} />;
+  return <Scope31Overview canWrite={user.permissions.includes("WritePurchasedGoodsAndServices")} />;
 }
 
 export default Scope31;

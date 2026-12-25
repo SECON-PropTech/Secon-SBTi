@@ -14,7 +14,7 @@ namespace SeconSbtiBackend.Controllers;
 public class PurchasedGoodsController(
     IPurchasedGoodsService purchasedGoodsService) : ControllerBase
 {
-    [HasPermission(Permission.ReadScope31)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet]
     [ProducesResponseType(typeof(List<PurchasedGoodResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -31,7 +31,7 @@ public class PurchasedGoodsController(
         return ToActionResult(result);
     }
 
-    [HasPermission(Permission.WriteScope31)]
+    [HasPermission(Permission.WritePurchasedGoodsAndServices)]
     [HttpPost]
     [ProducesResponseType(typeof(PurchasedGoodResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -57,7 +57,7 @@ public class PurchasedGoodsController(
         return ToActionResult(result, StatusCodes.Status201Created);
     }
 
-    [HasPermission(Permission.WriteScope31)]
+    [HasPermission(Permission.WritePurchasedGoodsAndServices)]
     [HttpPut("{id:guid}")]
     [ProducesResponseType(typeof(PurchasedGoodResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

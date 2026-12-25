@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import type { PageId } from "../types/navigation";
 import { logout } from "../Services/authService";
 import seconLogo from "../assets/secon_logo.svg";
-import { House, UsersRound } from "lucide-react";
+import { House, UsersRound, Download } from "lucide-react";
 import "./Sidebar.css";
 
 //One menu item: which page it opens, 
@@ -99,10 +99,19 @@ function Sidebar({activePage, onSelect}: Props){
             {/* Stays highlighted on the export pages opened from the hub */}
             <button
                 type="button"
-                className={activePage === "exports" || activePage === "atmoz-export" ? "sidebar-link active" : "sidebar-link"}
+                className={activePage === "exports" || activePage === "atmoz-export" ? "sidebar-link sidebar-exports active" : "sidebar-link sidebar-exports"}
                 onClick={() => onSelect("exports")}
             >
+                <Download size={20} className="sidebar-icon" />
                 <span>Exporter</span>
+            </button>
+
+            <button
+                type="button"
+                className={activePage === "service-accounts" ? "sidebar-link active" : "sidebar-link"}
+                onClick={() => onSelect("service-accounts")}
+            >
+                <span>Tjänstekonton</span>
             </button>
 
             <div className="sidebar-bottom">
