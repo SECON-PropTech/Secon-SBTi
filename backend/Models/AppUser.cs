@@ -20,6 +20,8 @@ public partial class AppUser
 
     public DateTime CreatedAt { get; set; }
 
+    public int SessionVersion { get; set; }
+
     public virtual ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
 
     public virtual ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
@@ -37,6 +39,8 @@ public partial class AppUser
     public virtual ICollection<ImportBatch> ImportBatches { get; set; } = new List<ImportBatch>();
 
     public virtual ICollection<PurchasedGood> PurchasedGoods { get; set; } = new List<PurchasedGood>();
+
+    public virtual ICollection<UserSession> UserSessions { get; set; } = new List<UserSession>();
 
     public virtual ICollection<VehicleUsage> VehicleUsages { get; set; } = new List<VehicleUsage>();
 

@@ -104,8 +104,12 @@ public class RoleService(ApplicationDbContext dbContext) : IRoleService
         var keepsManageRoles = roles
             .SelectMany(role => role.RolePermissions)
             .Any(rolePermission => rolePermission.Permission == ManageRolesPermission);
-        if (!keepsManageRoles && !await AnyoneElseCanManageRolesAsync(exceptUserId: userId))
+        
+        if (user.PasswordHash is not null && !keepsManageRoles &&
+            !await AnyoneElseCanManageRolesAsync(exceptUserId: userId))
+        {
             return RoleOutcome.LastRoleManager;
+        }
 
         user.Roles.Clear();
         foreach (var role in roles)
@@ -145,6 +149,7 @@ public class RoleService(ApplicationDbContext dbContext) : IRoleService
     private Task<bool> AnyoneElseCanManageRolesAsync(Guid? exceptRoleId = null, Guid? exceptUserId = null)
     {
         return dbContext.AppUsers
+            .Where(user => user.PasswordHash != null)
             .Where(user => user.Id != exceptUserId)
             .SelectMany(user => user.Roles)
             .Where(role => role.Id != exceptRoleId)

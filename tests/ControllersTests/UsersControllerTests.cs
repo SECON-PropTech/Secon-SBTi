@@ -10,6 +10,7 @@ using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 using Xunit;
 using System.Reflection;
+using System.Security.Claims;
 
 namespace tests.ControllersTests;
 
@@ -21,11 +22,12 @@ public class UsersControllerTests
 
     private readonly IRoleService _roleService = Substitute.For<IRoleService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+    private readonly IPermissionService _permissionService = Substitute.For<IPermissionService>();
     private readonly UsersController _controller;
 
     public UsersControllerTests()
     {
-        _controller = new UsersController(_roleService, _userService)
+        _controller = new UsersController(_roleService, _userService, _permissionService)
         {
             //A simple stand-in to control both error message and field name "roleIds"
             ProblemDetailsFactory = CreateProblemDetailsFactory()
@@ -175,6 +177,37 @@ public class UsersControllerTests
         _userService.UpdateAsync(id, request).Returns(outcome);
         var act = () => _controller.Update(id, request);
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{outcome}*");
+    }
+
+    [Fact]
+    public async Task ManageUsersWithoutManageRoles_CannotManageUserWithManageRoles()
+    {
+        var actorId = Guid.NewGuid();
+        var targetId = Guid.NewGuid();
+
+        _controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim(ClaimTypes.NameIdentifier, actorId.ToString())], "test"))
+            }
+        };
+
+        _permissionService.HasPermissionAsync(targetId, Permission.ManageRoles).Returns(Task.FromResult(true));
+        _permissionService.HasPermissionAsync(actorId, Permission.ManageRoles).Returns(Task.FromResult(false));
+
+        var updateRequest = CreateUpdateRequest();
+        var passwordRequest = CreatePasswordRequest();
+
+        (await _controller.Update(targetId, updateRequest)).Should().BeOfType<ForbidResult>();
+        (await _controller.SetPassword(targetId, passwordRequest)).Should().BeOfType<ForbidResult>();
+        (await _controller.RemovePassword(targetId)).Should().BeOfType<ForbidResult>();
+        (await _controller.Delete(targetId)).Should().BeOfType<ForbidResult>();
+        await _userService.DidNotReceive().UpdateAsync(targetId, updateRequest);
+        await _userService.DidNotReceive().SetPasswordAsync(targetId, passwordRequest);
+        await _userService.DidNotReceive().RemovePasswordAsync(targetId);
+        await _userService.DidNotReceive().DeleteAsync(targetId);
     }
 
     /*************************SetPassword****************************/

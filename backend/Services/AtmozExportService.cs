@@ -1,6 +1,7 @@
 using System.Globalization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
+using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.Services;
 
@@ -104,16 +105,16 @@ public sealed class AtmozExportService(
             OrgLevel1: OrganisationName,
             OrgLevel2: null,
             OrgLevel3: null,
-            Supplier: supplierName,
+            Supplier: ExcelText.Escape(supplierName),
             // The system has no country for suppliers yet. Atmoz treats an empty region as "Global".
             ProductionRegion: null,
             Category: category,
-            Goods: group.GoodsName,
+            Goods: ExcelText.Escape(group.GoodsName),
             Specification: group.Specification,
             ActivityData: amount,
             Unit: ToAtmozUnit(group.Unit),
             MeasuredOrEstimated: ToAtmozQuality(group.MeasurementQuality),
-            Comment: comment);
+            Comment: ExcelText.Escape(comment));
 
     // Atmoz's unit list writes currencies in capitals ("SEK") and other units in lower case ("st", "kg").
     private static string ToAtmozUnit(string unit) =>

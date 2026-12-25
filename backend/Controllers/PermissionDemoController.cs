@@ -5,6 +5,7 @@ using SeconSbtiBackend.Authorization;
 namespace SeconSbtiBackend.Controllers;
 
 [ApiController]
+[DevelopmentOnly]
 [Route("api/permission-demo")]
 public class PermissionDemoController : ControllerBase
 {

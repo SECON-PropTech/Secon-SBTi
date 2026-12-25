@@ -3,6 +3,7 @@ using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Validation;
+using System.Security.Claims;
 
 namespace SeconSbtiBackend.Controllers;
 
@@ -11,10 +12,11 @@ namespace SeconSbtiBackend.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/users")]
-public class UsersController(IRoleService roleService, IUserService userService) : ControllerBase
+public class UsersController(IRoleService roleService, IUserService userService, IPermissionService permissionService) : ControllerBase
 {
     private const string EmailTakenMessage = "Det finns redan en användare med den e-postadressen.";
     private const string LastUserManagerMessage = "Minst en användare som kan logga in måste kunna hantera användare.";
+    private const string LastRoleManagerMessage = "Minst en användare som kan logga in måste kunna hantera roller.";
 
     [HttpGet]
     [HasAnyPermission(Permission.ManageUsers, Permission.ManageRoles)]
@@ -38,6 +40,9 @@ public class UsersController(IRoleService roleService, IUserService userService)
     [HasPermission(Permission.ManageUsers)]
     public async Task<IActionResult> Update(Guid id, UpdateUserRequest request)
     {
+        if (!await CanManageTargetAsync(id))
+            return Forbid();
+
         var outcome = await userService.UpdateAsync(id, request);
 
         return outcome switch
@@ -56,6 +61,9 @@ public class UsersController(IRoleService roleService, IUserService userService)
     [HasPermission(Permission.ManageUsers)]
     public async Task<IActionResult> SetPassword(Guid id, SetPasswordRequest request)
     {
+        if (!await CanManageTargetAsync(id))
+            return Forbid();
+            
         var outcome = await userService.SetPasswordAsync(id, request);
 
         return outcome switch
@@ -73,6 +81,9 @@ public class UsersController(IRoleService roleService, IUserService userService)
     [HasPermission(Permission.ManageUsers)]
     public async Task<IActionResult> RemovePassword(Guid id)
     {
+        if (!await CanManageTargetAsync(id))
+            return Forbid();
+
         var outcome = await userService.RemovePasswordAsync(id);
 
         return outcome switch
@@ -80,6 +91,7 @@ public class UsersController(IRoleService roleService, IUserService userService)
             UserOutcome.Ok => NoContent(),
             UserOutcome.NotFound => NotFound(),
             UserOutcome.LastUserManager => Conflict(new { message = LastUserManagerMessage }),
+            UserOutcome.LastRoleManager => Conflict(new { message = LastRoleManagerMessage }),
             _ => throw new InvalidOperationException($"Unexpected outcome: {outcome}")
         };
     }
@@ -88,6 +100,8 @@ public class UsersController(IRoleService roleService, IUserService userService)
     [HasPermission(Permission.ManageUsers)]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!await CanManageTargetAsync(id))
+            return Forbid();
         var outcome = await userService.DeleteAsync(id);
 
         return outcome switch
@@ -100,6 +114,7 @@ public class UsersController(IRoleService roleService, IUserService userService)
                           "Ta bort lösenordet i stället så kan användaren inte logga in."
             }),
             UserOutcome.LastUserManager => Conflict(new { message = LastUserManagerMessage }),
+            UserOutcome.LastRoleManager => Conflict(new { message = LastRoleManagerMessage }),
             _ => throw new InvalidOperationException($"Unexpected outcome: {outcome}")
         };
     }
@@ -118,5 +133,18 @@ public class UsersController(IRoleService roleService, IUserService userService)
             RoleOutcome.LastRoleManager => Conflict(new { message = "Minst en användare måste kunna hantera roller." }),
             _ => throw new InvalidOperationException($"Unexpected outcome: {outcome}")
         };
+    }
+
+    private async Task<bool> CanManageTargetAsync(Guid targetUserId)
+    {
+        var targetHasManageRoles =
+            await permissionService.HasPermissionAsync(targetUserId, Permission.ManageRoles);
+
+        if (!targetHasManageRoles)
+            return true;
+
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+            return false;
+        return await permissionService.HasPermissionAsync(actorId, Permission.ManageRoles);
     }
 }

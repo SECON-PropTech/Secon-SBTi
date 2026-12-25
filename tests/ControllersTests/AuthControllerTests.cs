@@ -107,23 +107,40 @@ public class AuthControllerTests
 
     /**********************Login**********************/
     [Fact]
-    public async Task Login_ValidCredentials_SignsInWithCookieAndReturnsOk()
+    public async Task Login_ValidCredentials_CreatesSessionAndSignsInWithSessionClaim()
     {
         var user = TestUser();
+        var session = new UserSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddHours(12)
+        };
+
         _authService.LoginAsync(Arg.Any<LoginRequestDTO>()).Returns(user);
+        _authService
+            .CreateSessionAsync(user.Id, Arg.Any<TimeSpan>())
+            .Returns(Task.FromResult(session));
+
         var result = await _sut.Login(new LoginRequestDTO());
-        
+
         result.Result.Should().BeOfType<OkObjectResult>()
-        .Which.Value.Should().BeOfType<UserDTO>()
-        .Which.Id.Should().Be(user.Id);
+            .Which.Value.Should().BeOfType<UserDTO>()
+            .Which.Id.Should().Be(user.Id);
+
+        await _authService.Received(1)
+            .CreateSessionAsync(user.Id, TimeSpan.FromHours(12));
 
         await _auth.Received(1).SignInAsync(
             Arg.Any<HttpContext>(),
             CookieAuthenticationDefaults.AuthenticationScheme,
-            Arg.Is<ClaimsPrincipal>(p =>
-                p.FindFirstValue(ClaimTypes.NameIdentifier) == user.Id.ToString()
+            Arg.Is<ClaimsPrincipal>(principal =>
+                principal.FindFirstValue(ClaimTypes.NameIdentifier) == user.Id.ToString() &&
+                principal.FindFirstValue("session_id") == session.Id.ToString()
             ),
-            Arg.Any<AuthenticationProperties>()
+            Arg.Is<AuthenticationProperties>(properties =>
+                properties.ExpiresUtc == new DateTimeOffset(session.ExpiresAt)
+            )
         );
     }
 
@@ -147,6 +164,30 @@ public class AuthControllerTests
             CookieAuthenticationDefaults.AuthenticationScheme,
             Arg.Any<AuthenticationProperties>()
             );
+    }
+
+    [Fact]
+    public async Task Logout_EndsClaimedSessionAndSignsOut()
+    {
+        var userId = Guid.NewGuid();
+        var sessionId = Guid.NewGuid();
+
+        SetUser(
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+            new Claim("session_id", sessionId.ToString())
+        );
+
+        var result = await _sut.Logout();
+
+        result.Should().BeOfType<NoContentResult>();
+
+        await _authService.Received(1).EndSessionAsync(userId, sessionId);
+
+        await _auth.Received(1).SignOutAsync(
+            Arg.Any<HttpContext>(),
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            Arg.Any<AuthenticationProperties>()
+        );
     }
 
     /**********************Me**********************/

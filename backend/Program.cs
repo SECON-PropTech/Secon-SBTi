@@ -1,10 +1,13 @@
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.AspNetCore.RateLimiting;
 
 using Scalar.AspNetCore;
 using SeconSbtiBackend.Authorization;
@@ -15,6 +18,7 @@ using SeconSbtiBackend.Importing.VismaGoods;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Services;
 using SeconSbtiBackend.Models;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -72,8 +76,8 @@ builder.Services
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
+        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.SlidingExpiration = false;
 
         options.Events.OnRedirectToLogin = ctx =>
         {
@@ -90,9 +94,14 @@ builder.Services
         options.Events.OnValidatePrincipal = async ctx =>
         {
             var userIdClaim = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var sessionIdClaim = ctx.Principal?.FindFirstValue("session_id");
+            var versionClaim = ctx.Principal?.FindFirstValue("session_version");
             var authService = ctx.HttpContext.RequestServices.GetRequiredService<IAuthService>();
 
-            if (!Guid.TryParse(userIdClaim, out var userId) || !await authService.IsActivatedAsync(userId))
+            if (!Guid.TryParse(userIdClaim, out var userId)
+                || !Guid.TryParse(sessionIdClaim, out var sessionId)
+                || !int.TryParse(versionClaim, out var version)
+                || !await authService.IsSessionValidAsync(userId, sessionId, version))
             {
                 ctx.RejectPrincipal();
                 await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -100,7 +109,31 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context =>
+    {
+        // Configurable so tests can raise the limit.
+        var limit = context.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue("RateLimiting:LoginPermitLimit", 10);
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limit,
+                Window = TimeSpan.FromMinutes(1)
+            });
+    });
+});
 
 var app = builder.Build();
 
@@ -113,16 +146,43 @@ if (dbConnectionError is not null)
     return 1;
 }
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+var isTestable = app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Test");
+if (isTestable)
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
+else
+{
+    app.UseHsts();
 }
 
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    await next();
+});
+
 app.UseHttpsRedirection();
+
+// Blocks state-changing requests that the browser says come from another origin (CSRF).
+app.Use(async (context, next) =>
+{
+    var method = context.Request.Method;
+    var site = context.Request.Headers["Sec-Fetch-Site"].ToString();
+
+    if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsOptions(method)
+        && site is "cross-site" or "same-site")
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    await next();
+});
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

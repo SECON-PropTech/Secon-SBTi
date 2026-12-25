@@ -7,6 +7,7 @@ using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Validation;
+using Microsoft.AspNetCore.RateLimiting;
 
 using SeconSbtiBackend.Models;
 
@@ -19,6 +20,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     /// <summary>
     /// Lets developers create a user without logging in, e.g. the first one in a new database.
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("register")]
     [DevelopmentOnly]
     [Tags("Dev only")]
@@ -40,6 +42,8 @@ public class AuthController(IAuthService authService) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, user);
     }
 
+    [AllowAnonymous]
+    [EnableRateLimiting("login")]
     [HttpPost("login")]
     public async Task<ActionResult<UserDTO>> Login([FromBody] LoginRequestDTO request)
     {
@@ -51,23 +55,40 @@ public class AuthController(IAuthService authService) : ControllerBase
                 message = "Felaktig e-postadress eller lösenord."
             });
         }
+        var session = await authService.CreateSessionAsync(user.Id, TimeSpan.FromHours(12));
+
         var claims = new List<Claim>
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
-            new Claim(ClaimTypes.Email, user.Email!)
+            new Claim(ClaimTypes.Email, user.Email!),
+            new Claim("session_version", user.SessionVersion.ToString()),
+            new Claim("session_id", session.Id.ToString()),
         };
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         var principal = new ClaimsPrincipal(identity);
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            principal,
+            new AuthenticationProperties
+            {
+                ExpiresUtc = new DateTimeOffset(session.ExpiresAt)
+            });
         return Ok(ToDto(user));
 
     }
 
+    [AllowAnonymous]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
+        if (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && 
+            Guid.TryParse(User.FindFirstValue("session_id"), out var sessionId))
+            {
+            await authService.EndSessionAsync(userId, sessionId);
+            }
+
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return NoContent();
     }

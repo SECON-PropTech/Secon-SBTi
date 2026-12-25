@@ -38,6 +38,23 @@ public class AuthServiceTests
        await db.SaveChangesAsync();
     }
 
+    private static async Task<AppUser> SeedActiveUserForSessionsAsync(ApplicationDbContext db)
+    {
+        var user = new AppUser
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "Anna",
+            LastName = "Testsson",
+            Email = $"{Guid.NewGuid()}@secon.se",
+            PasswordHash = BCryptNet.HashPassword(Password)
+        };
+
+        db.AppUsers.Add(user);
+        await db.SaveChangesAsync();
+
+        return user;
+    }
+
     private static async Task<Guid> SeedUserWithRolesAsync(
     ApplicationDbContext db,
     params (string RoleName, string[] Permissions)[] roles)
@@ -138,7 +155,51 @@ public class AuthServiceTests
         result.Should().BeNull();
     }
 
+    [Fact]
+    public async Task IsSessionValidAsync_ActiveSession_ReturnsTrue()
+    {
+        await using var db = Db();
+        var user = await SeedActiveUserForSessionsAsync(db);
+        var sut = CreateSut(db);
 
+        var session = await sut.CreateSessionAsync(user.Id, TimeSpan.FromHours(12));
+        var isValid = await sut.IsSessionValidAsync(user.Id, session.Id, user.SessionVersion);
+        isValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task IsSessionValidAsync_ExpiredSession_ReturnsFalse()
+    {
+        await using var db = Db();
+        var user = await SeedActiveUserForSessionsAsync(db);
+
+        var session = new UserSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            ExpiresAt = DateTime.UtcNow.AddMinutes(-1)
+        };
+
+        db.UserSessions.Add(session);
+        await db.SaveChangesAsync();
+        var isValid = await CreateSut(db).IsSessionValidAsync(user.Id, session.Id, user.SessionVersion);
+        isValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task EndSessionAsync_RemovesOnlyRequestedSession()
+    {
+        await using var db = Db();
+        var user = await SeedActiveUserForSessionsAsync(db);
+        var sut = CreateSut(db);
+
+        var currentSession = await sut.CreateSessionAsync(user.Id, TimeSpan.FromHours(12));
+        var otherSession = await sut.CreateSessionAsync(user.Id, TimeSpan.FromHours(12));
+        await sut.EndSessionAsync(user.Id, currentSession.Id);
+
+        (await sut.IsSessionValidAsync(user.Id, currentSession.Id, user.SessionVersion)).Should().BeFalse();
+        (await sut.IsSessionValidAsync(user.Id, otherSession.Id, user.SessionVersion)).Should().BeTrue();
+    }
 
 
     /*****************GetCurrentUserAsync*******************/

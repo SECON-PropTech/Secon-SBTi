@@ -11,4 +11,8 @@ public interface IAuthService
     Task<bool> IsActivatedAsync(Guid userId);
     string NormalizeEmail(string email);
     string HashPassword(string password);
+    
+    Task<UserSession> CreateSessionAsync(Guid userId, TimeSpan lifetime);
+    Task<bool> IsSessionValidAsync(Guid userId, Guid sessionId, int sessionVersion);
+    Task EndSessionAsync(Guid userId, Guid sessionId);
 }
