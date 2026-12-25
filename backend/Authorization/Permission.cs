@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace SeconSbtiBackend.Authorization;
 
 /// <summary>
-/// All availalbe permissions in the system.
+/// All available permissions in the system.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<Permission>))]
 public enum Permission
@@ -58,4 +58,7 @@ public enum Permission
 
     /// <summary>Register vehicles.</summary>
     WriteVehicles,
+
+    /// <summary>Read and create materials in the shared material catalogue.</summary>
+    ManageMaterials
 }
