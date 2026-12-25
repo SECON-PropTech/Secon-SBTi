@@ -3,6 +3,15 @@ import { ChevronDown, ChevronsDown, Plus } from "lucide-react";
 
 import PurchaseForm from "./PurchaseForm";
 import PurchaseTable from "./PurchaseTable";
+
+import PurchasedServicesTable from "./PurchasedServicesTable";
+import {
+  getPurchasedServices,
+  serviceRowId,
+  type PurchasedServiceResponse,
+} from "../../Services/purchasedServicesService";
+
+import SupplierPurchaseGroups from "./SupplierPurchaseGroups";
 import { PurchaseAllocation } from "./PurchaseDetails";
 import SupplierAllocationForm from "./SupplierAllocationForm";
 import AnnualPurchaseSummary from "./AnnualPurchaseSummary";
@@ -56,12 +65,23 @@ function toPurchaseRow(good: Purchase): DemoPurchase {
 // The id of the unsaved row that "Lägg till vara" puts at the top of the table.
 const NEW_ROW_ID = "new-row";
 
+function supplierGroupId(purchase: DemoPurchase) {
+  return "supplier:" + purchase.data.supplierId;
+}
+
 /** Displays and manages purchased goods and services for a reporting year. */
-export default function Scope31Overview() {
+export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const [activeTab, setActiveTab] = useState<PurchaseType>("goods");
   const currentYear = new Date().getFullYear();
   const [selectedPeriod, setSelectedPeriod] = useState(String(currentYear));
   const [reportReloadCount, setReportReloadCount] = useState(0);
+  const [serviceEditor, setServiceEditor] = useState<"new" | PurchasedServiceResponse | null>(null);
+
+  const [servicesResult, setServicesResult] = useState<{
+  year: string;
+  rows: PurchasedServiceResponse[];
+  error: string;
+} | null>(null);
 
   const [purchases, setPurchases] = useState<DemoPurchase[]>([]);
   const [allocationEditingId, setAllocationEditingId] = useState<string | null>(null);
@@ -145,6 +165,33 @@ export default function Scope31Overview() {
     return () => controller.abort();
   }, []);
 
+  // Load services even on the Goods tab so the Services tab can show its count.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadServices() {
+      try {
+        const rows = await getPurchasedServices(selectedPeriod, controller.signal);
+
+        if (!controller.signal.aborted) {
+          setServicesResult({ year: selectedPeriod, rows, error: "" });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setServicesResult((current) => ({
+            year: selectedPeriod,
+            //keep the current year's rows mounted when a refresh fails.
+            rows: current?.year === selectedPeriod ? current.rows : [],
+            error: error instanceof Error ? error.message : "Kunde inte hämta tjänster.",
+          }));
+        }
+      }
+    }
+
+    void loadServices();
+    return () => controller.abort();
+  }, [selectedPeriod, reportReloadCount]);
+
   // Reload goods when the user opens the goods tab or changes the year.
   useEffect(() => {
     if (activeTab !== "goods") return;
@@ -194,7 +241,7 @@ export default function Scope31Overview() {
   }, [activeTab, selectedPeriod]);
 
   function handleAdd(type: PurchaseType) {
-    if (savingRef.current || (type === "goods" && isLoading)) return;
+    if (!canWrite || savingRef.current || (type === "goods" && isLoading)) return;
 
     setIsAddMenuOpen(false);
 
@@ -238,7 +285,7 @@ export default function Scope31Overview() {
   }
 
   function handleEdit(id: string) {
-    if (savingRef.current) return;
+    if (!canWrite || savingRef.current) return;
 
     const purchase = purchases.find((row) => row.id === id);
     if (purchase?.unit === "st") return;
@@ -268,13 +315,15 @@ export default function Scope31Overview() {
   }
 
   function handlePeriodChange(year: string) {
+    if (serviceEditor !== null) return;
+
     setSelectedPeriod(year);
     handleCancel();
     setMessage("");
   }
 
   async function handleSave(formData: PurchaseFormData) {
-    if (savingRef.current || (activeTab === "goods" && isLoading)) return;
+    if (!canWrite || savingRef.current || (activeTab === "goods" && isLoading)) return;
 
     if (activeTab === "goods") {
       savingRef.current = true;
@@ -310,6 +359,7 @@ export default function Scope31Overview() {
           );
         });
 
+        setExpandedIds((current) => new Set(current).add(supplierGroupId(savedPurchase)));
         setSavedId(savedPurchase.id);
         window.setTimeout(() => setSavedId(null), 1200);
         setReportReloadCount((count) => count + 1);
@@ -360,9 +410,15 @@ export default function Scope31Overview() {
   );
 
   const goodsCount = periodPurchases.filter((purchase) => purchase.type === "goods").length;
-  const servicesCount = periodPurchases.filter((purchase) => purchase.type === "services").length;
-  const missingCount = tabPurchases.filter((purchase) => !purchase.data.name).length;
+  const currentServices = servicesResult?.year === selectedPeriod ? servicesResult : null;
+  const services = currentServices?.rows ?? [];
+  const uncategorizedServices = services.filter((service) => !service.serviceCategoryName?.trim());
+  const visibleServices = onlyMissing ? uncategorizedServices : services;
 
+  const servicesCount = services.length;
+  const missingCount = activeTab === "goods"
+    ? tabPurchases.filter((purchase) => !purchase.data.name).length
+    : uncategorizedServices.length;
   const visiblePurchases = onlyMissing
     ? tabPurchases.filter((purchase) => !purchase.data.name)
     : tabPurchases;
@@ -418,6 +474,7 @@ export default function Scope31Overview() {
       return fromBackend ? fromBackend[1].join(" ") : "";
     },
     canSave:
+      canWrite &&
       isDirty(currentDraft, savedDraft) &&
       !(activeTab === "goods" && (suppliers?.length ?? 0) === 0),
     save() {
@@ -442,7 +499,7 @@ export default function Scope31Overview() {
   );
 
   const navigationDisabled =
-    isSaving || inlineEditingId !== null || allocationEditingId !== null;
+    isSaving || serviceEditor !== null || inlineEditingId !== null || allocationEditingId !== null;
 
   function toggleDetails(purchaseId: string) {
     setExpandedIds((current) => {
@@ -453,17 +510,39 @@ export default function Scope31Overview() {
     });
   }
 
-  const allExpanded =
-    visiblePurchases.length > 0 &&
-    visiblePurchases.every((purchase) => expandedIds.has(purchase.id));
+  const goodsGroups = new Map<string, DemoPurchase[]>();
+  if (activeTab === "goods") {
+    for (const purchase of visiblePurchases) {
+      if (purchase.id === NEW_ROW_ID) continue;
 
-  function toggleAll() {
-    setExpandedIds(allExpanded
-      ? new Set()
-      : new Set(visiblePurchases.map((purchase) => purchase.id)));
+      const id = supplierGroupId(purchase);
+      const group = goodsGroups.get(id);
+      if (group) group.push(purchase);
+      else goodsGroups.set(id, [purchase]);
+    }
   }
 
-  const purchaseForm = isFormOpen && inlineEditingId === null ? (
+  const visibleRowIds = activeTab === "services"
+    ? visibleServices.map(serviceRowId)
+    : [...goodsGroups.keys()];
+
+  const allExpanded = visibleRowIds.length > 0 &&
+    visibleRowIds.every((id) => expandedIds.has(id));
+
+  function toggleAll() {
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      for (const id of visibleRowIds) {
+        if (allExpanded) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  const VisiblePurchaseTable = activeTab === "goods" ? SupplierPurchaseGroups : PurchaseTable;
+
+  const purchaseForm = canWrite && isFormOpen && inlineEditingId === null ? (
     <PurchaseForm
       key={`${activeTab}-${editingId ?? "new"}`}
       type={activeTab}
@@ -486,14 +565,10 @@ export default function Scope31Overview() {
         <div>
           <h1 className="fs-2 fw-bold my-1">Köpta varor och tjänster</h1>
           <p className="text-secondary mb-0">
-            Registrera och redigera inköp för en vald rapporteringsperiod.
+            {canWrite
+              ? "Registrera och redigera inköp för en vald rapporteringsperiod."
+              : "Du har läsbehörighet och kan se inköp för en vald rapporteringsperiod."}
           </p>
-
-          {activeTab === "services" && (
-            <p className="text-secondary mb-0">
-              (Just nu i demoläge. Allt försvinner när sidan laddas om.)
-            </p>
-          )}
         </div>
 
         <YearPicker
@@ -514,13 +589,13 @@ export default function Scope31Overview() {
             className="btn scope31__primary"
             aria-haspopup="menu"
             aria-expanded={isAddMenuOpen}
-            disabled={navigationDisabled || isLoading}
+            disabled={!canWrite || navigationDisabled || isLoading}
             onClick={() => setIsAddMenuOpen((open) => !open)}
           >
             <Plus size={16} /> Lägg till inköp <ChevronDown size={14} />
           </button>
 
-          {isAddMenuOpen && (
+          {canWrite && isAddMenuOpen && (
             <div className="scope31__add-menu-list" role="menu">
               <button
                 type="button"
@@ -535,7 +610,14 @@ export default function Scope31Overview() {
                 type="button"
                 role="menuitem"
                 className="scope31__add-menu-item"
-                onClick={() => { setIsAddMenuOpen(false); handleAdd("services"); }}
+                disabled={!canWrite || currentServices === null || Boolean(currentServices.error)}
+                onClick={() => {
+                  if (!canWrite) return;
+                  setIsAddMenuOpen(false);
+                  handleTabChange("services");
+                  setExpandedIds(new Set());
+                  setServiceEditor("new");
+                }}
               >
                 Lägg till tjänst
               </button>
@@ -557,12 +639,7 @@ export default function Scope31Overview() {
           <div className="alert alert-danger">{supplierLoadError}</div>
         )}
 
-        {activeTab === "goods" && isLoading ? (
-          <p className="text-secondary mb-0">Hämtar varor...</p>
-        ) : periodPurchases.length === 0 ? (
-          <p className="text-secondary mb-0">Inga registreringar för {selectedPeriod}.</p>
-        ) : (
-        <>
+
         <div className="d-flex align-items-center justify-content-between gap-3 mb-3">
           <div className="d-flex flex-wrap align-items-center gap-2">
             <button
@@ -597,7 +674,7 @@ export default function Scope31Overview() {
               disabled={navigationDisabled}
               onClick={() => setOnlyMissing((current) => !current)}
             >
-              Utan {activeTab === "goods" ? "varunamn" : "tjänstenamn"}
+              Utan {activeTab === "goods" ? "varunamn" : "tjänstekategori"}
               <span className="scope31__chip-count">{missingCount}</span>
             </button>
           </div>
@@ -608,6 +685,7 @@ export default function Scope31Overview() {
               aria-label={allExpanded ? "Fäll ihop alla" : "Fäll ut alla"}
               aria-expanded={allExpanded}
               className="scope31__fold-button"
+              disabled={navigationDisabled || visibleRowIds.length === 0}
               onClick={toggleAll}
             >
               <ChevronsDown size={18} className="scope31__fold-icon" />
@@ -615,15 +693,19 @@ export default function Scope31Overview() {
           </Tooltip>
         </div>
 
-        {visiblePurchases.length > 0 && (
-          <PurchaseTable
+        {activeTab === "goods" && !isLoading && !loadError && visiblePurchases.length > 0 && (
+          <VisiblePurchaseTable
             key={`${activeTab}-${selectedPeriod}`}
             purchases={visiblePurchases}
+            groups={goodsGroups}
+            draftId={NEW_ROW_ID}
+            isFiltered={onlyMissing}
             suppliers={suppliers}
             activeTab={activeTab}
             expandedIds={expandedIds}
             onToggleDetails={toggleDetails}
             isSaving={isSaving}
+            canEdit={canWrite}
             onEdit={handleEdit}
             onCancel={handleCancel}
             editingPurchaseId={inlineEditingId}
@@ -633,8 +715,9 @@ export default function Scope31Overview() {
             renderAllocation={(purchase) => (
               <PurchaseAllocation
                 purchase={purchase}
-                canEditAllocation={!isSaving && Boolean(purchase.data.supplierId)}
+                canEditAllocation={canWrite && !navigationDisabled && Boolean(purchase.data.supplierId)}
                 onEditAllocation={() => {
+                  if (!canWrite) return;
                   setMessage("");
                   setAllocationEditingId(purchase.id);
                 }}
@@ -665,18 +748,79 @@ export default function Scope31Overview() {
           />
         )}
 
-        {visiblePurchases.length === 0 && (
+        {activeTab === "goods" && isLoading && (
+          <p className="text-secondary mb-0" role="status">Hämtar varor…</p>
+        )}
+
+        {activeTab === "goods" && !isLoading && !loadError && visiblePurchases.length === 0 && (
           <p className="py-5 text-center text-secondary mb-0">
-            Inga rader matchar filtret.
+            {goodsCount === 0
+              ? `Inga registreringar för ${selectedPeriod}.`
+              : "Inga rader matchar filtret."}
           </p>
         )}
-        </>
+
+        {activeTab === "services" && currentServices?.error && (
+          <div className="alert alert-danger" role="alert">
+            {currentServices.error}
+          </div>
+        )}
+
+        {activeTab === "services" && (
+          currentServices === null ? (
+            <p className="text-secondary mb-0" role="status">Hämtar tjänster…</p>
+          ) : visibleServices.length === 0 && serviceEditor === null ? (
+            currentServices.error ? null : (
+              <p className="py-5 text-center text-secondary mb-0">
+                {servicesCount === 0
+                  ? `Inga registreringar för ${selectedPeriod}.`
+                  : "Inga rader matchar filtret."}
+              </p>
+            )
+          ) : (
+            <PurchasedServicesTable
+              year={selectedPeriod}
+              services={visibleServices}
+              editor={canWrite ? serviceEditor : null}
+              expandedIds={expandedIds}
+              onToggleDetails={toggleDetails}
+              onCancel={() => setServiceEditor(null)}
+              savedId={savedId}
+              onSaved={(savedService) => {
+                const id = serviceRowId(savedService);
+                const isNew = serviceEditor === "new";
+
+                // Show the saved row immediately, including newly created services.
+                setServicesResult((current) => {
+                  if (!current || current.year !== selectedPeriod) return current;
+
+                  const rows = isNew
+                    ? [savedService, ...current.rows]
+                    : current.rows.map((row) => serviceRowId(row) === id ? savedService : row);
+
+                  return { ...current, rows };
+                });
+
+                setServiceEditor(null);
+                setSavedId(id);
+                window.setTimeout(() => {
+                  setSavedId((current) => current === id ? null : current);
+                }, 1200);
+                // Reload saved services and the annual summary.
+                setReportReloadCount((count) => count + 1);
+              }}
+              editingDisabled={navigationDisabled}
+              canEdit={canWrite}
+              onEdit={(service) => {
+                if (!canWrite) return;
+                setMessage("");
+                setExpandedIds((current) => new Set(current).add(serviceRowId(service)));
+                setServiceEditor(service);
+              }}
+            />
+          )
         )}
       </section>
-
-      {/* New entries and service edits open below the table. */}
-      {activeTab === "services" && purchaseForm}
     </div>
   );
 }
-

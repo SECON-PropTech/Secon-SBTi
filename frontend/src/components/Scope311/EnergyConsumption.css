@@ -618,6 +618,68 @@
   background-color: var(--energy-row-hover);
 }
 
+.energy-page .energy-sales-table td.text-end .energy-number-field {
+  margin-left: auto;
+}
+
+
+/*        ADD PRODUCT        */
+
+.energy-page .energy-summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.energy-page .energy-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--secon-blue);
+  border-radius: 0.5rem;
+  background-color: var(--secon-blue);
+  color: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.energy-page .energy-primary-button:hover:not(:disabled) {
+  border-color: var(--secon-blue-soft);
+  background-color: var(--secon-blue-soft);
+  color: var(--surface);
+}
+
+.energy-page .energy-primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.energy-page .energy-new-fields {
+  display: grid;
+  gap: 8px;
+  width: 190px;
+}
+
+.energy-page .energy-new-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+
+.energy-page .energy-new-cell {
+  vertical-align: top;
+  padding-top: 12px;
+}
+
 
 /*        SMALL SCREENS */
 @media (max-width: 768px) {

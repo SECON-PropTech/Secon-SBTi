@@ -86,6 +86,9 @@ export default function SupplierAllocationForm({
         sum + (Number.isFinite(item.share) ? item.share : 0), 0);
 
 
+    const difference = (1 - total) * 100;
+    const differenceText = percent.format(Math.abs(difference));
+
     // Every row needs a category and a positive share, and they must add up to 100 %.
     const isValid =
         rows.length > 0 &&
@@ -202,8 +205,15 @@ export default function SupplierAllocationForm({
                         }}
                     />
 
-                    <p className={isValid ? "mt-3 mb-1" : "mt-3 mb-1 scope31__allocation-sum-invalid"} aria-live="polite">
+                    <p className={isValid ? "mt-3 mb-1 scope31__allocation-sum-valid" : "mt-3 mb-1 scope31__allocation-sum-invalid"} aria-live="polite">
                         <strong>Totalt</strong> {percent.format(total * 100)} %
+                        {Number.isFinite(difference) && differenceText !== "0" && (
+                            <span className="ms-2">
+                                {difference > 0
+                                    ? differenceText + " % kvar att fördela"
+                                    : "Minska med " + differenceText + " procentenheter"}
+                            </span>
+                        )}
                     </p>
 
                     {!isValid && (

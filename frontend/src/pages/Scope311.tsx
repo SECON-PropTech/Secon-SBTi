@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import type { EnergyConsumptionResponse } from "../types/energyConsumption";
 //CSS for the page
 import "../components/Scope311/EnergyConsumption.css"
@@ -20,6 +21,8 @@ function Scope311() {
   const [error, setError] = useState<string | null>(null);
   // Counts up every time a product is saved
   const [reloadCount, setReloadCount] = useState(0);
+
+  const [isAdding, setIsAdding] = useState(false);
 
   //runs when the page opens and again every time the year changes
  useEffect(() => {
@@ -48,6 +51,7 @@ function Scope311() {
     setYear(newYear);
     setReport(null);
     setError(null);
+    setIsAdding(false)
   }
 
   // Decide what to show under the heading
@@ -60,7 +64,7 @@ function Scope311() {
         <p className="text-secondary mb-0">Hämtar data ..</p>
       </section>
     );
-  } else if (report.products.length === 0) {
+  } else if (report.products.length === 0 && !isAdding) {
     content = (
       <section className="energy-box">
         <p className="text-secondary mb-0">Inga sålda produkter för {year}.</p>
@@ -71,6 +75,8 @@ function Scope311() {
       <section className="energy-box">
         <ProductTable products={report.products} total={report.totalActivityKwh}
         year={year}
+        isAdding={isAdding}
+        onStopAdding={() => setIsAdding(false)}
         onSaved={() => setReloadCount(reloadCount + 1)}/>
       </section>
     );
@@ -89,8 +95,18 @@ function Scope311() {
       {/*The total for the year*/}
       {report !== null && (
         <div className="energy-summary">
-          <p className="small text-secondary mb-1">Beräknad livstidsenergi ({year})</p>
-          <p className="energy-summary-total mb-0">{formatNumber(report.totalActivityKwh)} kWh</p>
+          <div>
+            <p className="small text-secondary mb-1">Beräknad livstidsenergi ({year})</p>
+            <p className="energy-summary-total mb-0">{formatNumber(report.totalActivityKwh)} kWh</p>
+          </div>
+
+          <button
+            type="button"
+            className="btn energy-primary-button"
+            disabled={isAdding}
+            onClick={() => setIsAdding(true)}>
+            <Plus size={16}/> Lägg till produkt
+          </button>
         </div>
       )}
       {content}
