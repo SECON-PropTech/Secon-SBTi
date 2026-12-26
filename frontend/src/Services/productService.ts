@@ -3,13 +3,19 @@ import type { CreateProductRequest, UpdateProductRequest } from "../types/produc
 import { NO_PERMISSION_MESSAGE } from "../utils/noPermission";
 
 // Saves one product. Backend replaces all five fields, so all of them are always sent.
-export async function updateProduct(
-    productId: string,
-    body: UpdateProductRequest):
-Promise<void> {
+export function updateProduct(productId: string, body: UpdateProductRequest): Promise<void> {
+    return putProduct("/api/products/" + productId, body);
+}
+
+// Saves only the product group. Allowed for anyone who may edit Scope 3.11 or 3.12.
+export function updateProductGroup(productId: string, groupId: string): Promise<void> {
+    return putProduct("/api/products/" + productId + "/group", { groupId });
+}
+
+async function putProduct(url: string, body: UpdateProductRequest | { groupId: string }): Promise<void> {
     let response: Response;
     try {
-        response = await fetch("/api/products/" + productId, {
+        response = await fetch(url, {
             method: "PUT",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
