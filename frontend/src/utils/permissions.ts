@@ -31,8 +31,8 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
         description: "Full behörighet till allt i systemet.",
         permissions: [
             "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ManageRoles", "ManageUsers",
-            "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311",
-            "ManageProductGroups", "ReadScope312", "WriteScope312",
+            "ReadPurchasedGoodsAndServices", "WritePurchasedGoodsAndServices", "ReadSoldProductUsage", "WriteSoldProductUsage",
+            "ManageProductGroups", "ReadSoldProductEndOfLife", "WriteSoldProductEndOfLife",
             "ViewImports", "ManageImports", "ManageServiceAccounts",
         ],
     },
@@ -41,16 +41,16 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
         description: "Läsa, redigera, importera och hantera tjänstekonton.",
         permissions: [
             "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts",
-            "ReadScope31", "WriteScope31", "ReadScope311", "WriteScope311", "ReadScope312", "WriteScope312",
+            "ReadPurchasedGoodsAndServices", "WritePurchasedGoodsAndServices", "ReadSoldProductUsage", "WriteSoldProductUsage", "ReadSoldProductEndOfLife", "WriteSoldProductEndOfLife",
         ],
 
     },
-    { name: READ_ROLE["3.1"], description: "Läsa köpta varor och tjänster.", permissions: ["ReadScope31"] },
-    { name: EDIT_ROLE["3.1"], description: "Redigera köpta varor och tjänster.", permissions: ["WriteScope31"] },
-    { name: READ_ROLE["3.11"], description: "Läsa användning av sålda produkter.", permissions: ["ReadScope311"] },
-    { name: EDIT_ROLE["3.11"], description: "Redigera användning av sålda produkter.", permissions: ["WriteScope311"] },
-    { name: READ_ROLE["3.12"], description: "Läsa slutbehandling av sålda produkter.", permissions: ["ReadScope312"] },
-    { name: EDIT_ROLE["3.12"], description: "Redigera slutbehandling av sålda produkter.", permissions: ["WriteScope312"] },
+    { name: READ_ROLE["3.1"], description: "Läsa köpta varor och tjänster.", permissions: ["ReadPurchasedGoodsAndServices"] },
+    { name: EDIT_ROLE["3.1"], description: "Redigera köpta varor och tjänster.", permissions: ["WritePurchasedGoodsAndServices"] },
+    { name: READ_ROLE["3.11"], description: "Läsa användning av sålda produkter.", permissions: ["ReadSoldProductUsage"] },
+    { name: EDIT_ROLE["3.11"], description: "Redigera användning av sålda produkter.", permissions: ["WriteSoldProductUsage"] },
+    { name: READ_ROLE["3.12"], description: "Läsa slutbehandling av sålda produkter.", permissions: ["ReadSoldProductEndOfLife"] },
+    { name: EDIT_ROLE["3.12"], description: "Redigera slutbehandling av sålda produkter.", permissions: ["WriteSoldProductEndOfLife"] },
 ];
 
 export function definitionFor(name: string): RoleRequest | undefined {
