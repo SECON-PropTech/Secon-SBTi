@@ -114,6 +114,14 @@ function Sidebar({activePage, onSelect}: Props){
                 <span>Tjänstekonton</span>
             </button>
 
+            <button
+                type="button"
+                className={activePage === "vehicles" ? "sidebar-link active" : "sidebar-link"}
+                onClick={() => onSelect("vehicles")}
+            >
+                <span>Fordon</span>
+            </button>
+
             <div className="sidebar-bottom">
                 <button
                     type="button"
