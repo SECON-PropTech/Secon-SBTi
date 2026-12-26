@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -10,16 +11,20 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Controllers;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
+using SeconSbtiBackend.Models;
 using SeconSbtiBackend.Services;
 
 namespace tests.ControllersTests;
 
 public class AnnualPurchaseReportsControllerTests
 {
+    private static readonly Guid UserId = Guid.Parse("40000000-0000-0000-0000-000000000051");
+
     [Theory]
     [InlineData("")]
     [InlineData("?year=0")]
@@ -40,6 +45,17 @@ public class AnnualPurchaseReportsControllerTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(Permission.WritePurchasedGoodsAndServices)]
+    [InlineData(Permission.ReadSoldProductUsage)]
+    public async Task Request_without_scope_31_read_permission_returns_403(Permission? permission)
+    {
+        await using var app = await Start(permissions: permission.HasValue ? [permission.Value] : []);
+        using var response = await app.GetTestClient().GetAsync("/api/scope31/annual-report?year=2024");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     [Fact]
     public async Task Valid_year_returns_period_and_empty_totals()
     {
@@ -53,15 +69,18 @@ public class AnnualPurchaseReportsControllerTests
         Assert.Equal(new AnnualPurchaseTotal("sek", 0, 0), report.Services);
     }
 
-    private static async Task<WebApplication> Start(bool authenticated = true)
+    private static async Task<WebApplication> Start(bool authenticated = true, Permission[]? permissions = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddControllers().AddApplicationPart(typeof(AnnualPurchaseReportsController).Assembly);
-        builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        var databaseName = Guid.NewGuid().ToString();
+        builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseInMemoryDatabase(databaseName));
         builder.Services.AddScoped<IPurchasedGoodsService, PurchasedGoodsService>();
         builder.Services.AddScoped<IPurchasedServicesService, PurchasedServicesService>();
         builder.Services.AddScoped<AnnualPurchaseReportService>();
+        builder.Services.AddScoped<IPermissionService, PermissionService>();
+        builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         builder.Services.AddAuthentication("Test").AddScheme<TestAuthenticationOptions, TestAuthentication>(
             "Test", options => options.Authenticated = authenticated);
         builder.Services.AddAuthorization();
@@ -69,6 +88,25 @@ public class AnnualPurchaseReportsControllerTests
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.AppUsers.Add(new AppUser
+            {
+                Id = UserId,
+                FirstName = "Annual",
+                LastName = "Tester",
+                CreatedAt = DateTime.UtcNow,
+                Roles = [new Role
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Report reader",
+                    RolePermissions = (permissions ?? [Permission.ReadPurchasedGoodsAndServices])
+                        .Select(permission => new RolePermission { Permission = permission.ToString() }).ToList()
+                }]
+            });
+            await db.SaveChangesAsync();
+        }
         await app.StartAsync();
         return app;
     }
@@ -85,7 +123,7 @@ public class AnnualPurchaseReportsControllerTests
         protected override Task<AuthenticateResult> HandleAuthenticateAsync() => Task.FromResult(
             Options.Authenticated
                 ? AuthenticateResult.Success(new AuthenticationTicket(
-                    new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "annual")], Scheme.Name)), Scheme.Name))
+                    new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, UserId.ToString())], Scheme.Name)), Scheme.Name))
                 : AuthenticateResult.NoResult());
     }
 }

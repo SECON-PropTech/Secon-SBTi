@@ -23,26 +23,26 @@ public enum Permission
     /// <summary>Create, edit and delete users, and set or remove their passwords.</summary>
     ManageUsers,
 
-    /// <summary>Read purchased goods in Scope 3.1.</summary>
-    ReadScope31,
+    /// <summary>Read purchased goods and services in Scope 3.1.</summary>
+    ReadPurchasedGoodsAndServices,
 
-    /// <summary>Create and edit purchased goods in Scope 3.1.</summary>
-    WriteScope31,
+    /// <summary>Create and edit purchased goods and services in Scope 3.1.</summary>
+    WritePurchasedGoodsAndServices,
 
     /// <summary>Read sold products, product groups and material lines in Scope 3.11.</summary>
-    ReadScope311,
+    ReadSoldProductUsage,
 
     /// <summary>Create, edit and delete sold products and material lines in Scope 3.11.</summary>
-    WriteScope311,
+    WriteSoldProductUsage,
 
     /// <summary>Create, rename and delete product groups. Meant for the CEO only.</summary>
     ManageProductGroups,
 
     /// <summary>Read sold products and material lines in Scope 3.12.</summary>
-    ReadScope312,
+    ReadSoldProductEndOfLife,
 
     /// <summary>Edit material lines in Scope 3.12.</summary>
-    WriteScope312,
+    WriteSoldProductEndOfLife,
 
     /// <summary>View the list of previous imports.</summary>
     ViewImports,

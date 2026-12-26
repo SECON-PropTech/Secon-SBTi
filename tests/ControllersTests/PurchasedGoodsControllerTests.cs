@@ -130,29 +130,15 @@ public class PurchasedGoodsControllerTests
     }
 
     [Theory]
-    [InlineData("GET", HttpStatusCode.OK)]
-    [InlineData("POST", HttpStatusCode.Created)]
-    [InlineData("PUT", HttpStatusCode.OK)]
-    public async Task Authenticated_users_can_test_without_scope_permissions(
-        string method, HttpStatusCode expectedStatus)
-    {
-        await using var api = await TestApi.Start([]);
-        var path = method == "GET" ? "/api/purchased-goods" : WritePath(method);
-        var body = method == "GET" ? null : Payload();
-        using var response = await api.Send(method, path, body);
-        Assert.Equal(expectedStatus, response.StatusCode);
-    }
-
-    [Theory(Skip = "Scope permission checks are paused during frontend testing. Re-enable with HasPermission.")]
     [InlineData("GET", null, HttpStatusCode.Forbidden)]
     [InlineData("POST", null, HttpStatusCode.Forbidden)]
     [InlineData("PUT", null, HttpStatusCode.Forbidden)]
-    [InlineData("GET", Permission.ReadScope31, HttpStatusCode.OK)]
-    [InlineData("POST", Permission.ReadScope31, HttpStatusCode.Forbidden)]
-    [InlineData("PUT", Permission.ReadScope31, HttpStatusCode.Forbidden)]
-    [InlineData("GET", Permission.WriteScope31, HttpStatusCode.Forbidden)]
-    [InlineData("POST", Permission.WriteScope31, HttpStatusCode.Created)]
-    [InlineData("PUT", Permission.WriteScope31, HttpStatusCode.OK)]
+    [InlineData("GET", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.OK)]
+    [InlineData("POST", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("PUT", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("GET", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("POST", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.Created)]
+    [InlineData("PUT", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.OK)]
     public async Task Requests_require_the_correct_scope_permission(
         string method, Permission? permission, HttpStatusCode expectedStatus)
     {
@@ -299,7 +285,7 @@ public class PurchasedGoodsControllerTests
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 var role = new Role { Id = Guid.NewGuid(), Name = "Test role" };
-                foreach (var permission in permissions ?? [Permission.ReadScope31, Permission.WriteScope31])
+                foreach (var permission in permissions ?? [Permission.ReadPurchasedGoodsAndServices, Permission.WritePurchasedGoodsAndServices])
                 {
                     role.RolePermissions.Add(new RolePermission
                     {

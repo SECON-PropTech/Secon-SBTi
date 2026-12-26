@@ -14,7 +14,7 @@ public sealed class ProductMaterialsController(
     ProductMaterialQueryService productMaterialQueryService) : ControllerBase
 {
     // Hämtar materialuppgifter för en enskild produkt.
-    [HasPermission(Permission.ReadScope312)]
+    [HasPermission(Permission.ReadSoldProductEndOfLife)]
     [HttpGet("{productId:guid}")]
     public async Task<ActionResult<ProductMaterialsResponse>> GetProductMaterials(
         Guid productId,
@@ -32,7 +32,7 @@ public sealed class ProductMaterialsController(
     }
 
     // Hämtar alla produkter med deras materialuppgifter.
-    [HasPermission(Permission.ReadScope312)]
+    [HasPermission(Permission.ReadSoldProductEndOfLife)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ProductMaterialsResponse>>> GetAllProductMaterials(
         CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ public sealed class ProductMaterialsController(
     /// Ger 204 när vikten sparats, 404 om produkten saknas
     /// och 400 om materialet eller requesten är ogiltig.
     /// </summary>
-    [HasPermission(Permission.WriteScope312)]
+    [HasPermission(Permission.WriteSoldProductEndOfLife)]
     [HttpPut("{productId:guid}/{materialId:guid}")]
     public async Task<IActionResult> UpdateMaterialWeight(
         Guid productId,
