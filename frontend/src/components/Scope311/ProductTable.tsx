@@ -26,6 +26,7 @@ type Props = {
   total: number;
   year: number;
   isAdding: boolean;
+  canWrite: boolean;
   onStopAdding: () => void;
   onSaved: () => void;
 };
@@ -36,7 +37,7 @@ function usesEnergy(product: EnergyProductRow): boolean {
     return product.kwhPerYear !== null && product.kwhPerYear > 0;
 }
 
-function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }: Props) {
+function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding, onSaved }: Props) {
     //The ids of the rows that are open. Empty list = all rows close
     const[openIds, setOpenIds] = useState<string[] > ([]);
     //which filter chip is active
@@ -443,6 +444,7 @@ function ProductTable({ products, total, year, isAdding, onStopAdding, onSaved }
                     groups={groups}
                     canSave={canSave}
                     isFlashing={flashId === product.productId}
+                    canWrite={canWrite}
                     year={year}
                     onSaved={onSaved}
                     onEdit={(field) => requestEdit(product, field)}

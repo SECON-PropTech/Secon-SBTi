@@ -9,6 +9,7 @@ import { formatNumber } from "../utils/format";
 //components for this page
 import YearPicker from "../components/Scope311/YearPicker";
 import ProductTable from "../components/Scope311/ProductTable";
+import { usePermissions } from "../hooks/usePermissions";
 
 // Scope 3.11: how much energy the products use during their lifetime.
 // The page fetches the data and decides what to show. The table handles the rest.
@@ -23,6 +24,9 @@ function Scope311() {
   const [reloadCount, setReloadCount] = useState(0);
 
   const [isAdding, setIsAdding] = useState(false);
+  
+  const canWrite = usePermissions().can("WriteSoldProductUsage");
+
 
   //runs when the page opens and again every time the year changes
  useEffect(() => {
@@ -76,6 +80,7 @@ function Scope311() {
         <ProductTable products={report.products} total={report.totalActivityKwh}
         year={year}
         isAdding={isAdding}
+        canWrite={canWrite}
         onStopAdding={() => setIsAdding(false)}
         onSaved={() => setReloadCount(reloadCount + 1)}/>
       </section>
@@ -103,7 +108,7 @@ function Scope311() {
           <button
             type="button"
             className="btn energy-primary-button"
-            disabled={isAdding}
+            disabled={isAdding || !canWrite}
             onClick={() => setIsAdding(true)}>
             <Plus size={16}/> Lägg till produkt
           </button>

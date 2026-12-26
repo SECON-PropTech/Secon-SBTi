@@ -8,7 +8,7 @@ import type { DraftErrors, EditField, ProductDraft} from "../../types/product";
 import type { ProductGroup } from "../../types/soldProducts";
 import { calculateActivityKwh } from "../../utils/calculateActivityKwh";
 import { firstMissingField, toNumber } from "../../utils/productDraft";
-
+import { NO_EDIT_MESSAGE } from "../../utils/noPermission";
 
 //product = the product to show
 //isOpen = true if the details should be shown
@@ -24,6 +24,7 @@ type Props = {
     groups: ProductGroup[];
     canSave: boolean;
     isFlashing: boolean;
+    canWrite: boolean;
     year: number;
     onSaved: () => void;
     onEdit: (field: EditField) => void;
@@ -48,7 +49,7 @@ function missingTotalText(product: EnergyProductRow): string {
 //One product in the table, the row itself and the details below it when the row is open
 function ProductRow(props: Props) {
     const { product, isOpen, onToggle, draft, errors, focusField, groups} = props;
-    const { canSave, isFlashing, year, onSaved, onEdit, onChange, onSave, onCancel} = props;
+    const { canSave, isFlashing, canWrite, year, onSaved, onEdit, onChange, onSave, onCancel} = props;
     const isEditing = draft !== null;
     const missingGroup = product.missing.includes("group");
 
@@ -134,7 +135,7 @@ function ProductRow(props: Props) {
                             <option key={group.id} value={group.id}>{group.name}</option>
                         ))}
                     </select>): missingGroup ? (
-                        <AddButton text="Lägg till grupp" onClick={() => onEdit("groupId")}/>
+                        <AddButton text="Lägg till grupp" disabled={!canWrite} onClick={() => onEdit("groupId")}/>
                     ) : ( product.groupName
                     )}
             </td>
@@ -163,10 +164,11 @@ function ProductRow(props: Props) {
             </button>
           </div>                
                ) : ( 
-                <Tooltip text="Redigera produkt">
+                <Tooltip text={canWrite ? "Redigera produkt" : NO_EDIT_MESSAGE}>
                  <button type="button" 
                  aria-label={"Redigera " + product.name}
                  className="btn btn-sm energy-edit-button"
+                 disabled={!canWrite}
                  onClick={() => onEdit(firstMissingField(product))}>
                    <Pencil size={18}/>
                  </button>
@@ -183,6 +185,7 @@ function ProductRow(props: Props) {
                 <td colSpan={5}>
                     <ProductDetails 
                     product={product}
+                    canWrite={canWrite}
                     draft={draft}
                     errors={errors}
                     focusField={focusField}
