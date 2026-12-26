@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SeconSbtiBackend.Authorization;
@@ -16,16 +18,18 @@ using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Models;
 using SeconSbtiBackend.Services;
 using tests.ControllersTests;
+using tests.IntegrationTests.PostgresTests.Infrastructure;
 using Xunit;
 
 namespace tests.IntegrationTests.Scope312;
 
 /// <summary>
 /// HTTP tests for removing material connections from products.
-/// Verifies permissions, missing connections and preservation of other data.
-/// Uses TestServer and InMemory, without an external database.
+/// Uses TestServer and PostgreSQL to exercise the real database DELETE.
+/// Each test gets an isolated database in the shared test container.
 /// </summary>
-public class ProductMaterialDeletionHttpTests
+[Collection("db")]
+public class ProductMaterialDeletionHttpTests(PostgresFixture fixture)
 {
     private static readonly Guid UserId = Guid.NewGuid();
     private static readonly Guid ProductId = Guid.NewGuid();
@@ -36,18 +40,30 @@ public class ProductMaterialDeletionHttpTests
     [Theory]
     [InlineData(false, null, HttpStatusCode.Unauthorized)]
     [InlineData(true, null, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope312, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope312, HttpStatusCode.NoContent)]
+    [InlineData(
+        true,
+        Permission.ReadSoldProductUsage,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.WriteSoldProductUsage,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.ReadSoldProductEndOfLife,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.WriteSoldProductEndOfLife,
+        HttpStatusCode.NoContent)]
     public async Task Delete_requires_Scope_312_write_permission(
         bool loggedIn,
         Permission? permission,
         HttpStatusCode expectedStatus)
     {
-        await using var api = permission.HasValue
-            ? await TestApi.Start(permission.Value)
-            : await TestApi.Start();
+        await using var api = await TestApi.Start(
+            fixture,
+            permission.HasValue ? [permission.Value] : []);
 
         using var response = await api.Send(
             "DELETE",
@@ -79,8 +95,11 @@ public class ProductMaterialDeletionHttpTests
         bool removeLastMaterial)
     {
         await using var api = await TestApi.Start(
-            Permission.ReadScope312,
-            Permission.WriteScope312);
+            fixture,
+            [
+                Permission.ReadSoldProductEndOfLife,
+                Permission.WriteSoldProductEndOfLife
+            ]);
 
         using var response = await api.Send(
             "DELETE",
@@ -160,9 +179,10 @@ public class ProductMaterialDeletionHttpTests
         bool unknownMaterial)
     {
         await using var api = await TestApi.Start(
-            Permission.WriteScope312);
+            fixture,
+            [Permission.WriteSoldProductEndOfLife]);
 
-        // OtherProductId and OtherMaterialId both exist, but are not linked.
+        // Both existing IDs below are valid, but they are not linked.
         var productId = unknownProduct
             ? Guid.NewGuid()
             : OtherProductId;
@@ -190,7 +210,8 @@ public class ProductMaterialDeletionHttpTests
     public async Task Delete_returns_404_when_repeated()
     {
         await using var api = await TestApi.Start(
-            Permission.WriteScope312);
+            fixture,
+            [Permission.WriteSoldProductEndOfLife]);
 
         var path = $"/api/product-materials/{ProductId}/{MaterialId}";
 
@@ -213,6 +234,54 @@ public class ProductMaterialDeletionHttpTests
         Assert.Equal(2, await dbContext.Materials.CountAsync());
     }
 
+    [Fact]
+    public async Task Concurrent_deletes_return_204_and_404()
+    {
+        await using var api = await TestApi.Start(
+            fixture,
+            [Permission.WriteSoldProductEndOfLife],
+            new ConcurrentDeleteInterceptor());
+
+        var path = $"/api/product-materials/{ProductId}/{MaterialId}";
+
+        var firstRequest = api.Send("DELETE", path);
+        var secondRequest = api.Send("DELETE", path);
+
+        await Task.WhenAll(firstRequest, secondRequest);
+
+        using var firstResponse = await firstRequest;
+        using var secondResponse = await secondRequest;
+
+        var statuses = new[]
+        {
+            firstResponse.StatusCode,
+            secondResponse.StatusCode
+        }
+        .OrderBy(status => (int)status)
+        .ToArray();
+
+        Assert.Equal(
+            new[]
+            {
+                HttpStatusCode.NoContent,
+                HttpStatusCode.NotFound
+            },
+            statuses);
+
+        using var scope = api.Services.CreateScope();
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        Assert.False(await dbContext.SoldProductMaterials
+            .AnyAsync(row =>
+                row.ProductId == ProductId &&
+                row.MaterialId == MaterialId));
+
+        Assert.Equal(2, await dbContext.SoldProductMaterials.CountAsync());
+        Assert.Equal(2, await dbContext.SoldProducts.CountAsync());
+        Assert.Equal(2, await dbContext.Materials.CountAsync());
+    }
+
     private sealed class TestApi(
         WebApplication app,
         HttpClient client) : IAsyncDisposable
@@ -220,16 +289,26 @@ public class ProductMaterialDeletionHttpTests
         public IServiceProvider Services => app.Services;
 
         public static async Task<TestApi> Start(
-            params Permission[] permissions)
+            PostgresFixture fixture,
+            Permission[] permissions,
+            DbCommandInterceptor? interceptor = null)
         {
+            var connectionString = await fixture.CreateDatabaseAsync();
+            await PostgresFixture.ApplyMigrationsAsync(connectionString);
+
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
             builder.Logging.ClearProviders();
 
-            var databaseName = Guid.NewGuid().ToString();
+            builder.Services.AddDbContext<ApplicationDbContext>(options =>
+            {
+                options.UseNpgsql(connectionString);
 
-            builder.Services.AddDbContext<ApplicationDbContext>(
-                options => options.UseInMemoryDatabase(databaseName));
+                if (interceptor is not null)
+                {
+                    options.AddInterceptors(interceptor);
+                }
+            });
 
             builder.Services.AddScoped<
                 IPermissionService,
@@ -380,6 +459,75 @@ public class ProductMaterialDeletionHttpTests
         {
             client.Dispose();
             await app.DisposeAsync();
+        }
+    }
+
+    /// <summary>
+    /// Forces the two requests to overlap at the database.
+    /// With the old implementation, both SELECTs see the link before either
+    /// request can delete it. With ExecuteDeleteAsync, both DELETE commands
+    /// are ready before they are released.
+    /// </summary>
+    private sealed class ConcurrentDeleteInterceptor : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource<bool> bothArrived =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private int arrivals;
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken = default)
+        {
+            if (IsMaterialCommand(command, "SELECT"))
+            {
+                await WaitForBothAsync(cancellationToken);
+            }
+
+            return result;
+        }
+
+        public override async ValueTask<InterceptionResult<int>>
+            NonQueryExecutingAsync(
+                DbCommand command,
+                CommandEventData eventData,
+                InterceptionResult<int> result,
+                CancellationToken cancellationToken = default)
+        {
+            if (IsMaterialCommand(command, "DELETE"))
+            {
+                await WaitForBothAsync(cancellationToken);
+            }
+
+            return result;
+        }
+
+        private static bool IsMaterialCommand(
+            DbCommand command,
+            string keyword)
+        {
+            return command.CommandText.TrimStart()
+                       .StartsWith(
+                           keyword,
+                           StringComparison.OrdinalIgnoreCase)
+                   && command.CommandText.Contains(
+                       "sold_product_material",
+                       StringComparison.OrdinalIgnoreCase);
+        }
+
+        private async Task WaitForBothAsync(
+            CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref arrivals) == 2)
+            {
+                bothArrived.TrySetResult(true);
+            }
+
+            await bothArrived.Task.WaitAsync(
+                TimeSpan.FromSeconds(15),
+                cancellationToken);
         }
     }
 }
