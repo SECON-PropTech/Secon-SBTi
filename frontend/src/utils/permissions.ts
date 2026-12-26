@@ -46,11 +46,11 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
 
     },
     { name: READ_ROLE["3.1"], description: "Läsa köpta varor och tjänster.", permissions: ["ReadPurchasedGoodsAndServices"] },
-    { name: EDIT_ROLE["3.1"], description: "Redigera köpta varor och tjänster.", permissions: ["WritePurchasedGoodsAndServices"] },
+    { name: EDIT_ROLE["3.1"], description: "Redigera köpta varor och tjänster.", permissions: ["ReadPurchasedGoodsAndServices", "WritePurchasedGoodsAndServices"] },
     { name: READ_ROLE["3.11"], description: "Läsa användning av sålda produkter.", permissions: ["ReadSoldProductUsage"] },
-    { name: EDIT_ROLE["3.11"], description: "Redigera användning av sålda produkter.", permissions: ["WriteSoldProductUsage"] },
+    { name: EDIT_ROLE["3.11"], description: "Redigera användning av sålda produkter.", permissions: ["ReadSoldProductUsage", "WriteSoldProductUsage"] },
     { name: READ_ROLE["3.12"], description: "Läsa slutbehandling av sålda produkter.", permissions: ["ReadSoldProductEndOfLife"] },
-    { name: EDIT_ROLE["3.12"], description: "Redigera slutbehandling av sålda produkter.", permissions: ["WriteSoldProductEndOfLife"] },
+    { name: EDIT_ROLE["3.12"], description: "Redigera slutbehandling av sålda produkter.", permissions: ["ReadSoldProductEndOfLife", "WriteSoldProductEndOfLife"] },
 ];
 
 export function definitionFor(name: string): RoleRequest | undefined {
