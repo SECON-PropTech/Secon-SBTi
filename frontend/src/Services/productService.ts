@@ -1,6 +1,6 @@
 // Communicates with ProductsController in backend API
 import type { CreateProductRequest, UpdateProductRequest } from "../types/product"
-import { NO_PERMISSION_MESSAGE } from "../utils/noPermission";
+import { NO_PERMISSION_MESSAGE } from "../utils/noPermission.ts";
 
 // Saves one product. Backend replaces all five fields, so all of them are always sent.
 export function updateProduct(productId: string, body: UpdateProductRequest): Promise<void> {
@@ -53,7 +53,7 @@ async function putProduct(url: string, body: UpdateProductRequest | { groupId: s
 }
 
 //Picks out the first message from the backend
-function firstErrorMessage(problem: { errors?: Record<string, string[]> }): string {
+export function firstErrorMessage(problem: { errors?: Record<string, string[]> }): string {
     const fields = Object.keys(problem.errors ?? {});
 
     if (problem.errors && fields.length > 0) {
