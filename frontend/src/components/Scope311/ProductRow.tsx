@@ -24,6 +24,8 @@ type Props = {
     groups: ProductGroup[];
     canSave: boolean;
     isFlashing: boolean;
+    isFailing: boolean;
+    saveError: string | null;
     canWrite: boolean;
     year: number;
     onSaved: () => void;
@@ -49,7 +51,8 @@ function missingTotalText(product: EnergyProductRow): string {
 //One product in the table, the row itself and the details below it when the row is open
 function ProductRow(props: Props) {
     const { product, isOpen, onToggle, draft, errors, focusField, groups} = props;
-    const { canSave, isFlashing, canWrite, year, onSaved, onEdit, onChange, onSave, onCancel} = props;
+    const { canSave, isFlashing, isFailing, saveError, canWrite, year } = props;
+    const { onSaved, onEdit, onChange, onSave, onCancel } = props;
     const isEditing = draft !== null;
     const missingGroup = product.missing.includes("group");
 
@@ -99,6 +102,9 @@ function ProductRow(props: Props) {
     }
     if (isFlashing) {
         rowClassName += " energy-row-saved";
+    }
+    if (isFailing) {
+        rowClassName += " energy-row-failed";
     }
 
     return (
@@ -183,6 +189,10 @@ function ProductRow(props: Props) {
             onKeyDown={handleKeyDown}>
                 <td></td>
                 <td colSpan={5}>
+                {saveError !== null && (
+                        <div className="alert alert-danger py-2" role="alert">{saveError}</div>
+                    )}
+
                     <ProductDetails 
                     product={product}
                     canWrite={canWrite}

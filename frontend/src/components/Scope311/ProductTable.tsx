@@ -59,6 +59,7 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
 
     // short messages after saving, green blink, confirmation and errors
     const [flashId, setFlashId] =useState<string | null>(null);
+    const [failId, setFailId] = useState<string | null>(null);
     const [savedText, setSavedText] = useState<string | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [groupsError, setGroupsError] = useState<string | null >(null);
@@ -248,6 +249,14 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
       window.setTimeout(() => setFlashId(null), 1200);
       window.setTimeout(() => setSavedText(null), 3000);
     }
+    
+    // The row blinks red and the message is shown right below it
+    function showFailed(rowId: string, message: string) {
+      setSaveError(message);
+      setFailId(rowId);
+      window.setTimeout(() => setFailId(null), 1200);
+    }
+
 
     //sends the five fields to the backend. next = the row to edit afterwards
     function save(next: { productId: string; field: EditField } | null) {
@@ -257,6 +266,7 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
       const savedProduct = editingProduct;
 
       setIsSaving(true);
+      setSaveError(null);
 
       updateProduct(savedProduct.productId, draftToRequest(draft))
         .then(() => {
@@ -265,7 +275,7 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
           openNext(next);
           showSaved(savedProduct.productId, savedProduct.name + " uppdaterad");
         })
-        .catch((error: Error) => setSaveError(error.message))
+        .catch((error: Error) => showFailed(savedProduct.productId, error.message))
         .finally(() => setIsSaving(false));
     }
 
@@ -318,7 +328,8 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
           openNext(next);
           showSaved(productId, savedDraft.name.trim() + " tillagd");
         })
-        .catch((error: Error) => setSaveError(error.message))
+        .catch((error: Error) => showFailed("new", error.message))
+
         .finally(() => setIsSaving(false));
     }
 
@@ -386,11 +397,6 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
               <div className="alert alert-warning py-2"> {groupsError}</div>
             )}
 
-            {/*shown when backend refused to save */}
-           {saveError !== null && (
-            <div className="alert alert-danger py-2"> {saveError}</div>
-           )}
-
           {/* table-responsive lets the table scroll sideways on small screens */}
           <div className="table-responsive">
             <table className="table align-middle mb-0">
@@ -420,6 +426,8 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
                   groups={groups}
                   canSave={canSaveNew}
                   isCreated={createdProductId !== null}
+                  isFailing={failId === "new"}
+                  saveError={saveError}
                   year={year}
                   onChange={changeNewDraft}
                   onSave={() => saveNewProduct(null)}
@@ -444,6 +452,8 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
                     groups={groups}
                     canSave={canSave}
                     isFlashing={flashId === product.productId}
+                    isFailing={failId === product.productId}
+                    saveError={editingId === product.productId ? saveError : null}
                     canWrite={canWrite}
                     year={year}
                     onSaved={onSaved}

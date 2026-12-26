@@ -380,6 +380,16 @@
   }
 }
 
+.energy-page .energy-row-failed > td {
+  animation: energy-failed 1.2s ease-out;
+}
+
+@keyframes energy-failed {
+  from {
+    background-color: #f5b5ba;
+  }
+}
+
 .energy-page .energy-field {
   max-width: 100%;
 }
