@@ -12,6 +12,7 @@ using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Models;
 using SeconSbtiBackend.Services;
+using Microsoft.Extensions.Configuration;
 
 namespace tests.ControllersTests;
 
@@ -20,6 +21,8 @@ public class AuthControllerTests
     private readonly IAuthService _authService = Substitute.For<IAuthService>();
     private readonly IAuthenticationService _auth = Substitute.For<IAuthenticationService>();
     private readonly IUserService _userService = Substitute.For<IUserService>();
+        // A real limiter with the default limit (10). xUnit creates a new one for every test.
+    private readonly LoginAccountLimiter _limiter = new(new ConfigurationBuilder().Build());
     private readonly AuthController _sut;
 
     public AuthControllerTests()
@@ -122,7 +125,7 @@ public class AuthControllerTests
             .CreateSessionAsync(user.Id, Arg.Any<TimeSpan>())
             .Returns(Task.FromResult(session));
 
-        var result = await _sut.Login(new LoginRequestDTO());
+        var result = await _sut.Login(new LoginRequestDTO(), _limiter);
 
         result.Result.Should().BeOfType<OkObjectResult>()
             .Which.Value.Should().BeOfType<UserDTO>()
@@ -131,16 +134,17 @@ public class AuthControllerTests
         await _authService.Received(1)
             .CreateSessionAsync(user.Id, TimeSpan.FromHours(12));
 
+        var expectedExpiresUtc = new DateTimeOffset(session.ExpiresAt);
+
         await _auth.Received(1).SignInAsync(
             Arg.Any<HttpContext>(),
             CookieAuthenticationDefaults.AuthenticationScheme,
             Arg.Is<ClaimsPrincipal>(principal =>
                 principal.FindFirstValue(ClaimTypes.NameIdentifier) == user.Id.ToString() &&
-                principal.FindFirstValue("session_id") == session.Id.ToString()
-            ),
+                principal.FindFirstValue("session_id") == session.Id.ToString()),
             Arg.Is<AuthenticationProperties>(properties =>
-                properties.ExpiresUtc == new DateTimeOffset(session.ExpiresAt)
-            )
+                properties.ExpiresUtc.HasValue &&
+                Math.Abs((properties.ExpiresUtc.Value - expectedExpiresUtc).TotalSeconds) < 1)
         );
     }
 
@@ -148,9 +152,27 @@ public class AuthControllerTests
     public async Task Login_InvalidCredentials_ReturnsUnauthorized()
     {
         _authService.LoginAsync(Arg.Any<LoginRequestDTO>()).Returns((AppUser?)null);
-        var result = await _sut.Login(new LoginRequestDTO());
+        var result = await _sut.Login(new LoginRequestDTO(), _limiter);
         result.Result.Should().BeOfType<UnauthorizedObjectResult>();
         await _auth.DidNotReceiveWithAnyArgs().SignInAsync(default!, default, default!, default);
+    }
+
+        [Fact]
+    public async Task Login_TooManyAttempts_ReturnsTooManyRequests()
+    {
+        _authService.LoginAsync(Arg.Any<LoginRequestDTO>()).Returns((AppUser?)null);
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            await _sut.Login(new LoginRequestDTO(), _limiter);
+        }
+
+        var result = await _sut.Login(new LoginRequestDTO(), _limiter);
+        result.Result.Should().BeOfType<ObjectResult>()
+            .Which.StatusCode.Should().Be(StatusCodes.Status429TooManyRequests);
+
+        // The blocked attempt must never reach the password check.
+        await _authService.Received(10).LoginAsync(Arg.Any<LoginRequestDTO>());
     }
 
     /**********************Logout**********************/

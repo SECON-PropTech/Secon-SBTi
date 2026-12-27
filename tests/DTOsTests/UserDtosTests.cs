@@ -14,7 +14,7 @@ public class UserDtosTests
 
     [Theory]
     [InlineData(8)]
-    [InlineData(100)]
+    [InlineData(72)]
     public void CreateUser_ValidWithPasswordAtLengthBounds_Passes(int length)
     {
         Validate(ValidCreate(password: new string('x', length))).Should().BeEmpty();
@@ -84,12 +84,12 @@ public class UserDtosTests
     [Theory]
     [InlineData("")]
     [InlineData("1234567")]
-    [InlineData(101)]
+    [InlineData(73)]
     public void CreateUser_InvalidPasswordLength_Fails(object input)
     {
         var password = input is int len ? new string('x', len) : (string)input;
         var results = Validate(ValidCreate(password: password));
-        AssertSingleError(results, nameof(CreateUserRequest.Password), "Lösenordet måste vara 8–100 tecken.");
+        AssertHasError(results, nameof(CreateUserRequest.Password), "Lösenordet måste vara 8–72 tecken.");
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class UserDtosTests
 
     [Theory]
     [InlineData(8)]
-    [InlineData(100)]
+    [InlineData(72)]
     public void SetPassword_ValidAtLengthBounds_Passes(int length)
     {
         Validate(new SetPasswordRequest { Password = new string('x', length) }).Should().BeEmpty();
@@ -175,16 +175,16 @@ public class UserDtosTests
     public void SetPassword_MissingPassword_Fails(string? password)
     {
         var results = Validate(new SetPasswordRequest { Password = password });
-        AssertSingleError(results, nameof(SetPasswordRequest.Password), "Ange ett lösenord.");
+        AssertHasError(results, nameof(SetPasswordRequest.Password), "Ange ett lösenord.");
     }
 
     [Theory]
     [InlineData(7)]
-    [InlineData(101)]
+    [InlineData(73)]
     public void SetPassword_OutOfRangePassword_Fails(int length)
     {
         var results = Validate(new SetPasswordRequest { Password = new string('x', length) });
-        AssertSingleError(results, nameof(SetPasswordRequest.Password), "Lösenordet måste vara 8–100 tecken.");
+        AssertHasError(results, nameof(SetPasswordRequest.Password), expectedMessage: length == 7 ? "Lösenordet måste vara 8–72 tecken." : "Lösenordet är för långt.");
     }
 
     private static CreateUserRequest ValidCreate(
@@ -226,5 +226,15 @@ public class UserDtosTests
         results.Should().ContainSingle();
         results[0].MemberNames.Should().Contain(memberName);
         results[0].ErrorMessage.Should().Be(expectedMessage);
+    }
+
+    private static void AssertHasError(
+        List<ValidationResult> results,
+        string memberName,
+        string expectedMessage)
+    {
+        results.Should().Contain(result =>
+            result.MemberNames.Contains(memberName) &&
+            result.ErrorMessage == expectedMessage);
     }
 }

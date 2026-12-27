@@ -43,6 +43,7 @@ public class UpdateUserRequest
 
 public class SetPasswordRequest
 {
+    [Required(ErrorMessage = "Ange ett lösenord.")]
     [StringLength(72, MinimumLength = 8, ErrorMessage = "Lösenordet måste vara 8–72 tecken.")]
     [MaxUtf8Bytes(72, ErrorMessage = "Lösenordet är för långt.")]
     public string? Password { get; init; }
