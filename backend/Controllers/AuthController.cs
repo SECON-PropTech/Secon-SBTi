@@ -8,7 +8,7 @@ using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 using SeconSbtiBackend.Validation;
 using Microsoft.AspNetCore.RateLimiting;
-
+using SeconSbtiBackend.Services;
 using SeconSbtiBackend.Models;
 
 namespace SeconSbtiBackend.Controllers;
@@ -45,8 +45,20 @@ public class AuthController(IAuthService authService) : ControllerBase
     [AllowAnonymous]
     [EnableRateLimiting("login")]
     [HttpPost("login")]
-    public async Task<ActionResult<UserDTO>> Login([FromBody] LoginRequestDTO request)
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<UserDTO>> Login([FromBody] LoginRequestDTO request, [FromServices] LoginAccountLimiter accountLimiter)
     {
+        // Normalized, so "Anna@secon.se" and "anna@secon.se" share the same limit.
+        var email = authService.NormalizeEmail(request.Email);
+
+        if (!accountLimiter.TryAcquire(email))
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests, new
+            {
+                message = "För många inloggningsförsök. Vänta några minuter och försök igen."
+            });
+        }
+        
         var user = await authService.LoginAsync(request);
         if(user is null)
         {

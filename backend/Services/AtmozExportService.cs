@@ -110,7 +110,7 @@ public sealed class AtmozExportService(
             ProductionRegion: null,
             Category: category,
             Goods: ExcelText.Escape(group.GoodsName),
-            Specification: group.Specification,
+            Specification: ExcelText.Escape(group.Specification),
             ActivityData: amount,
             Unit: ToAtmozUnit(group.Unit),
             MeasuredOrEstimated: ToAtmozQuality(group.MeasurementQuality),

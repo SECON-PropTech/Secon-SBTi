@@ -60,6 +60,7 @@ builder.Services.AddScoped<ProductMaterialQueryService>();
 builder.Services.AddScoped<IVismaGoodsImportService, VismaGoodsImportService>();
 builder.Services.AddScoped<IMobigoImportService, MobigoImportService>();
 builder.Services.AddScoped<IImportBatchService, ImportBatchService>();
+builder.Services.AddSingleton<LoginAccountLimiter>();
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
 var dbConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
