@@ -11,37 +11,47 @@ using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.Controllers;
 
-
 /// <summary>
-/// Delivered quantities of sold products (mobigo_material_line) for scopes 3.11 and 3.12.
+/// Delivered quantities of sold products for scopes 3.11 and 3.12.
 /// Lines created here are manual, so they have no import batch.
 /// </summary>
-
-
-
 [ApiController]
 [Authorize]
 [Route("api/material-lines")]
-public class MaterialLinesController(ApplicationDbContext dbContext) : ControllerBase
+public class MaterialLinesController(
+    ApplicationDbContext dbContext) : ControllerBase
 {
     /// <summary>
-    /// The individual lines of one product in one calendar year, or in one month of it, sorted by date (FK-DI.02).
-    /// IsManual tells the frontend which lines can be changed or deleted.
-    /// No product id, a year outside 2000–2100, or a month outside 1–12 gives 400 Bad Request.
+    /// Returns the lines of one product for a calendar year or month,
+    /// sorted by date and ID.
+    /// Missing product ID or invalid year/month gives 400.
     /// </summary>
-    // The Scope 3.12 page also reads and edits lines, so either scope's permission is enough for GET and PUT.
-    [HasPermission(Permission.ReadScope311, Permission.ReadScope312)]
+    [HasPermission(
+        Permission.ReadSoldProductUsage,
+        Permission.ReadSoldProductEndOfLife)]
     [HttpGet]
     public async Task<IReadOnlyList<MaterialLineResponse>> GetByProductAndYear(
         [FromQuery, BindRequired] Guid productId,
-        [FromQuery, BindRequired, Range(2000, 2100, ErrorMessage = "Ange ett år mellan 2000 och 2100.")] int year,
-        [FromQuery, Range(1, 12, ErrorMessage = "Ange en månad mellan 1 och 12.")] int? month = null)
+        [FromQuery, BindRequired, Range(
+            2000,
+            2100,
+            ErrorMessage = "Ange ett år mellan 2000 och 2100.")] int year,
+        [FromQuery, Range(
+            1,
+            12,
+            ErrorMessage = "Ange en månad mellan 1 och 12.")] int? month = null)
     {
         var periodStart = new DateOnly(year, month ?? 1, 1);
-        var nextPeriodStart = month is null ? periodStart.AddYears(1) : periodStart.AddMonths(1);
+
+        var nextPeriodStart = month is null
+            ? periodStart.AddYears(1)
+            : periodStart.AddMonths(1);
 
         return await dbContext.MobigoMaterialLines
-            .Where(line => line.ProductId == productId && line.Date >= periodStart && line.Date < nextPeriodStart)
+            .Where(line =>
+                line.ProductId == productId &&
+                line.Date >= periodStart &&
+                line.Date < nextPeriodStart)
             .OrderBy(line => line.Date)
             .ThenBy(line => line.Id)
             .Select(line => new MaterialLineResponse(
@@ -51,30 +61,31 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
                 line.Date,
                 line.MeasurementQuality,
                 line.Comment,
-                // Null import batch means the line was registered manually.
                 line.ImportBatchId == null))
             .ToListAsync();
     }
 
-
     /// <summary>
-    /// Registers a quantity of a product manually (FK-DI.02).
-    /// 201 with the new id when saved, 400 if the request is invalid or the product does not exist.
+    /// Registers a quantity of a product manually.
+    /// Returns 201 with the new ID, or 400 for invalid input
+    /// or an unknown product.
     /// </summary>
-    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
+    [HasPermission(
+        Permission.WriteSoldProductUsage,
+        Permission.WriteSoldProductEndOfLife)]
     [HttpPost]
     public async Task<IActionResult> Create(MaterialLineRequest request)
     {
-        // The product must exist, otherwise the foreign key would throw a 500 on save.
-        // "productId" in camelCase so the error lands on the same field as the automatic validation errors.
-        if (!await dbContext.SoldProducts.AnyAsync(product => product.Id == request.ProductId))
+        if (!await dbContext.SoldProducts
+                .AnyAsync(product => product.Id == request.ProductId))
         {
-            return this.FieldValidationProblem("productId", "Produkten finns inte.");
+            return this.FieldValidationProblem(
+                "productId",
+                "Produkten finns inte.");
         }
 
         var materialLine = new MobigoMaterialLine
         {
-            // Null import batch marks the line as manually registered.
             ImportBatchId = null,
             ProductId = request.ProductId!.Value,
             Quantity = request.Quantity!.Value,
@@ -86,18 +97,25 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
         dbContext.MobigoMaterialLines.Add(materialLine);
         await dbContext.SaveChangesAsync();
 
-        return StatusCode(StatusCodes.Status201Created, new { materialLine.Id });
+        return StatusCode(
+            StatusCodes.Status201Created,
+            new { materialLine.Id });
     }
 
     /// <summary>
     /// Replaces editable fields of a manual or imported line.
-    /// 204 when saved, 404 if the line does not exist, 400 if the request is invalid or the product does not exist.
+    /// Preserves the import connection.
+    /// Returns 204 when saved, 404 for an unknown line,
+    /// or 400 for invalid input or an unknown product.
     /// </summary>
-    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
+    [HasPermission(
+        Permission.WriteSoldProductUsage,
+        Permission.WriteSoldProductEndOfLife)]
     [HttpPut("{id:guid}")]
-    public async Task<IActionResult> Update(Guid id, MaterialLineRequest request)
+    public async Task<IActionResult> Update(
+        Guid id,
+        MaterialLineRequest request)
     {
-        // Manual lines AND import batch may be edited.
         var materialLine = await dbContext.MobigoMaterialLines
             .FirstOrDefaultAsync(line => line.Id == id);
 
@@ -106,9 +124,12 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
             return NotFound();
         }
 
-        if (!await dbContext.SoldProducts.AnyAsync(product => product.Id == request.ProductId))
+        if (!await dbContext.SoldProducts
+                .AnyAsync(product => product.Id == request.ProductId))
         {
-            return this.FieldValidationProblem("productId", "Produkten finns inte.");
+            return this.FieldValidationProblem(
+                "productId",
+                "Produkten finns inte.");
         }
 
         materialLine.ProductId = request.ProductId!.Value;
@@ -124,18 +145,18 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
 
     /// <summary>
     /// Deletes a manual or imported line.
-    /// 204 when deleted, 404 if the line does not exist.
+    /// Returns 204 when deleted, or 404 when the line does not exist.
     /// </summary>
-
-    [HasPermission(Permission.WriteScope311)]
+    [HasPermission(Permission.WriteSoldProductUsage)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        // Deletes straight in the database and returns how many rows were removed (0 or 1).
         var deletedCount = await dbContext.MobigoMaterialLines
             .Where(line => line.Id == id)
             .ExecuteDeleteAsync();
 
-        return deletedCount == 0 ? NotFound() : NoContent();
+        return deletedCount == 0
+            ? NotFound()
+            : NoContent();
     }
 }

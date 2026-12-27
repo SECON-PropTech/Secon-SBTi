@@ -35,11 +35,26 @@ public class MaterialCreationHttpTests
     [Theory]
     [InlineData(false, null, HttpStatusCode.Unauthorized)]
     [InlineData(true, null, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope312, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ManageProductGroups, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ManageMaterials, HttpStatusCode.Created)]
+    [InlineData(
+        true,
+        Permission.ReadSoldProductEndOfLife,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.WriteSoldProductEndOfLife,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.WriteSoldProductUsage,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.ManageProductGroups,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.ManageMaterials,
+        HttpStatusCode.Created)]
     public async Task Create_requires_ManageMaterials(
         bool loggedIn,
         Permission? permission,
@@ -67,12 +82,30 @@ public class MaterialCreationHttpTests
     [Theory]
     [InlineData(false, null, HttpStatusCode.Unauthorized)]
     [InlineData(true, null, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ManageProductGroups, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope312, HttpStatusCode.OK)]
-    [InlineData(true, Permission.ManageMaterials, HttpStatusCode.OK)]
+    [InlineData(
+        true,
+        Permission.ReadSoldProductUsage,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.WriteSoldProductUsage,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.WriteSoldProductEndOfLife,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.ManageProductGroups,
+        HttpStatusCode.Forbidden)]
+    [InlineData(
+        true,
+        Permission.ReadSoldProductEndOfLife,
+        HttpStatusCode.OK)]
+    [InlineData(
+        true,
+        Permission.ManageMaterials,
+        HttpStatusCode.OK)]
     public async Task Treatment_list_requires_read_or_management_permission(
         bool loggedIn,
         Permission? permission,
@@ -255,7 +288,7 @@ public class MaterialCreationHttpTests
     public async Task Treatment_list_returns_unused_treatments_sorted_by_name()
     {
         await using var api = await TestApi.Start(
-            Permission.ReadScope312);
+            Permission.ReadSoldProductEndOfLife);
 
         using var response = await api.Send(
             "GET",

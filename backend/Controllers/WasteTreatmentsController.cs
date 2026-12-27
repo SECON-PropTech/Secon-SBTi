@@ -15,7 +15,9 @@ public sealed class WasteTreatmentsController(
     /// Returns all end-of-life treatments, including unused treatments.
     /// Used when selecting a treatment for a material.
     /// </summary>
-    [HasPermission(Permission.ReadScope312, Permission.ManageMaterials)]
+    [HasPermission(
+        Permission.ReadSoldProductEndOfLife,
+        Permission.ManageMaterials)]
     [HttpGet]
     public async Task<IReadOnlyList<WasteTreatmentResponse>> GetAll(
         CancellationToken cancellationToken)

@@ -18,7 +18,9 @@ public sealed class MaterialsController(
     /// Returns all registered materials and their end-of-life treatment.
     /// Includes materials that are not yet linked to any product.
     /// </summary>
-    [HasPermission(Permission.ReadScope312, Permission.ManageMaterials)]
+    [HasPermission(
+        Permission.ReadSoldProductEndOfLife,
+        Permission.ManageMaterials)]
     [HttpGet]
     public async Task<IReadOnlyList<MaterialResponse>> GetAll(
         CancellationToken cancellationToken)
