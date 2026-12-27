@@ -271,6 +271,231 @@ public class VehicleUsageControllerTests
         Assert.Equal(10m, rows[1].GetProperty("value").GetDecimal());
     }
 
+    [Theory]
+    [InlineData(false, null, HttpStatusCode.Unauthorized)]
+    [InlineData(true, null, HttpStatusCode.Forbidden)]
+    [InlineData(true, "ReadVehicles", HttpStatusCode.Forbidden)]
+    [InlineData(true, "WriteVehicles", HttpStatusCode.NoContent)]
+    public async Task Update_requires_WriteVehicles(bool loggedIn, string? permission, HttpStatusCode expected)
+    {
+        await using var app = await StartApi(permission);
+        var row = await SeedRow(app);
+        using var client = CreateClient(app, loggedIn);
+
+        using var response = await client.PutAsJsonAsync($"{Route}/{row.Id}", ValidRequest());
+
+        Assert.Equal(expected, response.StatusCode);
+        var saved = Assert.Single(await SavedRows(app));
+        Assert.Equal(expected == HttpStatusCode.NoContent ? 12.5m : row.Value, saved.Value);
+    }
+
+    [Fact]
+    public async Task Update_saves_editable_fields_without_changing_original_author()
+    {
+        await using var app = await StartApi("WriteVehicles");
+        var row = Row(new DateOnly(2025, 1, 1), 5m);
+        row.CreatedBy = Guid.NewGuid();
+        row.CreatedAt = new DateTime(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.AppUsers.Add(new AppUser
+            {
+                Id = row.CreatedBy,
+                FirstName = "Original",
+                LastName = "Author",
+                Email = "author@example.test",
+                CreatedAt = row.CreatedAt
+            });
+            db.Vehicles.Add(new Vehicle { RegistrationNumber = "XYZ789" });
+            db.VehicleUsages.Add(row);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = CreateClient(app);
+        var request = ValidRequest();
+        request["registrationNumber"] = "xyz-789";
+        request["fuelType"] = "El";
+        request["unit"] = "kWh";
+        request["value"] = 0;
+        request["measurementQuality"] = "estimated";
+        request["comment"] = "Korrigerad förbrukning";
+        request["sourceSystem"] = "autoplan";
+        request["createdBy"] = UserId;
+
+        using var response = await client.PutAsJsonAsync($"{Route}/{row.Id}", request);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var saved = Assert.Single(await SavedRows(app));
+        Assert.Equal(row.Id, saved.Id);
+        Assert.Equal("XYZ789", saved.RegistrationNumber);
+        Assert.Equal("El", saved.FuelType);
+        Assert.Equal("Ospecificerat", saved.EnergyOrigin);
+        Assert.Equal(new DateOnly(2025, 6, 15), saved.Date);
+        Assert.Equal(0m, saved.Value);
+        Assert.Equal("kWh", saved.Unit);
+        Assert.Equal("estimated", saved.MeasurementQuality);
+        Assert.Equal("Korrigerad förbrukning", saved.Comment);
+        Assert.Equal("autoplan", saved.SourceSystem);
+        Assert.Equal(row.CreatedBy, saved.CreatedBy);
+        Assert.Equal(row.CreatedAt, saved.CreatedAt);
+    }
+
+    [Fact]
+    public async Task Update_clears_optional_fields_when_switching_from_electricity()
+    {
+        await using var app = await StartApi("WriteVehicles");
+        var row = Row(new DateOnly(2025, 1, 1), 5m);
+        row.FuelType = "El";
+        row.Unit = "kWh";
+        row.EnergyOrigin = "Vindkraft";
+        await SeedRow(app, row);
+        using var client = CreateClient(app);
+
+        using var response = await client.PutAsJsonAsync($"{Route}/{row.Id}", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var saved = Assert.Single(await SavedRows(app));
+        Assert.Equal("Diesel", saved.FuelType);
+        Assert.Equal("liter", saved.Unit);
+        Assert.Null(saved.EnergyOrigin);
+        Assert.Null(saved.Comment);
+        Assert.Null(saved.SourceSystem);
+    }
+
+    [Theory]
+    [InlineData("registrationNumber")]
+    [InlineData("fuelType")]
+    [InlineData("date")]
+    [InlineData("value")]
+    [InlineData("unit")]
+    [InlineData("measurementQuality")]
+    public async Task Update_rejects_missing_required_field(string field)
+    {
+        await using var app = await StartApi("WriteVehicles");
+        var row = await SeedRow(app);
+        using var client = CreateClient(app);
+        var request = ValidRequest();
+        request.Remove(field);
+
+        using var response = await client.PutAsJsonAsync($"{Route}/{row.Id}", request);
+
+        await AssertFieldError(response, field);
+        await AssertRowUnchanged(app, row);
+    }
+
+    [Theory]
+    [InlineData("registrationNumber", "DEF456")]
+    [InlineData("registrationNumber", "---")]
+    [InlineData("fuelType", "unknown")]
+    [InlineData("date", "1999-12-31")]
+    [InlineData("unit", "km")]
+    [InlineData("unit", "kWh")]
+    [InlineData("measurementQuality", "unknown")]
+    [InlineData("sourceSystem", "unknown")]
+    [InlineData("energyOrigin", "Vindkraft")]
+    public async Task Update_rejects_invalid_fields(string field, string value)
+    {
+        await using var app = await StartApi("WriteVehicles");
+        var row = await SeedRow(app);
+        using var client = CreateClient(app);
+        var request = ValidRequest();
+        request[field] = value;
+
+        using var response = await client.PutAsJsonAsync($"{Route}/{row.Id}", request);
+
+        await AssertFieldError(response, field);
+        await AssertRowUnchanged(app, row);
+    }
+
+    [Fact]
+    public async Task Update_rejects_negative_value()
+    {
+        await using var app = await StartApi("WriteVehicles");
+        var row = await SeedRow(app);
+        using var client = CreateClient(app);
+        var request = ValidRequest();
+        request["value"] = -0.01m;
+
+        using var response = await client.PutAsJsonAsync($"{Route}/{row.Id}", request);
+
+        await AssertFieldError(response, "value");
+        await AssertRowUnchanged(app, row);
+    }
+
+    [Fact]
+    public async Task Update_returns_404_for_unknown_row()
+    {
+        await using var app = await StartApi("WriteVehicles");
+        var row = await SeedRow(app);
+        using var client = CreateClient(app);
+
+        using var response = await client.PutAsJsonAsync($"{Route}/{Guid.NewGuid()}", ValidRequest());
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertRowUnchanged(app, row);
+    }
+
+    [Theory]
+    [InlineData(false, null, HttpStatusCode.Unauthorized)]
+    [InlineData(true, null, HttpStatusCode.Forbidden)]
+    [InlineData(true, "ReadVehicles", HttpStatusCode.Forbidden)]
+    [InlineData(true, "WriteVehicles", HttpStatusCode.NoContent)]
+    public async Task Delete_requires_WriteVehicles(bool loggedIn, string? permission, HttpStatusCode expected)
+    {
+        await using var app = await StartApi(permission);
+        var row = await SeedRow(app);
+        var other = await SeedRow(app);
+        using var client = CreateClient(app, loggedIn);
+
+        using var response = await client.DeleteAsync($"{Route}/{row.Id}");
+
+        Assert.Equal(expected, response.StatusCode);
+        var saved = await SavedRows(app);
+        Assert.Contains(saved, usage => usage.Id == other.Id);
+        Assert.Equal(expected == HttpStatusCode.NoContent ? 1 : 2, saved.Count);
+    }
+
+    [Fact]
+    public async Task Delete_returns_404_for_unknown_row()
+    {
+        await using var app = await StartApi("WriteVehicles");
+        var row = await SeedRow(app);
+        using var client = CreateClient(app);
+
+        using var response = await client.DeleteAsync($"{Route}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertRowUnchanged(app, row);
+    }
+
+    private static async Task<VehicleUsage> SeedRow(WebApplication app, VehicleUsage? row = null)
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        row ??= Row(new DateOnly(2025, 1, 1), 5m);
+        db.VehicleUsages.Add(row);
+        await db.SaveChangesAsync();
+        return row;
+    }
+
+    private static async Task AssertRowUnchanged(WebApplication app, VehicleUsage expected)
+    {
+        var actual = Assert.Single(await SavedRows(app));
+        Assert.Equal(expected.Id, actual.Id);
+        Assert.Equal(expected.RegistrationNumber, actual.RegistrationNumber);
+        Assert.Equal(expected.FuelType, actual.FuelType);
+        Assert.Equal(expected.EnergyOrigin, actual.EnergyOrigin);
+        Assert.Equal(expected.Date, actual.Date);
+        Assert.Equal(expected.Value, actual.Value);
+        Assert.Equal(expected.Unit, actual.Unit);
+        Assert.Equal(expected.MeasurementQuality, actual.MeasurementQuality);
+        Assert.Equal(expected.Comment, actual.Comment);
+        Assert.Equal(expected.SourceSystem, actual.SourceSystem);
+        Assert.Equal(expected.CreatedBy, actual.CreatedBy);
+        Assert.Equal(expected.CreatedAt, actual.CreatedAt);
+    }
+
     private static VehicleUsage Row(DateOnly date, decimal value) => new()
     {
         RegistrationNumber = "ABC123",

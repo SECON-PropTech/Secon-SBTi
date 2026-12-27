@@ -46,6 +46,56 @@ public class VehicleUsageController(ApplicationDbContext dbContext) : Controller
             return Unauthorized(new { message = "Din inloggning kunde inte verifieras. Logga in igen." });
         }
 
+        var usage = new VehicleUsage { CreatedBy = createdBy };
+        var validationError = await ApplyRequest(usage, request);
+        if (validationError is not null)
+        {
+            return validationError;
+        }
+
+        dbContext.VehicleUsages.Add(usage);
+        await dbContext.SaveChangesAsync();
+
+        return StatusCode(StatusCodes.Status201Created, new { usage.Id });
+    }
+
+    [HasPermission(Permission.WriteVehicles)]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, VehicleUsageRequest request)
+    {
+        var usage = await dbContext.VehicleUsages.FirstOrDefaultAsync(row => row.Id == id);
+        if (usage is null)
+        {
+            return NotFound();
+        }
+
+        var validationError = await ApplyRequest(usage, request);
+        if (validationError is not null)
+        {
+            return validationError;
+        }
+
+        await dbContext.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HasPermission(Permission.WriteVehicles)]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        var usage = await dbContext.VehicleUsages.FirstOrDefaultAsync(row => row.Id == id);
+        if (usage is null)
+        {
+            return NotFound();
+        }
+
+        dbContext.VehicleUsages.Remove(usage);
+        await dbContext.SaveChangesAsync();
+        return NoContent();
+    }
+
+    private async Task<ActionResult?> ApplyRequest(VehicleUsage usage, VehicleUsageRequest request)
+    {
         // Match the registration number normalization used by VehiclesController.
         var registrationNumber = string.Concat((request.RegistrationNumber ?? "").Where(char.IsLetterOrDigit))
             .ToUpperInvariant();
@@ -70,23 +120,16 @@ public class VehicleUsageController(ApplicationDbContext dbContext) : Controller
             return this.FieldValidationProblem("energyOrigin", "Ursprung anges endast för el.");
         }
 
-        var usage = new VehicleUsage
-        {
-            RegistrationNumber = registrationNumber,
-            FuelType = request.FuelType!,
-            EnergyOrigin = isElectricity ? request.EnergyOrigin ?? "Ospecificerat" : null,
-            Date = request.Date!.Value,
-            Value = request.Value!.Value,
-            Unit = request.Unit!,
-            MeasurementQuality = request.MeasurementQuality!,
-            Comment = request.Comment,
-            SourceSystem = request.SourceSystem,
-            CreatedBy = createdBy
-        };
+        usage.RegistrationNumber = registrationNumber;
+        usage.FuelType = request.FuelType!;
+        usage.EnergyOrigin = isElectricity ? request.EnergyOrigin ?? "Ospecificerat" : null;
+        usage.Date = request.Date!.Value;
+        usage.Value = request.Value!.Value;
+        usage.Unit = request.Unit!;
+        usage.MeasurementQuality = request.MeasurementQuality!;
+        usage.Comment = request.Comment;
+        usage.SourceSystem = request.SourceSystem;
 
-        dbContext.VehicleUsages.Add(usage);
-        await dbContext.SaveChangesAsync();
-
-        return StatusCode(StatusCodes.Status201Created, new { usage.Id });
+        return null;
     }
 }
