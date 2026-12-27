@@ -17,7 +17,7 @@ public class ServiceAccountMappingsController(IServiceAccountMappingService mapp
     /// All mapped accounts, sorted by account number.
     /// </summary>
     [HttpGet]
-    [HasAnyPermission(Permission.ReadScope31, Permission.ManageServiceAccounts)]
+    [HasAnyPermission(Permission.ReadPurchasedGoodsAndServices, Permission.ManageServiceAccounts)]
     public async Task<List<ServiceAccountMappingResponse>> GetAll(CancellationToken cancellationToken)
     {
         return await mappingService.GetAllAsync(cancellationToken);

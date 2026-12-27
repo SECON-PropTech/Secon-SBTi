@@ -165,6 +165,8 @@ public sealed class VismaGoodsImportService(ApplicationDbContext context) : IVis
             }
         }
 
+        var accountsWithServices = await FindAccountsWithServicesAsync(rowsToImport, cancellationToken);
+
         var supplierIdsByName = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var suppliers = await context.Suppliers
             .AsNoTracking()
@@ -199,6 +201,11 @@ public sealed class VismaGoodsImportService(ApplicationDbContext context) : IVis
         if (parsed.Issues.Any(issue => issue.Code == ParsedIssueCodes.DuplicateInvoiceNumber))
         {
             blockers.Add(VismaGoodsBlockers.DuplicateInvoiceNumber);
+        }
+
+        if (accountsWithServices.Count > 0)
+        {
+            blockers.Add(VismaGoodsBlockers.AccountsAlreadyRegisteredAsServices);
         }
 
         // Not added for a file that has been imported before, FileAlreadyImported already says why.
@@ -239,6 +246,7 @@ public sealed class VismaGoodsImportService(ApplicationDbContext context) : IVis
             ToImport = Summarize(rowsToImport),
             AlreadyImported = Summarize(rowsAlreadyImported),
             WithoutSupplier = Summarize(rowsWithoutSupplier),
+            AccountsWithServices = accountsWithServices,
             NewSuppliers = newSuppliers,
             RowsWithoutSupplier = rowsWithoutSupplier
                 .Select(row => new VismaGoodsRowResponse(row.RowNumber, row.Account, row.Voucher, row.Date, row.Text, row.Net))
@@ -246,6 +254,31 @@ public sealed class VismaGoodsImportService(ApplicationDbContext context) : IVis
         };
 
         return new Analysis(response, rowsToImport, supplierIdsByName);
+    }
+
+    /// <summary>
+    /// Finds the accounts whose costs are already registered as purchased services for the same time, usually by
+    /// importing a resultatrapport. Importing their invoices too would count the same costs twice.
+    /// </summary>
+    private async Task<List<string>> FindAccountsWithServicesAsync(
+        List<ParsedTransaction> rows,
+        CancellationToken cancellationToken)
+    {
+        var accountNumbers = rows.Select(row => row.Account).Distinct().ToList();
+
+        var services = await context.PurchasedServices
+            .AsNoTracking()
+            .Where(service => accountNumbers.Contains(service.AccountNo) && service.AmountSek != 0)
+            .Select(service => new { service.AccountNo, service.Report.PeriodFrom, service.Report.PeriodTo })
+            .ToListAsync(cancellationToken);
+
+        return services
+            .Where(service => rows.Any(row =>
+                row.Account == service.AccountNo && row.Date >= service.PeriodFrom && row.Date <= service.PeriodTo))
+            .Select(service => service.AccountNo)
+            .Distinct()
+            .Order()
+            .ToList();
     }
 
     private Guid AddBatch(UploadedFile file, Analysis analysis, Guid importedBy)

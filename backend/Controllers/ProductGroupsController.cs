@@ -20,7 +20,7 @@ public class ProductGroupsController(ApplicationDbContext dbContext) : Controlle
     /// <summary>
     /// All product groups sorted by name, shared by Scope 3.11 and Scope 3.12.
     /// </summary>
-    [HasPermission(Permission.ReadScope311, Permission.ReadScope312)]
+    [HasPermission(Permission.ReadSoldProductUsage, Permission.ReadSoldProductEndOfLife)]
     [HttpGet]
     public async Task<IReadOnlyList<ProductGroupResponse>> GetAll()
     {

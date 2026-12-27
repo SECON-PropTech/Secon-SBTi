@@ -11,9 +11,11 @@ export type PageId =
     | "scope-3.12" 
     | "imports" 
     | "visma-goods" 
+    | "visma-services"
     | "mobigo" 
     | "history"
     | "users"
     | "exports"
     | "atmoz-export"
-    | "service-accounts";
+    | "service-accounts"
+    | "vehicles";
