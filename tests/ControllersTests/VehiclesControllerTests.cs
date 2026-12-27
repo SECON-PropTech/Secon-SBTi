@@ -165,6 +165,90 @@ public class VehiclesControllerTests
         Assert.Empty(await SavedVehicles(app));
     }
 
+    [Theory]
+    [InlineData(false, null, HttpStatusCode.Unauthorized)]
+    [InlineData(true, null, HttpStatusCode.Forbidden)]
+    [InlineData(true, "ReadVehicles", HttpStatusCode.Forbidden)]
+    [InlineData(true, "WriteVehicles", HttpStatusCode.NoContent)]
+    public async Task UpdateType_requires_WriteVehicles(bool loggedIn, string? permission, HttpStatusCode expectedStatus)
+    {
+        await using var app = await StartApi(permission,
+            new Vehicle { RegistrationNumber = "ABC123", VehicleType = "Bil" });
+        using var client = CreateClient(app, loggedIn);
+
+        using var response = await client.PutAsJsonAsync("/api/vehicles/ABC123/type", new { vehicleType = "Buss" });
+
+        Assert.Equal(expectedStatus, response.StatusCode);
+        var saved = Assert.Single(await SavedVehicles(app));
+        Assert.Equal(expectedStatus == HttpStatusCode.NoContent ? "Buss" : "Bil", saved.VehicleType);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Bil")]
+    [InlineData("Skåpbil")]
+    [InlineData("Buss")]
+    [InlineData("Lastbil")]
+    [InlineData("Grävmaskin")]
+    public async Task UpdateType_only_changes_the_vehicle_type(string? vehicleType)
+    {
+        await using var app = await StartApi("WriteVehicles",
+            new Vehicle { RegistrationNumber = "ABC123", VehicleType = "Bil", FuelType = "Diesel" });
+        using var client = CreateClient(app);
+
+        using var response = await client.PutAsJsonAsync("/api/vehicles/abc-123/type",
+            new { vehicleType, registrationNumber = "DEF456", fuelType = "El" });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var saved = Assert.Single(await SavedVehicles(app));
+        Assert.Equal("ABC123", saved.RegistrationNumber);
+        Assert.Equal(vehicleType, saved.VehicleType);
+        Assert.Equal("Diesel", saved.FuelType);
+    }
+
+    [Theory]
+    [InlineData("Båt")]
+    [InlineData("bil")]
+    [InlineData("")]
+    public async Task UpdateType_rejects_unknown_vehicle_type(string vehicleType)
+    {
+        await using var app = await StartApi("WriteVehicles",
+            new Vehicle { RegistrationNumber = "ABC123", VehicleType = "Bil" });
+        using var client = CreateClient(app);
+
+        using var response = await client.PutAsJsonAsync("/api/vehicles/ABC123/type", new { vehicleType });
+
+        await AssertFieldError(response, "vehicleType", "Välj Bil, Skåpbil, Buss, Lastbil eller Grävmaskin.");
+        Assert.Equal("Bil", Assert.Single(await SavedVehicles(app)).VehicleType);
+    }
+
+    [Fact]
+    public async Task UpdateType_rejects_missing_vehicle_type()
+    {
+        await using var app = await StartApi("WriteVehicles",
+            new Vehicle { RegistrationNumber = "ABC123", VehicleType = "Bil" });
+        using var client = CreateClient(app);
+
+        using var response = await client.PutAsJsonAsync("/api/vehicles/ABC123/type", new Dictionary<string, object?>());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Bil", Assert.Single(await SavedVehicles(app)).VehicleType);
+    }
+
+    [Fact]
+    public async Task UpdateType_rejects_unknown_registration_number()
+    {
+        await using var app = await StartApi("WriteVehicles",
+            new Vehicle { RegistrationNumber = "ABC123", VehicleType = "Bil" });
+        using var client = CreateClient(app);
+
+        using var response = await client.PutAsJsonAsync("/api/vehicles/DEF456/type", new { vehicleType = "Buss" });
+
+        await AssertFieldError(response, "registrationNumber", "Fordonet finns inte.");
+        Assert.Equal("ABC123", Assert.Single(await SavedVehicles(app)).RegistrationNumber);
+        Assert.Equal("Bil", Assert.Single(await SavedVehicles(app)).VehicleType);
+    }
+
     private static async Task AssertFieldError(HttpResponseMessage response, string field, string message)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

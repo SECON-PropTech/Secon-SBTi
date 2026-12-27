@@ -39,10 +39,7 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateVehicleRequest request)
     {
-        // The same vehicle must always get the same number: "abc 123", "ABC-123" and "ABC123" are one vehicle.
-        // Keeping only letters and digits also removes invisible characters from pasted text.
-        var registrationNumber = string.Concat((request.RegistrationNumber ?? "").Where(char.IsLetterOrDigit))
-            .ToUpperInvariant();
+        var registrationNumber = NormalizeRegistrationNumber(request.RegistrationNumber);
 
         // Checked here and not with [Required], since a lone "-" is also empty once cleaned.
         if (registrationNumber == "")
@@ -71,4 +68,24 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
             StatusCodes.Status201Created,
             new VehicleResponse(registrationNumber, request.VehicleType));
     }
+
+    [HasPermission(Permission.WriteVehicles)]
+    [HttpPut("{registrationNumber}/type")]
+    public async Task<IActionResult> UpdateType(string registrationNumber, UpdateVehicleTypeRequest request)
+    {
+        var normalized = NormalizeRegistrationNumber(registrationNumber);
+        var vehicle = await dbContext.Vehicles.FirstOrDefaultAsync(row => row.RegistrationNumber == normalized);
+        if (vehicle is null)
+        {
+            return this.FieldValidationProblem("registrationNumber", "Fordonet finns inte.");
+        }
+
+        vehicle.VehicleType = request.VehicleType;
+        await dbContext.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // The same vehicle must always get the same number: "abc 123", "ABC-123" and "ABC123" are one vehicle.
+    private static string NormalizeRegistrationNumber(string? registrationNumber) =>
+        string.Concat((registrationNumber ?? "").Where(char.IsLetterOrDigit)).ToUpperInvariant();
 }
