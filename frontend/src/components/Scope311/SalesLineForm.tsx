@@ -55,7 +55,7 @@ function SalesLineForm({ draft, errors, canSave, onChange, onSave, onCancel }: P
                 {errors.date && <div className="small text-danger mt-1">{errors.date}</div>}
             </td>
 
-            <td>
+            <td className="text-end">
                 <input type="text" inputMode="decimal" aria-label="Antal"
                 className={quantityClassName}
                 value={draft.quantity}

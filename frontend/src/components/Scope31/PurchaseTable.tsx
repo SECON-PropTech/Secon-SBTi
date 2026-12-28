@@ -27,6 +27,7 @@ type PurchaseTableProps = {
     expandedIds: Set<string>;
     onToggleDetails: (id: string) => void;
     isSaving: boolean;
+    canEdit: boolean;
     onEdit: (id: string) => void;
     onCancel: () => void;
     editingPurchaseId: string | null;
@@ -36,6 +37,7 @@ type PurchaseTableProps = {
     renderAllocation: (purchase: DemoPurchase) => ReactNode;
     allocationEditingId: string | null;
     allocationForm: ReactNode;
+    grouped?: boolean;
 };
 
 /** Displays purchases with expandable details for goods. */
@@ -46,6 +48,7 @@ export default function PurchaseTable({
     expandedIds,
     onToggleDetails,
     isSaving,
+    canEdit,
     onEdit,
     onCancel,
     editingPurchaseId,
@@ -55,6 +58,7 @@ export default function PurchaseTable({
     renderAllocation,
     allocationEditingId,
     allocationForm,
+    grouped = false,
 }: PurchaseTableProps) {
     const isGoodsTab = activeTab === "goods";
 
@@ -65,7 +69,7 @@ export default function PurchaseTable({
 
     return (
         <div
-            className="table-responsive scope31__table-scroll"
+            className={grouped ? "table-responsive scope31__table-scroll scope31__supplier-scroll" : "table-responsive scope31__table-scroll"}
             role="region"
             aria-label="Registrerade inköp"
             tabIndex={0}
@@ -183,12 +187,12 @@ export default function PurchaseTable({
                                             </td>
 
                                             <td>
-                                                {data.name || (
+                                                {data.name || (canEdit ? (
                                                     <AddButton
                                                         text={`Lägg till ${isGoodsTab ? "vara" : "tjänst"}`}
                                                         onClick={() => onEdit(purchase.id)}
                                                     />
-                                                )}
+                                                ) : <MissingIcon label={isGoodsTab ? "Varunamn saknas" : "Tjänstenamn saknas"} />)}
                                             </td>
 
                                             <td className="scope31__supplier-cell">
@@ -249,7 +253,9 @@ export default function PurchaseTable({
                                             </div>
                                         ) : (
                                             <Tooltip
-                                                text={isQuantityPurchase
+                                                text={!canEdit
+                                                    ? "Du saknar behörighet att redigera inköp"
+                                                    : isQuantityPurchase
                                                     ? "Redigering av inköp i styck är ännu inte tillgänglig"
                                                     : "Redigera inköp"}
                                             >
@@ -257,7 +263,7 @@ export default function PurchaseTable({
                                                     type="button"
                                                     className="btn btn-sm border-0 scope31__edit-button"
                                                     onClick={() => onEdit(purchase.id)}
-                                                    disabled={isSaving || isRowEditing || isQuantityPurchase}
+                                                    disabled={!canEdit || isSaving || isRowEditing || isQuantityPurchase}
                                                     aria-label={isQuantityPurchase
                                                         ? "Redigering av inköp i styck är ännu inte tillgänglig"
                                                         : `Redigera ${purchaseName}`}
@@ -311,12 +317,10 @@ export default function PurchaseTable({
                                                     </div>
                                                 </dl>
 
-                                                <AllocationBar categories={purchase.categories ?? []} />
+                                                {!grouped && <AllocationBar categories={purchase.categories ?? []} />}
                                             </div>
 
-                                            {isEditingAllocation
-                                                ? allocationForm
-                                                : renderAllocation(purchase)}
+                                            {!grouped && (isEditingAllocation ? allocationForm : renderAllocation(purchase))}
 
                                             {isEditing && saveError && (
                                                 <div className="alert alert-danger mt-3 mb-0">{saveError}</div>
@@ -332,4 +336,3 @@ export default function PurchaseTable({
         </div>
     );
 }
-

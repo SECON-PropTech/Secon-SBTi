@@ -18,15 +18,18 @@ namespace SeconSbtiBackend.Controllers;
 public class ProductGroupsController(ApplicationDbContext dbContext) : ControllerBase
 {
     /// <summary>
-    /// All product groups sorted by name.
+    /// All product groups sorted by name, shared by Scope 3.11 and Scope 3.12.
     /// </summary>
-    [HasPermission(Permission.ReadScope311)]
+    [HasPermission(Permission.ReadSoldProductUsage, Permission.ReadSoldProductEndOfLife)]
     [HttpGet]
     public async Task<IReadOnlyList<ProductGroupResponse>> GetAll()
     {
         return await dbContext.ProductGroups
             .OrderBy(productGroup => productGroup.Name)
-            .Select(productGroup => new ProductGroupResponse(productGroup.Id, productGroup.Name, productGroup.Description))
+            .Select(productGroup => new ProductGroupResponse(
+                productGroup.Id,
+                productGroup.Name,
+                productGroup.Description))
             .ToListAsync();
     }
 
