@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CalendarDays, FileSpreadsheet, Upload, History, ChevronRight } from "lucide-react";
 import "../components/Imports/Import.css"
-import type { PageId } from "../types/navigation";
+import { paths } from "../utils/paths";
 import type { Permission } from "../types/role";
 import { getCurrentUser } from "../Services/authService";
 
-type Props = {
-    onSelect: (page: PageId) => void;
-};
 
 type ImportSource = {
     id: string;
@@ -54,7 +52,9 @@ const importSources: ImportSource[] = [
     },
 ];
 
-function Imports({ onSelect }: Props) {
+function Imports() {
+    const navigate = useNavigate();
+
     // "unknown" when they couldn't be read. The buttons are then open and the backend decides.
     const [permissions, setPermissions] = useState<Permission[] | "loading" | "unknown">("loading");
   
@@ -127,13 +127,13 @@ function Imports({ onSelect }: Props) {
                         disabled={!source.available || permissions === "loading" || lacksPermission(source)}
                         onClick={() => {
                             if (source.id === "visma-goods") {
-                                onSelect("visma-goods")
+                                navigate(paths["visma-goods"])
                             }
                             if (source.id === "visma-services") {
-                                onSelect("visma-services")
+                                navigate(paths["visma-services"])
                             }
                                 if (source.id === "mobigo") {
-                                onSelect("mobigo")
+                                navigate(paths["mobigo"])
                             }
                         }}
                     >
@@ -148,7 +148,7 @@ function Imports({ onSelect }: Props) {
         <button
             type="button"
             className="imports-box imports-history"
-            onClick={() => onSelect("history")}
+            onClick={() => navigate(paths["history"])}
         >
             <div className="imports-icon"><History size={24} /></div>
 

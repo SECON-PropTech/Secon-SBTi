@@ -38,7 +38,7 @@ function App() {
           {/* Routes for authenticated users. Home draws the menu around every page */}
           <Route element={<ProtectedRoute/>}>
               <Route element={<Home/>}>
-                  <Route path={paths["imports"]} element={<Imports onSelect={openPage}/>}/>
+                  <Route path={paths["imports"]} element={<Imports/>}/>
                   <Route path={paths["visma-goods"]} element={<ImportVismaGoods onBack={() => openPage("imports")}/>}/>
                   <Route path={paths["visma-services"]} element={<ImportVismaServices onBack={() => openPage("imports")}/>}/>
                   <Route path={paths["mobigo"]} element={<ImportMobigo onBack={() => openPage("imports")}/>}/>
