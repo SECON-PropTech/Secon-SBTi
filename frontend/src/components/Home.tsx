@@ -1,52 +1,27 @@
-import { useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { PageId } from "../types/navigation";
+import { paths } from "../utils/paths";
+import Sidebar from "./Sidebar";
 
-import Sidebar from "../components/Sidebar";
-import Scope31 from "../pages/Scope31";
-import Scope311 from "../pages/Scope311";
-import Scope312 from "../pages/Scope312";
-import Imports from "../pages/Imports";
-import ImportVismaGoods from "./Imports/VismaGoods/ImportVismaGoods";
-import ImportVismaServices from "./Imports/VismaServices/ImportVismaServices";
-import ImportMobigo from "./Imports/Mobigo/ImportMobigo";
-import ImportHistory from "./Imports/ImportHistory";
-import Users from "../pages/Users";
-import Exports from "../pages/Exports";
-import AtmozExport from "../pages/AtmozExport";
-import ServiceAccounts from "../pages/ServiceAccounts";
-import Vehicles from "../pages/Vehicles";
-
+// The menu on the left and the open page on the right.
+// The address decides which page is shown in <Outlet/>, see App.tsx.
 function Home() {
-  const [activePage, setActivePage] = useState<PageId>("imports");
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
-  const pageComponents = {
-      "scope-3.1": <Scope31 />,
-      "scope-3.11": <Scope311 />,
-      "scope-3.12": <Scope312 />,
-      "imports": <Imports onSelect={setActivePage} />,
-      "visma-goods": <ImportVismaGoods onBack={() => setActivePage("imports")} />,
-      "visma-services": <ImportVismaServices onBack={() => setActivePage("imports")} />,
-      "mobigo": <ImportMobigo onBack={() => setActivePage("imports")} />,
-      "history": <ImportHistory onBack={() => setActivePage("imports")} />,
-      "users": <Users />,
-      "exports": <Exports onSelect={setActivePage} />,
-      "atmoz-export": <AtmozExport onBack={() => setActivePage("exports")} />,
-      "service-accounts": <ServiceAccounts />,
-      "vehicles": <Vehicles />,
-  };
+  const pages = Object.keys(paths) as PageId[];
+  const activePage = pages.find((page) => paths[page] === pathname) ?? null;
 
   return (
     <div className="app-layout">
-      <Sidebar
-        activePage={activePage}
-        onSelect={setActivePage}
-      />
+      <Sidebar activePage={activePage} onSelect={(page) => navigate(paths[page])}/>
 
       <main className="app-main">
-        {pageComponents[activePage]}
+        <Outlet/>
       </main>
     </div>
   );
 }
 
 export default Home;
+

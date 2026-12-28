@@ -3,8 +3,9 @@
 
 // To add a new page:
 // 1. Add its id here eg: | "scope-1"
-// 2. Add the page component to pageComponents in Home.tsx
-// 3. Add a menu item to menuItems in Sidebar.tsx (if it should be shown in the menu)
+// 2. Add its address in utils/paths.ts
+// 3. Add a <Route> for it in App.tsx
+// 4. Add a menu item in Sidebar.tsx (if it should be shown in the menu)
 export type PageId = 
     "scope-3.1" 
     | "scope-3.11" 
