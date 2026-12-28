@@ -22,7 +22,7 @@ namespace tests.AuthorizationTests;
 /// <summary>
 /// HTTP authorization tests for Scope 3.11 and endpoints shared with Scope 3.12.
 /// Product group lists accept either scope's read permission.
-/// Product materials require ReadScope312 to read and WriteScope312 to update weights.
+/// Product materials require ReadSoldProductEndOfLife to read and WriteSoldProductEndOfLife to update weights.
 /// Anonymous requests return 401 and missing permissions return 403.
 /// </summary>
 public class Scope311AuthorizationTests
@@ -35,6 +35,7 @@ public class Scope311AuthorizationTests
     public static TheoryData<string, string> ReadEndpoints => new()
     {
         { "GET", "/api/scope311?year=2025" },
+        { "GET", "/api/scope311/atmoz-export/products?year=2025" },
     };
 
     public static TheoryData<string, string> WriteEndpoints => new()
@@ -69,24 +70,24 @@ public class Scope311AuthorizationTests
     public static TheoryData<Permission, string, string>
         SharedEndpointsWithAllowedPermission => new()
     {
-        { Permission.ReadScope311, "GET", "/api/products" },
-        { Permission.ReadScope312, "GET", "/api/products" },
+        { Permission.ReadSoldProductUsage, "GET", "/api/products" },
+        { Permission.ReadSoldProductEndOfLife, "GET", "/api/products" },
         {
-            Permission.ReadScope311,
+            Permission.ReadSoldProductUsage,
             "GET",
             $"/api/material-lines?productId={AnyId}&year=2025"
         },
         {
-            Permission.ReadScope312,
+            Permission.ReadSoldProductEndOfLife,
             "GET",
             $"/api/material-lines?productId={AnyId}&year=2025"
         },
-        { Permission.WriteScope311, "POST", "/api/products" },
-        { Permission.WriteScope312, "POST", "/api/products" },
-        { Permission.WriteScope311, "PUT", $"/api/material-lines/{AnyId}" },
-        { Permission.WriteScope312, "PUT", $"/api/material-lines/{AnyId}" },
-        { Permission.WriteScope311, "POST", "/api/material-lines" },
-        { Permission.WriteScope312, "POST", "/api/material-lines" },
+        { Permission.WriteSoldProductUsage, "POST", "/api/products" },
+        { Permission.WriteSoldProductEndOfLife, "POST", "/api/products" },
+        { Permission.WriteSoldProductUsage, "PUT", $"/api/material-lines/{AnyId}" },
+        { Permission.WriteSoldProductEndOfLife, "PUT", $"/api/material-lines/{AnyId}" },
+        { Permission.WriteSoldProductUsage, "POST", "/api/material-lines" },
+        { Permission.WriteSoldProductEndOfLife, "POST", "/api/material-lines" },
     };
 
     [Theory]
@@ -135,8 +136,8 @@ public class Scope311AuthorizationTests
         string path)
     {
         await using var api = await TestApi.Start(
-            Permission.ReadScope311,
-            Permission.ReadScope312);
+            Permission.ReadSoldProductUsage,
+            Permission.ReadSoldProductEndOfLife);
 
         using var response = await api.Send(method, path);
 
@@ -150,7 +151,7 @@ public class Scope311AuthorizationTests
         string path)
     {
         await using var api = await TestApi.Start(
-            Permission.ReadScope311);
+            Permission.ReadSoldProductUsage);
 
         using var response = await api.Send(method, path);
 
@@ -164,8 +165,8 @@ public class Scope311AuthorizationTests
         string path)
     {
         await using var api = await TestApi.Start(
-            Permission.ReadScope311,
-            Permission.WriteScope311);
+            Permission.ReadSoldProductUsage,
+            Permission.WriteSoldProductUsage);
 
         using var response = await api.Send(
             method,
@@ -193,8 +194,8 @@ public class Scope311AuthorizationTests
     public async Task Scope_312_permission_does_not_open_Scope_311_only_endpoints()
     {
         await using var api = await TestApi.Start(
-            Permission.ReadScope312,
-            Permission.WriteScope312);
+            Permission.ReadSoldProductEndOfLife,
+            Permission.WriteSoldProductEndOfLife);
 
         using var response = await api.Send(
             "GET",
@@ -204,10 +205,10 @@ public class Scope311AuthorizationTests
     }
 
     [Theory]
-    [InlineData(Permission.ReadScope311, HttpStatusCode.OK)]
-    [InlineData(Permission.ReadScope312, HttpStatusCode.OK)]
-    [InlineData(Permission.WriteScope311, HttpStatusCode.Forbidden)]
-    [InlineData(Permission.WriteScope312, HttpStatusCode.Forbidden)]
+    [InlineData(Permission.ReadSoldProductUsage, HttpStatusCode.OK)]
+    [InlineData(Permission.ReadSoldProductEndOfLife, HttpStatusCode.OK)]
+    [InlineData(Permission.WriteSoldProductUsage, HttpStatusCode.Forbidden)]
+    [InlineData(Permission.WriteSoldProductEndOfLife, HttpStatusCode.Forbidden)]
     [InlineData(Permission.ManageProductGroups, HttpStatusCode.Forbidden)]
     public async Task Product_group_list_requires_either_scopes_read_permission(
         Permission permission,
@@ -257,17 +258,17 @@ public class Scope311AuthorizationTests
     [InlineData(
         "/api/product-materials",
         true,
-        Permission.ReadScope311,
+        Permission.ReadSoldProductUsage,
         HttpStatusCode.Forbidden)]
     [InlineData(
         "/api/product-materials",
         true,
-        Permission.WriteScope312,
+        Permission.WriteSoldProductEndOfLife,
         HttpStatusCode.Forbidden)]
     [InlineData(
         "/api/product-materials",
         true,
-        Permission.ReadScope312,
+        Permission.ReadSoldProductEndOfLife,
         HttpStatusCode.OK)]
     [InlineData(
         "/api/product-materials/00000000-0000-0000-0000-000000000312",
@@ -282,17 +283,17 @@ public class Scope311AuthorizationTests
     [InlineData(
         "/api/product-materials/00000000-0000-0000-0000-000000000312",
         true,
-        Permission.ReadScope311,
+        Permission.ReadSoldProductUsage,
         HttpStatusCode.Forbidden)]
     [InlineData(
         "/api/product-materials/00000000-0000-0000-0000-000000000312",
         true,
-        Permission.WriteScope312,
+        Permission.WriteSoldProductEndOfLife,
         HttpStatusCode.Forbidden)]
     [InlineData(
         "/api/product-materials/00000000-0000-0000-0000-000000000312",
         true,
-        Permission.ReadScope312,
+        Permission.ReadSoldProductEndOfLife,
         HttpStatusCode.NotFound)]
     public async Task Product_materials_require_Scope_312_read_permission(
         string path,
@@ -318,15 +319,15 @@ public class Scope311AuthorizationTests
     [InlineData(true, null, HttpStatusCode.Forbidden)]
     [InlineData(
         true,
-        Permission.ReadScope312,
+        Permission.ReadSoldProductEndOfLife,
         HttpStatusCode.Forbidden)]
     [InlineData(
         true,
-        Permission.WriteScope311,
+        Permission.WriteSoldProductUsage,
         HttpStatusCode.Forbidden)]
     [InlineData(
         true,
-        Permission.WriteScope312,
+        Permission.WriteSoldProductEndOfLife,
         HttpStatusCode.NotFound)]
     public async Task Updating_material_weight_requires_Scope_312_write_permission(
         bool loggedIn,
@@ -351,11 +352,13 @@ public class Scope311AuthorizationTests
     [InlineData("/api/scope311")]
     [InlineData("/api/scope311?year=1999")]
     [InlineData("/api/scope311?year=2101")]
+    [InlineData("/api/scope311/atmoz-export/products")]
+    [InlineData("/api/scope311/atmoz-export/products?year=1999")]
     public async Task Report_without_a_year_between_2000_and_2100_gives_400(
         string path)
     {
         await using var api = await TestApi.Start(
-            Permission.ReadScope311);
+            Permission.ReadSoldProductUsage);
 
         using var response = await api.Send("GET", path);
 
@@ -367,8 +370,8 @@ public class Scope311AuthorizationTests
     /// No read permission is needed to create it.
     /// </summary>
     [Theory]
-    [InlineData(Permission.WriteScope311)]
-    [InlineData(Permission.WriteScope312)]
+    [InlineData(Permission.WriteSoldProductUsage)]
+    [InlineData(Permission.WriteSoldProductEndOfLife)]
     public async Task Write_permission_allows_creating_a_manual_material_line(
         Permission permission)
     {
