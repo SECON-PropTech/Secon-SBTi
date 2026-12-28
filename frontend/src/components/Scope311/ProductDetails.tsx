@@ -15,6 +15,7 @@ type Props = {
     errors: DraftErrors;
     focusField: EditField;
     year: number;
+    canWrite: boolean;
     onEdit: (field: EditField) => void;
     onChange: (changes: Partial<ProductDraft>) => void;
     onSaved: () => void;
@@ -22,7 +23,7 @@ type Props = {
 };
 //The product details-part that shows when a row is opened
 // fields turn into inputs when the row is being edited.
-function ProductDetails({ product, draft, errors, focusField, year, onEdit, onChange, onSaved }: Props) {
+function ProductDetails({ product, draft, errors, focusField, year, canWrite, onEdit, onChange, onSaved }: Props) {
     const kwhPerYear = draft ? toNumber(draft.kwhPerYear) : product.kwhPerYear;
 
     const lifetimeYears = draft ? toNumber(draft.lifetimeYears) : product.lifetimeYears;
@@ -49,7 +50,7 @@ function ProductDetails({ product, draft, errors, focusField, year, onEdit, onCh
         );
 
     } else if (product.kwhPerYear === null) {
-        kwhValue = <AddButton text="Lägg till" warning onClick={() =>
+        kwhValue = <AddButton text="Lägg till" warning disabled={!canWrite} onClick={() =>
             onEdit("kwhPerYear")}/>;
         } else {
           kwhValue = formatNumber(product.kwhPerYear) + " kWh";  
@@ -74,7 +75,7 @@ function ProductDetails({ product, draft, errors, focusField, year, onEdit, onCh
     } else if (lifetimeNotNeeded) {
         lifetimeValue = <span className="text-secondary">Ej aktuellt</span>;
       } else {
-        lifetimeValue = <AddButton text="Lägg till" warning onClick={() => 
+        lifetimeValue = <AddButton text="Lägg till" warning disabled={!canWrite} onClick={() =>
             onEdit("lifetimeYears")}/>;
       }    
 
@@ -181,8 +182,8 @@ function ProductDetails({ product, draft, errors, focusField, year, onEdit, onCh
                         </span>}
             </div>
             {/*The sales behind the quantity column */}
-            <SalesLines productId={product.productId} year={year} onChanged={onSaved}/>
-        </div>
+            <SalesLines productId={product.productId} year={year} canWrite={canWrite} onChanged={onSaved}/>
+            </div>
     );
 }
 export default ProductDetails;

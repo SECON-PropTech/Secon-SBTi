@@ -268,18 +268,22 @@
   font-weight: 600;
 }
 
-.energy-page .energy-add-button:hover {
+.energy-page .energy-add-button:hover:not(:disabled) {
   border-color: var(--secon-blue);
   background-color: var(--secon-blue-light-background);
   color: var(--secon-blue);
 }
 
-.energy-page .energy-add-button-warning:hover {
+.energy-page .energy-add-button-warning:hover:not(:disabled) {
   border-color: var(--energy-warning);
   background-color: #f8e7c4;
   color: var(--text);
 }
 
+.energy-page .energy-add-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 
 /*        MEASUREMENT QUALITY (UPPMÄTT/UPPSKATTAD) */
 .energy-page .energy-pill {
@@ -373,6 +377,16 @@
 @keyframes energy-saved {
   from {
     background-color: var(--energy-green-light);
+  }
+}
+
+.energy-page .energy-row-failed > td {
+  animation: energy-failed 1.2s ease-out;
+}
+
+@keyframes energy-failed {
+  from {
+    background-color: #f5b5ba;
   }
 }
 
