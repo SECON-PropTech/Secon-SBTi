@@ -122,15 +122,14 @@ export function roleNamesFor(permissions: Permissions): string[] {
     const names: string[] = [];
 
 
+    // Redigera includes the read permission so each scope gives at most one role
     for (const scope of SCOPES) {
         const level = permissions.scopes[scope.code];
 
-        if (level !== "none") {
-            names.push(READ_ROLE[scope.code]);
-        }
-
         if (level === "edit") {
             names.push(EDIT_ROLE[scope.code]);
+        } else if (level === "read") {
+            names.push(READ_ROLE[scope.code]);
         }
     }
 
