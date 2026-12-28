@@ -1,13 +1,11 @@
-import type { PageId } from "../types/navigation";
+import { useNavigate } from "react-router-dom";
 import { FileSpreadsheet, Download } from "lucide-react";
 import "../components/Exports/Export.css";
-
-type Props = {
-    onSelect: (page: PageId) => void;
-};
+import { paths } from "../utils/paths";
 
 /** Hub that opens the page for each export. */
-function Exports({ onSelect }: Props) {
+function Exports() {
+    const navigate = useNavigate();
     return (
         <div className="exports-page p-4">
             <h1 className="fs-2 mb-2">Exporter</h1>
@@ -28,7 +26,7 @@ function Exports({ onSelect }: Props) {
                         </div>
                     </div>
 
-                    <button type="button" className="exports-button" onClick={() => onSelect("atmoz-export")}>
+                    <button type="button" className="exports-button" onClick={() => navigate(paths["atmoz-export"])}>
                         <Download size={16} />
                         Exportera
                     </button>

@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AtmozExportPanel from "../components/Scope31/AtmozExportPanel";
 import { guessDecimalSeparator, type DecimalSeparator } from "../utils/excelClipboard";
 import { ArrowLeft, Settings2} from "lucide-react";
 import "../components/Exports/Export.css";
+import { paths } from "../utils/paths";
 
 // Remembers the user's choice in this browser, so it only has to be made once.
 const DECIMAL_SEPARATOR_KEY = "atmozExport.decimalSeparator";
@@ -12,16 +14,13 @@ function readDecimalSeparator(): DecimalSeparator {
     return saved === "," || saved === "." ? saved : guessDecimalSeparator();
 }
 
-type Props = {
-    onBack: () => void;
-};
-
 /**
  * Lets the user copy a year's data and paste it into Atmoz' collection file (Insamlingsfil).
  * One Atmoz file covers one calendar year, so the page works per year, not per free period.
  * Each Atmoz tab gets its own section. Only "3.1 Köpta varor" exists so far.
  */
-function AtmozExport({ onBack }: Props) {
+function AtmozExport() {
+    const navigate = useNavigate();
     const currentYear = new Date().getFullYear();
     const [year, setYear] = useState(String(currentYear));
     const [decimalSeparator, setDecimalSeparator] = useState<DecimalSeparator>(readDecimalSeparator);
@@ -39,7 +38,7 @@ function AtmozExport({ onBack }: Props) {
                     <p className="text-muted mb-0">Förbered och kopiera data till Atmoz insamlingsfil.</p>
                 </div>
 
-                <button type="button" className="exports-back" onClick={onBack}>
+                <button type="button" className="exports-back" onClick={() => navigate(paths["exports"])}>
                     <ArrowLeft size={18} />
                     Tillbaka till exporter
                 </button>

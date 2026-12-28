@@ -48,8 +48,8 @@ function App() {
                   <Route path={paths["scope-3.11"]} element={<Scope311/>}/>
                   <Route path={paths["scope-3.12"]} element={<Scope312/>}/>
 
-                  <Route path={paths["exports"]} element={<Exports onSelect={openPage}/>}/>
-                  <Route path={paths["atmoz-export"]} element={<AtmozExport onBack={() => openPage("exports")}/>}/>
+                  <Route path={paths["exports"]} element={<Exports/>}/>
+                  <Route path={paths["atmoz-export"]} element={<AtmozExport/>}/>
 
                   <Route path={paths["users"]} element={<Users/>}/>
                   <Route path={paths["service-accounts"]} element={<ServiceAccounts/>}/>
