@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { ImportBatch, ImportBatchesOutcome } from "../../types/importBatch";
 import { getImportBatches, revertImportBatch } from "../../Services/importBatchService";
 import { formatNumber } from "../../utils/format";
 import { ArrowLeft, Undo2, History } from "lucide-react";
 import "./Import.css";
+import { paths } from "../../utils/paths";
 
 // The values of import_batch.source in the database.
 const sourceLabels: Record<string, string> = {
@@ -23,11 +25,8 @@ function formatFiles(batch: ImportBatch): string {
   return batch.fileNames.length > 0 ? batch.fileNames.join(", ") : "–";
 }
 
-type Props = {
-  onBack: () => void;
-};
-
-function ImportHistory({ onBack }: Props) {
+function ImportHistory() {
+  const navigate = useNavigate();
   const [list, setList] = useState<ImportBatchesOutcome | null>(null);
   const [revertMessage, setRevertMessage] = useState<RevertMessage | null>(null);
   const [isWorking, setIsWorking] = useState(false);
@@ -59,7 +58,7 @@ function ImportHistory({ onBack }: Props) {
   return (
 
   <div className="imports-page p-4">
-      <button type="button" className="imports-back mb-3" onClick={onBack} disabled={isWorking}>
+      <button type="button" className="imports-back mb-3" onClick={() => navigate(paths["imports"])} disabled={isWorking}>
           <ArrowLeft size={18} />
           Tillbaka till importer
       </button>

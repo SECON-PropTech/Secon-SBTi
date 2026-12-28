@@ -1,5 +1,4 @@
-import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
-import type { PageId } from "./types/navigation";
+import { Routes, Route, Navigate } from "react-router-dom";
 import { paths } from "./utils/paths";
 import Login from "./components/Authentication/Login"
 import Home from "./components/Home";
@@ -20,12 +19,6 @@ import ServiceAccounts from "./pages/ServiceAccounts";
 import Vehicles from "./pages/Vehicles";
 
 function App() {
-  const navigate = useNavigate();
-
-  // Until the pages open each other themselves
-  function openPage(page: PageId) {
-      navigate(paths[page]);
-  }
 
   return (
       <Routes>
@@ -39,10 +32,10 @@ function App() {
           <Route element={<ProtectedRoute/>}>
               <Route element={<Home/>}>
                   <Route path={paths["imports"]} element={<Imports/>}/>
-                  <Route path={paths["visma-goods"]} element={<ImportVismaGoods onBack={() => openPage("imports")}/>}/>
-                  <Route path={paths["visma-services"]} element={<ImportVismaServices onBack={() => openPage("imports")}/>}/>
-                  <Route path={paths["mobigo"]} element={<ImportMobigo onBack={() => openPage("imports")}/>}/>
-                  <Route path={paths["history"]} element={<ImportHistory onBack={() => openPage("imports")}/>}/>
+                  <Route path={paths["visma-goods"]} element={<ImportVismaGoods/>}/>
+                  <Route path={paths["visma-services"]} element={<ImportVismaServices/>}/>
+                  <Route path={paths["mobigo"]} element={<ImportMobigo/>}/>
+                  <Route path={paths["history"]} element={<ImportHistory/>}/>
 
                   <Route path={paths["scope-3.1"]} element={<Scope31/>}/>
                   <Route path={paths["scope-3.11"]} element={<Scope311/>}/>

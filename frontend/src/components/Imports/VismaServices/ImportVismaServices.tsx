@@ -1,14 +1,13 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { ChangeEvent } from "react";
 import type { VismaServicesImportOutcome } from "../../../types/vismaServicesImport";
 import { importVismaServices, previewVismaServices } from "../../../Services/vismaServicesImportService";
 import VismaServicesPreview from "./VismaServicesPreview";
+import { paths } from "../../../utils/paths";
 
-type Props = {
-  onBack: () => void;
-};
-
-function ImportVismaServices({ onBack }: Props) {
+function ImportVismaServices() {
+  const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<VismaServicesImportOutcome | null>(null);
   const [isImported, setIsImported] = useState(false);
@@ -42,7 +41,7 @@ function ImportVismaServices({ onBack }: Props) {
 
   return (
     <div>
-      <button type="button" className="btn btn-link px-0" onClick={onBack} disabled={isWorking}>
+      <button type="button" className="btn btn-link px-0" onClick={() => navigate(paths["imports"])} disabled={isWorking}>
         Tillbaka till importer
       </button>
 
