@@ -5,7 +5,7 @@
 // 1. Add its id here eg: | "scope-1"
 // 2. Add its address in utils/paths.ts
 // 3. Add a <Route> for it in App.tsx
-// 4. Add a menu item in Sidebar.tsx (if it should be shown in the menu)
+// 4. Add a menu item in components/Layout/Sidebar.tsx (if it should be shown in the menu)
 export type PageId = 
     "scope-3.1" 
     | "scope-3.11" 

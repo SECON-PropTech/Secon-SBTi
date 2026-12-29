@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import type { PageId } from "../types/navigation";
-import { paths } from "../utils/paths";
-import { logout } from "../Services/authService";
-import seconLogo from "../assets/secon_logo.svg";
+import type { PageId } from "../../types/navigation";
+import { paths } from "../../utils/paths";
+import { logout } from "../../Services/authService";
+import seconLogo from "../../assets/secon_logo.svg";
 import { House, UsersRound, Download } from "lucide-react";
 import "./Sidebar.css";
 

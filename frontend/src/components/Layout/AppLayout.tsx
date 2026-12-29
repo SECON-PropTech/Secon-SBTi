@@ -3,7 +3,7 @@ import Sidebar from "./Sidebar";
 
 // The menu on the left and the open page on the right.
 // The address decides which page is shown in <Outlet/>, see App.tsx.
-function Home() {
+function AppLayout() {
   return (
     <div className="app-layout">
       <Sidebar/>
@@ -15,6 +15,6 @@ function Home() {
   );
 }
 
-export default Home;
+export default AppLayout;
 
 

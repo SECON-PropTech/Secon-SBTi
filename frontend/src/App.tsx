@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { paths } from "./utils/paths";
 import Login from "./components/Authentication/Login"
-import Home from "./components/Home";
+import AppLayout from "./components/Layout/AppLayout";
 import ProtectedRoute from "./components/Authentication/ProtectedRoute";
 import PublicRoute from "./components/Authentication/PublicRoute";
 import ImportVismaGoods from "./components/Imports/VismaGoods/ImportVismaGoods";
@@ -29,9 +29,9 @@ function App() {
               <Route path="/login" element={<Login/>}/>
           </Route>
 
-          {/* Routes for authenticated users. Home draws the menu around every page */}
+          {/*Routes for authenticated users. AppLayout draws the menu around every page. */}
           <Route element={<ProtectedRoute/>}>
-              <Route element={<Home/>}>
+              <Route element={<AppLayout/>}>
                   <Route path={paths["imports"]} element={<Imports/>}/>
                   <Route path={paths["visma-goods"]} element={<ImportVismaGoods/>}/>
                   <Route path={paths["visma-services"]} element={<ImportVismaServices/>}/>
