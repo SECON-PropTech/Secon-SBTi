@@ -10,6 +10,8 @@ import YearPicker from "../components/Scope311/YearPicker";
 import "../components/Scope311/EnergyConsumption.css";
 import "../components/Scope312/Scope312.css";
 import { useYear } from "../hooks/useYear";
+import { usePermissions } from "../hooks/usePermissions";
+
 // Months for filtering the report.
 const months = [
     { value: "all", label: "Hela året" },
@@ -29,8 +31,10 @@ const months = [
 
 //Homepage displays sold products and their data in a table, and handles the year and month filters.
 function Scope312HomePage() {
-  // Start with the current calendar year.
-  const [year, setYear] = useYear();
+  const canRead = usePermissions().can("ReadSoldProductEndOfLife");
+  // The year in the address or the current calendar year
+  const [year, setYear] = useYear(canRead);
+
 
   const [selectedMonth, setSelectedMonth] = useState("all");
   // Store products and their registered materials.
@@ -127,30 +131,33 @@ function Scope312HomePage() {
                   <p className="text-uppercase small text-secondary mb-1">Produktrapport</p>
                   <h1 className="fs-2 my-1">Slutbehandling av sålda produkter</h1>
                   <p>En översikt över sålda produkter, deras material och hantering vid livslängdens slut.</p>
-                  <p>Rapportperiod: {year}-{selectedMonth === "all" ? "01" : selectedMonth}-01 – {year}-{selectedMonth === "all" ? "12-31" : `${selectedMonth}-${new Date(year, Number(selectedMonth), 0).getDate()}`}</p>
+                  {canRead && (
+                    <p>Rapportperiod: {year}-{selectedMonth === "all" ? "01" : selectedMonth}-01 – {year}-{selectedMonth === "all" ? "12-31" : `${selectedMonth}-${new Date(year, Number(selectedMonth), 0).getDate()}`}</p>
+                )}
+
               </div>
 
-              <div>
-                  <label htmlFor="year-filter" className="form-label">År</label>
-                  <YearPicker year={year} onChange={handleYearChange} />
-              </div>
+              {canRead && <YearPicker year={year} onChange={handleYearChange}/>}
           </div>
 
           {/* Filter products by month or show the entire year. */}
-          <div className="mb-3">
-              <label htmlFor="month-filter" className="form-label">Visa period</label>
+          {canRead && (
+              <div className="mb-3">
+                  <label htmlFor="month-filter" className="form-label">Visa period</label>
 
-              <select id="month-filter" className="form-select" value={selectedMonth} onChange={(event) =>
-                      setSelectedMonth(event.target.value)
-                  }
-              >
-                  {months.map((month) => (
-                      <option key={month.value} value={month.value}>
-                          {month.label}
-                      </option>
-                  ))}
-              </select>
-          </div>
+                  <select id="month-filter" className="form-select" value={selectedMonth} onChange={(event) =>
+                          setSelectedMonth(event.target.value)
+                      }>
+
+                      {months.map((month) => (
+                          <option key={month.value} value={month.value}>
+                              {month.label}
+                          </option>
+                      ))}
+                  </select>
+              </div>
+          )}
+
 
           {content}
       </div>

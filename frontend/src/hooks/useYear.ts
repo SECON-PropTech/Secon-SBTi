@@ -13,21 +13,22 @@ function readYear(value: string | null): number | null {
 
 // Used like useState but the year is also kept in the address (?year=2025),
 // so it is still there when the page is reloaded or the address is shared
-export function useYear(): [number, (year: number) => void] {
+// canRead = false keeps the year out of the address, for a user who may not see the page
+export function useYear(canRead = true): [number, (year: number) => void] {
     const [searchParams, setSearchParams] = useSearchParams();
     const yearInUrl = readYear(searchParams.get("year"));
     const [year, setYear] = useState(yearInUrl ?? new Date().getFullYear());
 
     // Adds the year when it is missing, for example when the page is opened from the menu
     useEffect(() => {
-        if (yearInUrl !== null) return;
+        if (!canRead || yearInUrl !== null) return;
 
         setSearchParams((current) => {
             const next = new URLSearchParams(current);
             next.set("year", String(year));
             return next;
         }, { replace: true });
-    }, [yearInUrl, year, setSearchParams]);
+    }, [canRead, yearInUrl, year, setSearchParams]);
 
     function changeYear(newYear: number) {
         setYear(newYear);

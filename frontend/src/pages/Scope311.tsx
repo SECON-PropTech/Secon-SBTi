@@ -15,8 +15,11 @@ import { useYear } from "../hooks/useYear";
 // Scope 3.11: how much energy the products use during their lifetime.
 // The page fetches the data and decides what to show. The table handles the rest.
 function Scope311() {
+  const { can } = usePermissions();
+  const canRead = can("ReadSoldProductUsage");
   //the reporting year
-  const [year, setYear] = useYear();
+  const [year, setYear] = useYear(canRead);
+
   //The report from the backend
   const [report, setReport] = useState<EnergyConsumptionResponse | null>(null);
   //An error message if the fetch fails. not an error if null
@@ -26,7 +29,7 @@ function Scope311() {
 
   const [isAdding, setIsAdding] = useState(false);
   
-  const canWrite = usePermissions().can("WriteSoldProductUsage");
+  const canWrite = can("WriteSoldProductUsage");
 
 
   //runs when the page opens and again every time the year changes
@@ -95,7 +98,7 @@ function Scope311() {
           <h1 className="fs-2 my-1">Energianvändning per produkt</h1>
           <p className="text-secondary mb-0">Livstidsenergi för produkter sålda under valt år.</p>
         </div>
-        <YearPicker year={year} onChange={handleYearChange}/>
+        {canRead && <YearPicker year={year} onChange={handleYearChange}/>}
       </div>
 
       {/*The total for the year*/}
