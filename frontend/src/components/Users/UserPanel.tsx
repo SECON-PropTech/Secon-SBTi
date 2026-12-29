@@ -2,16 +2,23 @@ import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff, KeyRound, LockKeyhole, Trash2, X } from "lucide-react";
 import type { User, UserDetails } from "../../types/user";
+import type { Permissions } from "../../types/role";
+import { samePermissions } from "../../utils/permissions";
 import Initials from "./Initials";
+import PermissionFields from "./PermissionFields";
 
 type Props = {
     user: User | null;
     users: User[];
     isMe: boolean;
+    initialPermissions: Permissions;
     isWorking: boolean;
     error: string | null;
+    isClosing: boolean;
+    onClosed: () => void;
     onClose: () => void;
-    onSave: (details: UserDetails, password: string | null, existing: User | null) => void;
+    onSave: (details: UserDetails, password: string | null, existing: 
+        User | null, permissions: Permissions) => void;
     onPassword: (user: User) => void;
     onRemovePassword: (user: User) => void;
     onDelete: (user: User) => void;
@@ -44,20 +51,26 @@ function findEmailError(email: string, others: User[]): string | null {
 }
 
 // The panel that slides in from the right. Used for both "Ny användare" and "Ändra".
-function UserPanel({ user, users, isMe, isWorking, error, onClose, onSave, onPassword, onRemovePassword, onDelete }: Props) {
+function UserPanel({ user, users, isMe, initialPermissions, isWorking, error, 
+    isClosing, onClosed, onClose, onSave, onPassword, onRemovePassword, onDelete }: Props) {
     const [firstName, setFirstName] = useState(user?.firstName ?? "");
     const [lastName, setLastName] = useState(user?.lastName ?? "");
     const [email, setEmail] = useState(user?.email ?? "");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
+    const [permissions, setPermissions] = useState<Permissions>(initialPermissions);
 
     const isNew = user === null;
 
-    // A new user needs all three fields. An existing one needs at least one real change.
+    // A new user needs all three fields. An existing one needs at least one real change,
+    // and a changed role counts, otherwise a pure permission change can't be saved.
     const canSave = isNew
         ? firstName.trim() !== "" && lastName.trim() !== "" && email.trim() !== ""
-        : firstName !== user.firstName || lastName !== user.lastName || email !== (user.email ?? "");
+        : firstName !== user.firstName
+            || lastName !== user.lastName
+            || email !== (user.email ?? "")
+            || !samePermissions(permissions, initialPermissions);
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -82,7 +95,8 @@ function UserPanel({ user, users, isMe, isWorking, error, onClose, onSave, onPas
             email: email.trim(),
         };
 
-        onSave(details, password === "" ? null : password, user);
+        onSave(details, password === "" ? null : password, user, permissions);
+
     }
 
     // Required and still empty: marked in the same orange as the missing values in 3.11.
@@ -92,10 +106,20 @@ function UserPanel({ user, users, isMe, isWorking, error, onClose, onSave, onPas
 
     return createPortal(
         <>
-            <div className="users-panel-backdrop" onClick={onClose}/>
+            <div
+                className={isClosing ? "users-panel-backdrop users-panel-backdrop-closing" : "users-panel-backdrop"}
+                onClick={onClose}/>
 
+            {/* inert: nothing in the panel can be clicked or saved on its way out */}
             <aside
-                className="users-panel"
+                className={isClosing ? "users-panel users-panel-closing" : "users-panel"}
+                inert={isClosing}
+                onAnimationEnd={(event) => {
+                    if (event.animationName === "users-panel-out") {
+                        onClosed();
+                    }
+                }}
+
                 role="dialog"
                 aria-modal="true"
                 aria-label={isNew ? "Ny användare" : "Ändra användare"}>
@@ -233,6 +257,13 @@ function UserPanel({ user, users, isMe, isWorking, error, onClose, onSave, onPas
                                 </div>
                             </section>
                         )}
+
+                        <PermissionFields
+                            permissions={permissions}
+                            isOwnAdmin={isMe && initialPermissions.isAdmin}
+                            isWorking={isWorking}
+                            onChange={setPermissions}/>
+
                     </div>
 
                     {error !== null && <div className="users-panel-error">{error}</div>}
