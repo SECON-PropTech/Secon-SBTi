@@ -58,7 +58,7 @@ export default function PurchasedServicesTable({
 
                         return (
                             <Fragment key={key}>
-                            <tr className={[
+                            <tr id={key} className={[
                                 "scope31__purchase-row",
                                 expandedIds.has(key) && "scope31__row-open",
                                 savedId === key && "scope31__row-saved",

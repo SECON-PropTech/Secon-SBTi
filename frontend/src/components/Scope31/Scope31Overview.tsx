@@ -18,6 +18,7 @@ import AnnualPurchaseSummary from "./AnnualPurchaseSummary";
 import Tooltip from "../Scope311/Tooltip";
 import YearPicker from "../Scope311/YearPicker";
 import { useYear } from "../../hooks/useYear";
+import { useOpenRow } from "../../hooks/useOpenRow";
 import type { PurchaseEdit } from "./PurchaseRowFields";
 import {
   emptyPurchaseDraft,
@@ -72,7 +73,10 @@ function supplierGroupId(purchase: DemoPurchase) {
 
 /** Displays and manages purchased goods and services for a reporting year. */
 export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
-  const [activeTab, setActiveTab] = useState<PurchaseType>("goods");
+  // The supplier or service in the address. It is open from the start, on the right tab.
+  const [openRow, setOpenRow] = useOpenRow("row");
+  const [activeTab, setActiveTab] = useState<PurchaseType>(openRow?.startsWith("service:") ? "services" : "goods");
+
   const [year, setYear] = useYear();
   const selectedPeriod = String(year);
   const [reportReloadCount, setReportReloadCount] = useState(0);
@@ -85,6 +89,8 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
 } | null>(null);
 
   const [purchases, setPurchases] = useState<DemoPurchase[]>([]);
+  const loadedGoodsYear = useRef<string | null>(null);
+
   const [allocationEditingId, setAllocationEditingId] = useState<string | null>(null);
 
   // null means the list is unavailable. [] means it loaded without suppliers.
@@ -103,7 +109,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const savingRef = useRef(false);
 
   const [onlyMissing, setOnlyMissing] = useState(false);
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set(openRow === null ? [] : [openRow]));
 
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const addMenu = useRef<HTMLDivElement | null>(null);
@@ -194,8 +200,9 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   }, [selectedPeriod, reportReloadCount]);
 
   // Reload goods when the user opens the goods tab or changes the year.
+  // A link can open the services tab first, and then the goods are loaded once for the count.
   useEffect(() => {
-    if (activeTab !== "goods") return;
+    if (activeTab !== "goods" && loadedGoodsYear.current === selectedPeriod) return;
 
     const controller = new AbortController();
 
@@ -224,6 +231,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
           ...currentPurchases.filter((purchase) => purchase.type === "services"),
           ...goods.map(toPurchaseRow),
         ]);
+        loadedGoodsYear.current = selectedPeriod;
       } catch (error) {
         if (controller.signal.aborted) return;
 
@@ -309,6 +317,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   }
 
   function handleTabChange(type: PurchaseType) {
+    if (type !== activeTab) setOpenRow(null);
     setActiveTab(type);
     setOnlyMissing(false);
     handleCancel();
@@ -502,7 +511,13 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const navigationDisabled =
     isSaving || serviceEditor !== null || inlineEditingId !== null || allocationEditingId !== null;
 
-  function toggleDetails(purchaseId: string) {
+    function toggleDetails(purchaseId: string) {
+      // The address has the last opened supplier or service not the purchases inside a supplier
+      if (purchaseId.startsWith("supplier:") || purchaseId.startsWith("service:")) {
+        if (!expandedIds.has(purchaseId)) setOpenRow(purchaseId);
+        else if (openRow === purchaseId) setOpenRow(null);
+      }
+    
     setExpandedIds((current) => {
       // A Set is mutable, so React needs a new one to see the change.
       const next = new Set(current);
@@ -530,8 +545,10 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const allExpanded = visibleRowIds.length > 0 &&
     visibleRowIds.every((id) => expandedIds.has(id));
 
-  function toggleAll() {
-    setExpandedIds((current) => {
+    function toggleAll() {
+      if (allExpanded) setOpenRow(null);
+  
+      setExpandedIds((current) => {  
       const next = new Set(current);
       for (const id of visibleRowIds) {
         if (allExpanded) next.delete(id);
