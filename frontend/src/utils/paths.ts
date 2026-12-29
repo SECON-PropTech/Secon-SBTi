@@ -12,6 +12,7 @@ export const paths: Record<PageId, string> = {
     "scope-3.12": "/scope-3-12",
     "exports": "/exports",
     "atmoz-export": "/exports/scope-3-1",
+    "atmoz-scope312-export": "/exports/scope-3-12",
     "users": "/users",
     "service-accounts": "/service-accounts",
     "vehicles": "/vehicles",

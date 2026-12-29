@@ -75,10 +75,12 @@ function Exports() {
                         <div className="fw-medium">
                             3.12 Slutbehandling av sålda produkter
                         </div>
-                        <div className="text-muted small">Kommer snart</div>
+                        <div className="text-muted small">
+                            Exportera till Atmoz-excel
+                        </div>
                     </div>
 
-                    <button type="button" className="exports-button" disabled>
+                    <button type="button" className="exports-button" onClick={() => navigate(paths["atmoz-scope312-export"])}>
                         <Download size={16} />
                         Exportera
                     </button>

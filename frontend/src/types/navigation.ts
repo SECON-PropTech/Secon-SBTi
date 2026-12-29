@@ -18,5 +18,6 @@ export type PageId =
     | "users"
     | "exports"
     | "atmoz-export"
+    | "atmoz-scope312-export"
     | "service-accounts"
     | "vehicles";
