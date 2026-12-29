@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-
 import type { PageId } from "../types/navigation";
+import { paths } from "../utils/paths";
 import { logout } from "../Services/authService";
 import seconLogo from "../assets/secon_logo.svg";
 import { House, UsersRound, Download } from "lucide-react";
@@ -23,14 +23,9 @@ const menuItems: MenuItem[] = [
     {id: "scope-3.12", number: "3.12", label: "Slutbehandling av sålda produkter"},
 ]
 
-//ActivePage = the page that is open
-//onSelect = called with the page id when a menu item is clikced
-type Props = {
-    activePage: PageId | null;
-    onSelect: (page: PageId) => void;
-};
-
-function Sidebar({activePage, onSelect}: Props){
+// NavLink adds the class "active" by itself when its page is open
+function Sidebar(){
+    const { pathname } = useLocation();
     const navigate = useNavigate();
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -60,70 +55,44 @@ function Sidebar({activePage, onSelect}: Props){
     return (
         <aside className="sidebar">
             <img src={seconLogo} alt="SECON" className="sidebar-logo"/>
-            <button
-                type="button"
-                className={activePage === "imports" ? "sidebar-link sidebar-home active" : "sidebar-link sidebar-home"}
-                onClick={() => onSelect("imports")}
-            >
-                <House size={20} className="sidebar-home-icon" />
+
+            <NavLink to={paths["imports"]} className="sidebar-link sidebar-home">
+                <House size={20} className="sidebar-home-icon"/>
                 <span>Startsida</span>
-            </button>
+            </NavLink>
 
             {/* Shown to everyone; the page says so if the user lacks the permission */}
-            <button
-                type="button"
-                className={activePage === "users" ? "sidebar-link sidebar-users active" : "sidebar-link sidebar-users"}
-                onClick={() => onSelect("users")}>
-                <UsersRound size={20} className="sidebar-icon" />
+            <NavLink to={paths["users"]} className="sidebar-link sidebar-users">
+                <UsersRound size={20} className="sidebar-icon"/>
                 <span>Användare</span>
-            </button>            
-
+            </NavLink>
+           
             <p className="sidebar-heading">Scopes</p>
 
             <nav className="sidebar-nav">
               {menuItems.map((item) => (
 
-                <button
-                    key={item.id}
-                    type="button"
-                    className={item.id === activePage ? "sidebar-link active":"sidebar-link"}
-                    onClick={() => onSelect(item.id)}>
-
+                <NavLink key={item.id} to={paths[item.id]} replace={pathname === paths[item.id]} className="sidebar-link">
                     <span className="sidebar-number">{item.number}</span>
                     <span>{item.label}</span>
-                </button>
+                </NavLink>
             ))}
             </nav>
 
 
             {/* Stays highlighted on the export pages opened from the hub */}
-            <button
-                type="button"
-                className={ activePage === "exports" || activePage === "atmoz-export" || activePage === "atmoz-scope312-export"
-                    ? "sidebar-link sidebar-exports active"
-                    : "sidebar-link sidebar-exports"
-                }
-                onClick={() => onSelect("exports")}
-            >
-                <Download size={20} className="sidebar-icon" />
+            <NavLink to={paths["exports"]} className="sidebar-link sidebar-exports">
+                <Download size={20} className="sidebar-icon"/>
                 <span>Exporter</span>
-            </button>
+            </NavLink>
 
-            <button
-                type="button"
-                className={activePage === "service-accounts" ? "sidebar-link active" : "sidebar-link"}
-                onClick={() => onSelect("service-accounts")}
-            >
+            <NavLink to={paths["service-accounts"]} className="sidebar-link">
                 <span>Tjänstekonton</span>
-            </button>
+            </NavLink>
 
-            <button
-                type="button"
-                className={activePage === "vehicles" ? "sidebar-link active" : "sidebar-link"}
-                onClick={() => onSelect("vehicles")}
-            >
+            <NavLink to={paths["vehicles"]} className="sidebar-link">
                 <span>Fordon</span>
-            </button>
+            </NavLink>
 
             <div className="sidebar-bottom">
                 <button
