@@ -49,6 +49,8 @@ function App() {
                   <Route path={paths["vehicles"]} element={<Vehicles/>}/>
               </Route>
           </Route>
+          {/* An address that doesn't exist goes to the start page */}
+          <Route path="*" element={<Navigate to={paths["imports"]} replace/>}/>
       </Routes>
   );
 }
