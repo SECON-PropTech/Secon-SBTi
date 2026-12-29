@@ -108,7 +108,7 @@ public sealed class AtmozExportService(
             Supplier: ExcelText.Escape(supplierName),
             // The system has no country for suppliers yet. Atmoz treats an empty region as "Global".
             ProductionRegion: null,
-            Category: category,
+            Category: ExcelText.Escape(category),
             Goods: ExcelText.Escape(group.GoodsName),
             Specification: ExcelText.Escape(group.Specification),
             ActivityData: amount,

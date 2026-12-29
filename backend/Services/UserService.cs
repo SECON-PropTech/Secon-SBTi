@@ -98,6 +98,8 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
 
     public async Task<UserOutcome> RemovePasswordAsync(Guid id)
     {
+        await using var transaction = await RoleManagerLock.AcquireAsync(dbContext);
+
         var user = await dbContext.AppUsers.FindAsync(id);
 
         if (user is null)
@@ -113,11 +115,16 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
         user.SessionVersion++;
         await dbContext.SaveChangesAsync();
 
+        if (transaction is not null)
+            await transaction.CommitAsync();
+
         return UserOutcome.Ok;
     }
 
     public async Task<UserOutcome> DeleteAsync(Guid id)
     {
+        await using var transaction = await RoleManagerLock.AcquireAsync(dbContext);
+
         var user = await dbContext.AppUsers.FindAsync(id);
 
         if (user is null)
@@ -145,6 +152,9 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
             return UserOutcome.HasData;
         }
 
+        if (transaction is not null)
+            await transaction.CommitAsync();
+            
         return UserOutcome.Ok;
     }
 

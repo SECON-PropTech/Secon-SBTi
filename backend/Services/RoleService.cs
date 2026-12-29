@@ -36,6 +36,8 @@ public class RoleService(ApplicationDbContext dbContext) : IRoleService
 
     public async Task<RoleOutcome> UpdateAsync(Guid id, RoleRequest request)
     {
+        await using var transaction = await RoleManagerLock.AcquireAsync(dbContext);
+
         var role = await dbContext.Roles
             .Include(role => role.RolePermissions)
             .FirstOrDefaultAsync(role => role.Id == id);
@@ -52,18 +54,29 @@ public class RoleService(ApplicationDbContext dbContext) : IRoleService
 
         Apply(role, request);
         await dbContext.SaveChangesAsync();
+        
+        if (transaction is not null)
+            await transaction.CommitAsync();
 
         return RoleOutcome.Ok;
     }
 
     public async Task<RoleOutcome> DeleteAsync(Guid id)
     {
+        await using var transaction = await RoleManagerLock.AcquireAsync(dbContext);
+
         if (!await AnyoneElseCanManageRolesAsync(exceptRoleId: id))
             return RoleOutcome.LastRoleManager;
 
         var deletedCount = await dbContext.Roles
             .Where(role => role.Id == id)
             .ExecuteDeleteAsync();
+
+        if (deletedCount == 0)
+            return RoleOutcome.NotFound;
+
+        if (transaction is not null)
+            await transaction.CommitAsync();
 
         return deletedCount > 0 ? RoleOutcome.Ok : RoleOutcome.NotFound;
     }
@@ -85,6 +98,8 @@ public class RoleService(ApplicationDbContext dbContext) : IRoleService
 
     public async Task<RoleOutcome> SetUserRolesAsync(Guid userId, UserRolesRequest request)
     {
+        await using var transaction = await RoleManagerLock.AcquireAsync(dbContext);
+        
         var user = await dbContext.AppUsers
             .Include(user => user.Roles)
             .FirstOrDefaultAsync(user => user.Id == userId);
@@ -118,9 +133,12 @@ public class RoleService(ApplicationDbContext dbContext) : IRoleService
         }
 
         await dbContext.SaveChangesAsync();
-
+        
+        if (transaction is not null)
+            await transaction.CommitAsync();
+            
         return RoleOutcome.Ok;
-    }
+    } 
 
     private void Apply(Role role, RoleRequest request)
     {
