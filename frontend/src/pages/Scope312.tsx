@@ -9,6 +9,7 @@ import Table from "../components/Scope312/Table";
 import YearPicker from "../components/Scope311/YearPicker";
 import "../components/Scope311/EnergyConsumption.css";
 import "../components/Scope312/Scope312.css";
+import { useYear } from "../hooks/useYear";
 // Months for filtering the report.
 const months = [
     { value: "all", label: "Hela året" },
@@ -29,7 +30,7 @@ const months = [
 //Homepage displays sold products and their data in a table, and handles the year and month filters.
 function Scope312HomePage() {
   // Start with the current calendar year.
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useYear();
 
   const [selectedMonth, setSelectedMonth] = useState("all");
   // Store products and their registered materials.

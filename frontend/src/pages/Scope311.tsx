@@ -10,12 +10,13 @@ import { formatNumber } from "../utils/format";
 import YearPicker from "../components/Scope311/YearPicker";
 import ProductTable from "../components/Scope311/ProductTable";
 import { usePermissions } from "../hooks/usePermissions";
+import { useYear } from "../hooks/useYear";
 
 // Scope 3.11: how much energy the products use during their lifetime.
 // The page fetches the data and decides what to show. The table handles the rest.
 function Scope311() {
   //the reporting year
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useYear();
   //The report from the backend
   const [report, setReport] = useState<EnergyConsumptionResponse | null>(null);
   //An error message if the fetch fails. not an error if null
