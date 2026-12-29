@@ -15,6 +15,7 @@ import {
     getProductGroups,
 } from "../../Services/soldProductsService";
 import FoldOutRow from "./FoldOutRow";
+import { useOpenRow } from "../../hooks/useOpenRow";
 
 // Data and filter sent from Scope312HomePage.
 type Props = {
@@ -40,8 +41,11 @@ function Table({
     selectedMonth,
     onProductGroupUpdated,
 }: Props) {
+
+    // The product in the address. Its row is folded out from the start.
+    const [openProduct, setOpenProduct] = useOpenRow("product");
     // Folded out product-rows.
-    const [openIds, setOpenIds] = useState<string[]>([]);
+    const [openIds, setOpenIds] = useState<string[]>(openProduct === null ? [] : [openProduct]);
 
     // Tracks which period entry is currently being edited.
     const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -215,6 +219,13 @@ function Table({
 
     // Folds out or in a specific row.
     function toggleRow(productId: string) {
+        // The address has the last opened product
+        if (!openIds.includes(productId)) {
+            setOpenProduct(productId);
+        } else if (openProduct === productId) {
+            setOpenProduct(null);
+        }
+
         setOpenIds((previous) =>
             previous.includes(productId)
                 ? previous.filter((id) => id !== productId)
@@ -226,6 +237,7 @@ function Table({
     function toggleAll() {
         if (allOpen) {
             setOpenIds([]);
+            setOpenProduct(null);
             setEditingEntryId(null);
         } else {
             setOpenIds(visibleRows.map((row) => row.product.id));

@@ -17,6 +17,7 @@ import ConfirmSaveDialog from "./ConfirmSaveDialog";
 import { createProduct, updateProduct } from "../../Services/productService";
 import { createMaterialLine } from "../../Services/materialLinesService";
 import { getProductGroups } from "../../Services/soldProductsService";
+import { useOpenRow } from "../../hooks/useOpenRow";
 //Sold products table
 //Click a row to show its details below it
 // The chips on top can show only the products that need more data.
@@ -38,8 +39,10 @@ function usesEnergy(product: EnergyProductRow): boolean {
 }
 
 function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding, onSaved }: Props) {
+    // The product in the address. Its row is open from the start.
+    const [openProduct, setOpenProduct] = useOpenRow("product");
     //The ids of the rows that are open. Empty list = all rows close
-    const[openIds, setOpenIds] = useState<string[] > ([]);
+    const[openIds, setOpenIds] = useState<string[] > (openProduct === null ? [] : [openProduct]);
     //which filter chip is active
     const [filter, setFilter] = useState<"all" | "todo" | "energy">("all");
 
@@ -157,16 +160,21 @@ function ProductTable({ products, total, year, isAdding, canWrite, onStopAdding,
     //opens a closed table row or closes an open row
     function toggleRow(productId: string) {
         if (openIds.includes(productId)) {
-            closeRow(productId)
-        } else {
-            openRow(productId)
-        }
+          closeRow(productId)
+          if (openProduct === productId) {
+              setOpenProduct(null);
+          }
+      } else {
+          openRow(productId)
+          setOpenProduct(productId);
+      }
     }
 
     //open every visible row or close them all if they're already open
     function toggleAll() {
       if (allOpen) {
         setOpenIds(editingId === null ? [] : [editingId]);
+        setOpenProduct(null);
       } else {
         setOpenIds(visibleProducts.map((product) => product.productId));
       }
