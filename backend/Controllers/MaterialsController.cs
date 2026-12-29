@@ -108,4 +108,53 @@ public sealed class MaterialsController(
                 treatment.Id,
                 treatment.Name));
     }
+
+    /// <summary>
+    /// Changes the end-of-life treatment of an existing material.
+    /// The change applies to every product that uses the material.
+    /// Returns 204 when saved, 404 if the material does not exist,
+    /// or 400 if the request or treatment is invalid.
+    /// </summary>
+    [HasPermission(Permission.ManageMaterials)]
+    [HttpPut("{materialId:guid}/treatment")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateTreatment(
+        Guid materialId,
+        UpdateMaterialTreatmentRequest request,
+        CancellationToken cancellationToken)
+    {
+        var material = await dbContext.Materials
+            .SingleOrDefaultAsync(
+                row => row.Id == materialId,
+                cancellationToken);
+
+        if (material is null)
+        {
+            return NotFound();
+        }
+
+        var treatmentId = request.TreatmentId!.Value;
+
+        var treatmentExists = await dbContext.WasteTreatments
+            .AnyAsync(
+                treatment => treatment.Id == treatmentId,
+                cancellationToken);
+
+        if (!treatmentExists)
+        {
+            return this.FieldValidationProblem(
+                "treatmentId",
+                "Slutbehandlingen finns inte.");
+        }
+
+        material.EolTreatmentId = treatmentId;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
+    }
 }
