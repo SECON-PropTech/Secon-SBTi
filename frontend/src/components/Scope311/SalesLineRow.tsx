@@ -1,15 +1,18 @@
 import { CircleCheckBig, EqualApproximately, Pencil, Trash2 } from "lucide-react";
 import type { MaterialLine } from "../../types/materialLine";
 import { formatDate, formatNumber } from "../../utils/format";
+import { NO_EDIT_MESSAGE } from "../../utils/noPermission";
+import Tooltip from "./Tooltip";
 
 type Props = {
     line: MaterialLine;
+    canWrite: boolean;
     onEdit: () => void;
     onDelete: () => void;
 };
 
 //One sales line in the list under a product
-function SalesLineRow({ line, onEdit, onDelete }: Props) {
+function SalesLineRow({ line, canWrite, onEdit, onDelete }: Props) {
     const isMeasured = line.measurementQuality === "measured";
 
     return (
@@ -30,15 +33,19 @@ function SalesLineRow({ line, onEdit, onDelete }: Props) {
             </td>
 
             <td className="text-end">
-                <button type="button" aria-label="Redigera försäljning" className="btn btn-sm energy-edit-button"
-                onClick={onEdit}>
-                    <Pencil size={16}/>
-                </button>
+            <Tooltip text={canWrite ? "Redigera försäljning" : NO_EDIT_MESSAGE}>
+                    <button type="button" aria-label="Redigera försäljning" className="btn btn-sm energy-edit-button"
+                    disabled={!canWrite} onClick={onEdit}>
+                        <Pencil size={16}/>
+                    </button>
+                </Tooltip>
 
-                <button type="button" aria-label="Ta bort försäljning"
-                className="btn btn-sm energy-edit-button" onClick={onDelete}>
-                    <Trash2 size={16}/>
-                </button>
+                <Tooltip text={canWrite ? "Ta bort försäljning" : NO_EDIT_MESSAGE}>
+                    <button type="button" aria-label="Ta bort försäljning"
+                    className="btn btn-sm energy-edit-button" disabled={!canWrite} onClick={onDelete}>
+                        <Trash2 size={16}/>
+                    </button>
+                </Tooltip>
 
             </td>
         </tr>
