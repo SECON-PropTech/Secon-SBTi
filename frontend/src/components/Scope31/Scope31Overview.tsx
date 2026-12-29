@@ -17,6 +17,7 @@ import SupplierAllocationForm from "./SupplierAllocationForm";
 import AnnualPurchaseSummary from "./AnnualPurchaseSummary";
 import Tooltip from "../Scope311/Tooltip";
 import YearPicker from "../Scope311/YearPicker";
+import { useYear } from "../../hooks/useYear";
 import type { PurchaseEdit } from "./PurchaseRowFields";
 import {
   emptyPurchaseDraft,
@@ -72,8 +73,8 @@ function supplierGroupId(purchase: DemoPurchase) {
 /** Displays and manages purchased goods and services for a reporting year. */
 export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const [activeTab, setActiveTab] = useState<PurchaseType>("goods");
-  const currentYear = new Date().getFullYear();
-  const [selectedPeriod, setSelectedPeriod] = useState(String(currentYear));
+  const [year, setYear] = useYear();
+  const selectedPeriod = String(year);
   const [reportReloadCount, setReportReloadCount] = useState(0);
   const [serviceEditor, setServiceEditor] = useState<"new" | PurchasedServiceResponse | null>(null);
 
@@ -314,10 +315,10 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
     setMessage("");
   }
 
-  function handlePeriodChange(year: string) {
+  function handlePeriodChange(newYear: number) {
     if (serviceEditor !== null) return;
 
-    setSelectedPeriod(year);
+    setYear(newYear)
     handleCancel();
     setMessage("");
   }
@@ -572,8 +573,8 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
         </div>
 
         <YearPicker
-          year={Number(selectedPeriod)}
-          onChange={(year) => handlePeriodChange(String(year))}
+          year={year}
+          onChange={handlePeriodChange}
         />
       </div>
 
