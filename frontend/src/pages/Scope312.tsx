@@ -165,7 +165,24 @@ function Scope312HomePage() {
                 },
             ];
         });
-    }    
+    }
+
+    // Removes the material after a successful deletion.
+    function handleMaterialDeleted(productId: string, materialId: string) {
+        setProductMaterials((previous) =>
+            previous.map((product) =>
+                product.productId === productId
+                    ? {
+                        ...product,
+                        materials: product.materials.filter(
+                            (material) =>
+                                material.materialId !== materialId
+                        ),
+                    }
+                    : product
+            )
+        );
+    }
 
     // Decides what to display while loading, on error or when no products exist.
     let content;
@@ -184,6 +201,7 @@ function Scope312HomePage() {
                     productMaterials={productMaterials}
                     onMaterialUpdated={handleMaterialUpdated}
                     onMaterialAdded={handleMaterialAdded}
+                    onMaterialDeleted={handleMaterialDeleted}
                     year={year}
                     selectedMonth={selectedMonth}
                     onProductGroupUpdated={handleProductGroupUpdated}    

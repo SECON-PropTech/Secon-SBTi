@@ -23,6 +23,7 @@ type Props = {
     productMaterials: ProductMaterials[];
     onMaterialUpdated: ( productId: string, materialId: string, weightKg: number ) => void;
     onMaterialAdded: ( productId: string, material: ProductMaterial ) => void;
+    onMaterialDeleted: (productId: string, materialId: string) => void;
     year: number;
     selectedMonth: string;
     onProductGroupUpdated: ( productId: string, groupId: string, groupName: string ) => void;
@@ -37,6 +38,7 @@ function Table({
     productMaterials,
     onMaterialUpdated,
     onMaterialAdded,
+    onMaterialDeleted,
     year,
     selectedMonth,
     onProductGroupUpdated,
@@ -208,6 +210,17 @@ function Table({
         );
     }
 
+    // Removes the period entry after a successful deletion.
+    function handleEntryDeleted(entryId: string) {
+        setEntries((previous) =>
+            previous.filter((entry) => entry.id !== entryId)
+        );
+
+        setEditingEntryId((previous) =>
+            previous === entryId ? null : previous
+        );
+    }
+
     // Changes the product filter and closes active editing.
     function handleFilterChange(filter: ProductFilter) {
         setProductFilter(filter);
@@ -353,6 +366,7 @@ function Table({
                                     materials={row.materials}
                                     onMaterialUpdated={onMaterialUpdated}
                                     onMaterialAdded={onMaterialAdded}
+                                    onMaterialDeleted={onMaterialDeleted}
                                     entries={row.entries}
                                     quantity={row.quantity}
                                     weightPerUnit={row.weightPerUnit}
@@ -361,6 +375,7 @@ function Table({
                                     onToggle={() => toggleRow(row.product.id)}
                                     onOpen={() => openRow(row.product.id)}
                                     onEntryUpdated={handleEntryUpdated}
+                                    onEntryDeleted={handleEntryDeleted}
                                     groups={groups}
                                     onProductGroupUpdated={onProductGroupUpdated}
                                     editingEntryId={editingEntryId}

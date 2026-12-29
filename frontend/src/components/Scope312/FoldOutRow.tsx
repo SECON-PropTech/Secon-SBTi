@@ -20,6 +20,7 @@ type Props = {
     materials: ProductMaterial[];
     onMaterialUpdated: ( productId: string, materialId: string, weightKg: number ) => void;
     onMaterialAdded: ( productId: string, material: ProductMaterial ) => void;
+    onMaterialDeleted: (productId: string, materialId: string) => void;
     entries: ProductPeriodEntry[];
     quantity: number;
     weightPerUnit: number;
@@ -28,6 +29,7 @@ type Props = {
     onToggle: () => void;
     onOpen: () => void;
     onEntryUpdated: ( entryId: string, data: UpdateProductPeriodEntry ) => void;
+    onEntryDeleted: (entryId: string) => void;
     groups: ProductGroup[];
     onProductGroupUpdated: ( productId: string, groupId: string, groupName: string ) => void;  
     editingEntryId: string | null;
@@ -45,6 +47,7 @@ function FoldOutRow({
     materials,
     onMaterialUpdated,
     onMaterialAdded,
+    onMaterialDeleted,
     entries,
     quantity,
     weightPerUnit,
@@ -53,6 +56,7 @@ function FoldOutRow({
     onToggle,
     onOpen,
     onEntryUpdated,
+    onEntryDeleted,
     groups,
     onProductGroupUpdated,
     editingEntryId,
@@ -273,11 +277,13 @@ function FoldOutRow({
                             materials={materials}
                             onMaterialUpdated={(materialId, weightKg) => onMaterialUpdated(product.id, materialId, weightKg)}
                             onMaterialAdded={(material) => onMaterialAdded(product.id, material)}
+                            onMaterialDeleted={(materialId) => onMaterialDeleted(product.id, materialId)}
                             entries={entries}
                             quantity={quantity}
                             weightPerUnit={weightPerUnit}
                             totalWeight={totalWeight}
                             onEntryUpdated={onEntryUpdated}
+                            onEntryDeleted={onEntryDeleted}
                             editingEntryId={editingEntryId}
                             setEditingEntryId={setEditingEntryId}
                         />

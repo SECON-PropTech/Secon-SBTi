@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Calculator, Recycle, TriangleAlert, Pencil, CircleCheckBig, EqualApproximately } from "lucide-react";
+import { Calculator, Recycle, TriangleAlert, Pencil, CircleCheckBig, EqualApproximately, Trash2 } from "lucide-react";
 import EditPeriodEntry from "./EditPeriodEntry";
-import { updateProductPeriodEntry, updateProductMaterialWeight, getMaterials } from "../../Services/soldProductsService";
+import { updateProductPeriodEntry, updateProductMaterialWeight, getMaterials, deleteProductMaterial, deleteProductPeriodEntry, } from "../../Services/soldProductsService";
 import { formatDate } from "../../utils/format";
 import type { SoldProducts, ProductMaterial, ProductPeriodEntry, UpdateProductPeriodEntry, Material} from "../../types/soldProducts";
 import EditProductMaterial from "./EditProductMaterial";
@@ -17,10 +17,12 @@ type Props = {
     weightPerUnit: number;
     totalWeight: number;
     onEntryUpdated: ( entryId: string, data: UpdateProductPeriodEntry ) => void;
+    onEntryDeleted: (entryId: string) => void;
     editingEntryId: string | null;
     setEditingEntryId: (entryId: string | null) => void;
     onMaterialUpdated: ( materialId: string, weightKg: number ) => void;
     onMaterialAdded: (material: ProductMaterial) => void;
+    onMaterialDeleted: (materialId: string) => void;
 };
 
 const formatNumber = (value: number) =>
@@ -34,11 +36,13 @@ function ProductDetails({
     materials,
     onMaterialAdded,
     onMaterialUpdated,
+    onMaterialDeleted,
     entries,
     quantity,
     weightPerUnit,
     totalWeight,
     onEntryUpdated,
+    onEntryDeleted,
     editingEntryId,
     setEditingEntryId,
 }: Props) {
@@ -54,6 +58,15 @@ function ProductDetails({
     
     // Check if the product is missing material information.
     const missingMaterials = materials.length === 0;
+
+    const [deletingMaterialId, setDeletingMaterialId] = useState<string | null>(null);
+
+    // Tracks period entry deletion.
+    const [deletingEntryId, setDeletingEntryId] =
+        useState<string | null>(null);
+
+    const [entriesError, setEntriesError] =
+        useState<string | null>(null);
 
     // Fetches available materials when the user starts adding a material.
     async function handleAddMaterial() {
@@ -76,6 +89,60 @@ function ProductDetails({
             );
         } finally {
             setLoadingMaterials(false);
+        }
+    }
+
+    // Deletes a material from the product.
+    async function handleDeleteMaterial(material: ProductMaterial) {
+        if (deletingMaterialId !== null) return;
+
+        const confirmed = window.confirm(`Vill du ta bort ${material.materialName} från produkten?`);
+
+        if (!confirmed) return;
+
+        setDeletingMaterialId(material.materialId);
+        setMaterialsError(null);
+
+        try {
+            await deleteProductMaterial(product.id, material.materialId);
+
+            onMaterialDeleted(material.materialId);
+        } catch (error) {
+            setMaterialsError(
+                error instanceof Error
+                    ? error.message
+                    : "Kunde inte ta bort materialet."
+            );
+        } finally {
+            setDeletingMaterialId(null);
+        }
+    }  
+
+    // Deletes a period entry from the product.
+    async function handleDeleteEntry(entry: ProductPeriodEntry) {
+        if (deletingEntryId !== null) return;
+
+        const confirmed = window.confirm(
+            `Vill du ta bort registreringen från ${formatDate(entry.date)} med ${formatNumber(entry.quantity)} st?`
+        );
+
+        if (!confirmed) return;
+
+        setDeletingEntryId(entry.id);
+        setEntriesError(null);
+
+        try {
+            await deleteProductPeriodEntry(entry.id);
+
+            onEntryDeleted(entry.id);
+        } catch (error) {
+            setEntriesError(
+                error instanceof Error
+                    ? error.message
+                    : "Kunde inte ta bort periodposten."
+            );
+        } finally {
+            setDeletingEntryId(null);
         }
     }
 
@@ -206,17 +273,37 @@ function ProductDetails({
 
                                         <td>{material.treatmentName}</td>
 
-                                        <td className="text-end">
+                                        <td className="text-end text-nowrap">
                                             <button
                                                 type="button"
                                                 aria-label="Redigera materialvikt"
                                                 className="btn btn-sm energy-edit-button"
-                                                disabled={isAddingMaterial || loadingMaterials}
+                                                disabled={
+                                                    isAddingMaterial ||
+                                                    loadingMaterials ||
+                                                    editingMaterialId !== null ||
+                                                    deletingMaterialId !== null
+                                                }
                                                 onClick={() =>
                                                     setEditingMaterialId(material.materialId)
                                                 }
                                             >
                                                 <Pencil size={16} />
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                aria-label="Ta bort material"
+                                                className="btn btn-sm energy-edit-button"
+                                                disabled={
+                                                    isAddingMaterial ||
+                                                    loadingMaterials ||
+                                                    editingMaterialId !== null ||
+                                                    deletingMaterialId !== null
+                                                }
+                                                onClick={() => handleDeleteMaterial(material)}
+                                            >
+                                                <Trash2 size={16} />
                                             </button>
                                         </td>
                                     </tr>
@@ -248,7 +335,7 @@ function ProductDetails({
                 </div>
             )}
 
-            {!isAddingMaterial && editingMaterialId === null && (
+            {!isAddingMaterial && editingMaterialId === null && deletingMaterialId === null && (
                 <AddButton
                     text={loadingMaterials ? "Hämtar material..." : "Lägg till material"} onClick={handleAddMaterial}
                 />
@@ -314,14 +401,31 @@ function ProductDetails({
                                         <td>
                                             {entry.comment?.trim() || <span className="energy-no-comment">Ingen kommentar</span>}
                                         </td>
-                                        <td className="text-end">
+                                        <td className="text-end text-nowrap">
                                             <button
                                                 type="button"
                                                 aria-label="Redigera periodpost"
                                                 className="btn btn-sm energy-edit-button"
+                                                disabled={
+                                                    editingEntryId !== null ||
+                                                    deletingEntryId !== null
+                                                }
                                                 onClick={() => setEditingEntryId(entry.id)}
                                             >
                                                 <Pencil size={16} />
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                aria-label="Ta bort periodpost"
+                                                className="btn btn-sm energy-edit-button"
+                                                disabled={
+                                                    editingEntryId !== null ||
+                                                    deletingEntryId !== null
+                                                }
+                                                onClick={() => handleDeleteEntry(entry)}
+                                            >
+                                                <Trash2 size={16} />
                                             </button>
                                         </td>
                                     </tr>
@@ -331,6 +435,13 @@ function ProductDetails({
                     </table>
                 </div>
             )}
+
+            {entriesError && (
+                <div className="small text-danger mt-1" role="alert">
+                    {entriesError}
+                </div>
+            )}
+            
             {/* Show the calculation only when material information exists. */}
             <div className="energy-calculation mt-3">
                 {missingMaterials ? (

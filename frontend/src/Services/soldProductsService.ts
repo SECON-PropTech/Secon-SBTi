@@ -186,3 +186,54 @@ export async function getMaterials(): Promise<Material[]> {
 
     return await response.json() as Material[];
 }
+
+// Deletes the connection between a product and a material.
+export async function deleteProductMaterial(
+    productId: string,
+    materialId: string
+): Promise<void> {
+    const response = await fetch(
+        `/api/product-materials/${productId}/${materialId}`,
+        {
+            method: "DELETE",
+            credentials: "include",
+        }
+    );
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
+    if (response.status === 404) {
+        throw new Error("Materialet finns inte längre på produkten.");
+    }
+
+    if (!response.ok) {
+        throw new Error("Kunde inte ta bort materialet.");
+    }
+}
+
+// Deletes a sales line.
+export async function deleteProductPeriodEntry(
+    entryId: string
+): Promise<void> {
+    const response = await fetch(
+        `/api/material-lines/${entryId}`,
+        {
+            method: "DELETE",
+            credentials: "include",
+        }
+    );
+
+    if (response.status === 403) {
+        throw new Error(NO_PERMISSION_MESSAGE);
+    }
+
+    if (response.status === 404) {
+        throw new Error("Periodposten finns inte längre.");
+    }
+
+    if (!response.ok) {
+        throw new Error("Kunde inte ta bort periodposten.");
+    }
+}
