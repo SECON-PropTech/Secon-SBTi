@@ -37,6 +37,7 @@ type PurchaseTableProps = {
     renderAllocation: (purchase: DemoPurchase) => ReactNode;
     allocationEditingId: string | null;
     allocationForm: ReactNode;
+    grouped?: boolean;
 };
 
 /** Displays purchases with expandable details for goods. */
@@ -57,6 +58,7 @@ export default function PurchaseTable({
     renderAllocation,
     allocationEditingId,
     allocationForm,
+    grouped = false,
 }: PurchaseTableProps) {
     const isGoodsTab = activeTab === "goods";
 
@@ -67,7 +69,7 @@ export default function PurchaseTable({
 
     return (
         <div
-            className="table-responsive scope31__table-scroll"
+            className={grouped ? "table-responsive scope31__table-scroll scope31__supplier-scroll" : "table-responsive scope31__table-scroll"}
             role="region"
             aria-label="Registrerade inköp"
             tabIndex={0}
@@ -315,12 +317,10 @@ export default function PurchaseTable({
                                                     </div>
                                                 </dl>
 
-                                                <AllocationBar categories={purchase.categories ?? []} />
+                                                {!grouped && <AllocationBar categories={purchase.categories ?? []} />}
                                             </div>
 
-                                            {isEditingAllocation
-                                                ? allocationForm
-                                                : renderAllocation(purchase)}
+                                            {!grouped && (isEditingAllocation ? allocationForm : renderAllocation(purchase))}
 
                                             {isEditing && saveError && (
                                                 <div className="alert alert-danger mt-3 mb-0">{saveError}</div>
@@ -336,4 +336,3 @@ export default function PurchaseTable({
         </div>
     );
 }
-

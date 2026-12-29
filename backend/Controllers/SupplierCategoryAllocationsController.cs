@@ -16,7 +16,7 @@ namespace SeconSbtiBackend.Controllers;
 public class SupplierCategoryAllocationsController(
     ISupplierCategoryAllocationService service) : ControllerBase
 {
-    [HasPermission(Permission.ReadScope31)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet("suppliers")]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<List<SupplierResponse>>> GetSuppliers(
@@ -34,13 +34,13 @@ public class SupplierCategoryAllocationsController(
             purchaseCategoryId, cancellationToken));
     }
 
-    [HasPermission(Permission.ReadScope31)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet("categories")]
     public async Task<ActionResult<List<PurchaseCategoryResponse>>> GetCategories(
         CancellationToken cancellationToken) =>
         Ok(await service.GetCategoriesAsync(cancellationToken));
 
-    [HasPermission(Permission.ReadScope31)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet("{supplierId:guid}")]
     [ProducesResponseType(
         typeof(List<SupplierCategoryAllocationResponse>),
@@ -53,7 +53,7 @@ public class SupplierCategoryAllocationsController(
         ToActionResult(await service.GetAsync(
             supplierId, cancellationToken));
 
-    [HasPermission(Permission.WriteScope31)]
+    [HasPermission(Permission.WritePurchasedGoodsAndServices)]
     [HttpPut("{supplierId:guid}")]
     [ProducesResponseType(
         typeof(List<SupplierCategoryAllocationResponse>),

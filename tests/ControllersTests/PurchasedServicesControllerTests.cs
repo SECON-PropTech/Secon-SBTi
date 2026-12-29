@@ -41,12 +41,12 @@ public class PurchasedServicesControllerTests
     [InlineData("GET", null, HttpStatusCode.Forbidden)]
     [InlineData("POST", null, HttpStatusCode.Forbidden)]
     [InlineData("PUT", null, HttpStatusCode.Forbidden)]
-    [InlineData("GET", Permission.ReadScope31, HttpStatusCode.OK)]
-    [InlineData("POST", Permission.ReadScope31, HttpStatusCode.Forbidden)]
-    [InlineData("PUT", Permission.ReadScope31, HttpStatusCode.Forbidden)]
-    [InlineData("GET", Permission.WriteScope31, HttpStatusCode.Forbidden)]
-    [InlineData("POST", Permission.WriteScope31, HttpStatusCode.Created)]
-    [InlineData("PUT", Permission.WriteScope31, HttpStatusCode.OK)]
+    [InlineData("GET", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.OK)]
+    [InlineData("POST", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("PUT", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("GET", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("POST", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.Created)]
+    [InlineData("PUT", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.OK)]
     public async Task Requests_require_the_correct_scope_permission(
         string method, Permission? permission, HttpStatusCode expectedStatus)
     {
@@ -228,7 +228,7 @@ public class PurchasedServicesControllerTests
                     {
                         Id = Guid.NewGuid(),
                         Name = "Service editor",
-                        RolePermissions = (permissions ?? [Permission.ReadScope31, Permission.WriteScope31])
+                        RolePermissions = (permissions ?? [Permission.ReadPurchasedGoodsAndServices, Permission.WritePurchasedGoodsAndServices])
                             .Select(permission => new RolePermission { Permission = permission.ToString() }).ToList()
                     }]
                 });

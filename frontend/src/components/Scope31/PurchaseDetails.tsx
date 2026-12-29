@@ -25,7 +25,10 @@ export function PurchaseAllocation({ purchase, canEditAllocation, onEditAllocati
         <div className="scope31__allocation">
             <span className="fw-semibold">Leverantörens kategorifördelning</span>
 
-            <span className="scope31__allocation-total">Totalt {percent.format(total)}</span>
+            <span className={"scope31__allocation-total" +
+                (Math.abs(total - 1) < 1e-9 ? " scope31__allocation-sum-valid" : "")}>
+                Totalt {percent.format(total)}
+            </span>
 
             <Tooltip text="Redigera fördelning">
                 <button
@@ -81,3 +84,4 @@ export default function PurchaseDetails({ purchase, canEditAllocation, onEditAll
         </div>
     );
 }
+

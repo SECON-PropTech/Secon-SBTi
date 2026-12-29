@@ -47,8 +47,8 @@ public class AnnualPurchaseReportsControllerTests
 
     [Theory]
     [InlineData(null)]
-    [InlineData(Permission.WriteScope31)]
-    [InlineData(Permission.ReadScope311)]
+    [InlineData(Permission.WritePurchasedGoodsAndServices)]
+    [InlineData(Permission.ReadSoldProductUsage)]
     public async Task Request_without_scope_31_read_permission_returns_403(Permission? permission)
     {
         await using var app = await Start(permissions: permission.HasValue ? [permission.Value] : []);
@@ -101,7 +101,7 @@ public class AnnualPurchaseReportsControllerTests
                 {
                     Id = Guid.NewGuid(),
                     Name = "Report reader",
-                    RolePermissions = (permissions ?? [Permission.ReadScope31])
+                    RolePermissions = (permissions ?? [Permission.ReadPurchasedGoodsAndServices])
                         .Select(permission => new RolePermission { Permission = permission.ToString() }).ToList()
                 }]
             });

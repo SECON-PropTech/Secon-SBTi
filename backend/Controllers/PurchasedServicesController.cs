@@ -14,7 +14,7 @@ namespace SeconSbtiBackend.Controllers;
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public class PurchasedServicesController(IPurchasedServicesService purchasedServicesService) : ControllerBase
 {
-    [HasPermission(Permission.ReadScope31)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet]
     [ProducesResponseType(
         typeof(List<PurchasedServiceResponse>),
@@ -28,7 +28,7 @@ public class PurchasedServicesController(IPurchasedServicesService purchasedServ
         return Ok(services);
     }
 
-    [HasPermission(Permission.WriteScope31)]
+    [HasPermission(Permission.WritePurchasedGoodsAndServices)]
     [HttpPost]
     [ProducesResponseType(typeof(PurchasedServiceResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -41,7 +41,7 @@ public class PurchasedServicesController(IPurchasedServicesService purchasedServ
         return ToActionResult(result, StatusCodes.Status201Created);
     }
 
-    [HasPermission(Permission.WriteScope31)]
+    [HasPermission(Permission.WritePurchasedGoodsAndServices)]
     [HttpPut("{reportId:guid}")]
     [ProducesResponseType(typeof(PurchasedServiceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

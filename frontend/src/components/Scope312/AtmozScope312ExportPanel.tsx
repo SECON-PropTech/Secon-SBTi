@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { FileSpreadsheet, Copy, Info, TriangleAlert, ChevronDown, PackageOpen, } from "lucide-react";
 import { getAtmozScope312Export } from "../../Services/atmozScope312ExportService";
-import type {
-    AtmozScope312ExportResponse,
-} from "../../types/atmozScope312Export";
-import {
-    copyTextToClipboard,
-    guessDecimalSeparator,
-    type DecimalSeparator,
-} from "../../utils/excelClipboard";
+import type { AtmozScope312ExportResponse, } from "../../types/atmozScope312Export";
+
+import { copyTextToClipboard, type DecimalSeparator, } from "../../utils/excelClipboard";
 import { toAtmozScope312Tsv } from "../../utils/atmozScope312Clipboard";
 
 type Props = {
     year: number;
+    decimalSeparator: DecimalSeparator;
 };
 
 const ATMOZ_TAB = "3.12 Slutbehandling sålda prod.";
+const FIRST_DATA_CELL = "B15";
 
 function formatWeight(value: number): string {
     return value.toLocaleString("sv-SE", {
@@ -22,56 +20,45 @@ function formatWeight(value: number): string {
     });
 }
 
-export default function AtmozScope312ExportPanel({ year }: Props) {
-    const dialogRef = useRef<HTMLDialogElement>(null);
-    const requestRef = useRef<AbortController | null>(null);
-
+export default function AtmozScope312ExportPanel({
+    year,
+    decimalSeparator,
+}: Props) {
     const [data, setData] =
         useState<AtmozScope312ExportResponse | null>(null);
     const [loadError, setLoadError] = useState("");
     const [copyMessage, setCopyMessage] = useState("");
     const [copyError, setCopyError] = useState("");
-    const [decimalSeparator, setDecimalSeparator] =
-        useState<DecimalSeparator>(guessDecimalSeparator);
 
+    // Fetch export data for the selected year.
     useEffect(() => {
-        return () => {
-            requestRef.current?.abort();
-        };
-    }, []);
-
-    async function handleOpen() {
-        requestRef.current?.abort();
-
         const controller = new AbortController();
-        requestRef.current = controller;
 
-        setData(null);
-        setLoadError("");
-        setCopyMessage("");
-        setCopyError("");
-
-        dialogRef.current?.showModal();
-
-        try {
-            const result = await getAtmozScope312Export(
-                year,
-                controller.signal
-            );
-
-            if (!controller.signal.aborted) {
-                setData(result);
-            }
-        } catch (error: unknown) {
-            if (!controller.signal.aborted) {
-                setLoadError(
-                    error instanceof Error
-                        ? error.message
-                        : "Kunde inte hämta exportunderlaget."
+        async function loadExport() {
+            try {
+                const result = await getAtmozScope312Export(
+                    year,
+                    controller.signal
                 );
+
+                if (!controller.signal.aborted) {
+                    setData(result);
+                }
+            } catch (error: unknown) {
+                if (!controller.signal.aborted) {
+                    setLoadError(
+                        error instanceof Error
+                            ? error.message
+                            : "Kunde inte hämta exportunderlaget."
+                    );
+                }
             }
         }
-    }
+
+        loadExport();
+
+        return () => controller.abort();
+    }, [year]);
 
     async function handleCopy() {
         if (!data) return;
@@ -85,7 +72,7 @@ export default function AtmozScope312ExportPanel({ year }: Props) {
             );
 
             setCopyMessage(
-                `Kopierat. Klistra in i B15 på fliken "${ATMOZ_TAB}".`
+                `Kopierat. Klistra in i cell ${FIRST_DATA_CELL} på fliken "${ATMOZ_TAB}".`
             );
         } catch (error: unknown) {
             setCopyError(
@@ -97,160 +84,126 @@ export default function AtmozScope312ExportPanel({ year }: Props) {
     }
 
     return (
-        <div className="mb-3">
-            <button
-                type="button"
-                className="btn energy-outline-button"
-                onClick={handleOpen}
-            >
-                Exportera helåret {year} till Atmoz
-            </button>
-
-            <dialog
-                ref={dialogRef}
-                className="energy-box"
-                aria-labelledby="scope312-export-heading"
-                onClose={() => requestRef.current?.abort()}
-                style={{
-                    width: "min(720px, calc(100vw - 2rem))",
-                    maxHeight: "85vh",
-                    overflowY: "auto",
-                }}
-            >
-                <div className="d-flex justify-content-between align-items-start gap-3">
-                    <h2 id="scope312-export-heading" className="h4">
-                        Exportera Scope 3.12 – {year}
-                    </h2>
-
-                    <button
-                        type="button"
-                        className="btn btn-outline-secondary"
-                        onClick={() => dialogRef.current?.close()}
-                    >
-                        Stäng
-                    </button>
+        <section className="exports-box mb-4" aria-labelledby="scope312-export-heading">
+            <div className="exports-section-header">
+                <div className="exports-icon">
+                    <FileSpreadsheet size={22} />
                 </div>
 
-                <p>
-                    Exporten gäller hela kalenderåret, oavsett vilket
-                    månadsfilter som visas på rapportsidan.
-                </p>
+                <h2 id="scope312-export-heading" className="fs-5 mb-0">3.12 Slutbehandling av sålda produkter</h2>
+            </div>
 
-                {loadError ? (
-                    <div className="alert alert-danger" role="alert">
-                        {loadError}
-                    </div>
-                ) : data === null ? (
-                    <p>Hämtar exportunderlag...</p>
-                ) : (
-                    <>
-                        <p>
-                            Total känd materialvikt:{" "}
-                            <strong>
-                                {formatWeight(data.totalWeightKg)} kg
-                            </strong>
-                        </p>
+            {loadError ? (
+                <div className="alert alert-danger" role="alert">
+                    {loadError}
+                </div>
+            ) : data === null || data.year !== year ? (
+                <p>Hämtar rader till Atmoz...</p>
+            ) : (
+                <>
+                    {data.rows.length === 0 ? (
+                        <div className="exports-empty">
+                            <PackageOpen size={32} aria-hidden="true" />
 
-                        {data.productsWithoutMaterials.length > 0 && (
-                            <div className="alert alert-warning">
-                                <p>
-                                    Följande produkter saknar materialuppgifter
-                                    och ingår inte i exportvikten:
-                                </p>
-                                <ul className="mb-0">
-                                    {data.productsWithoutMaterials.map(
-                                        (name, index) => (
-                                            <li key={index}>{name}</li>
-                                        )
-                                    )}
-                                </ul>
-                            </div>
-                        )}
-
-                        {data.rows.length === 0 ? (
-                            <p>
-                                Det finns inga materialrader med positiv
-                                vikt att exportera för {year}.
-                            </p>
-                        ) : (
-                            <>
-                                <fieldset className="mb-3">
-                                    <legend className="fs-6">
-                                        Decimaltecken i din Excel
-                                    </legend>
-
-                                    <label className="me-3">
-                                        <input
-                                            type="radio"
-                                            name="scope312-decimal"
-                                            checked={decimalSeparator === ","}
-                                            onChange={() =>
-                                                setDecimalSeparator(",")
-                                            }
-                                        />{" "}
-                                        Komma
-                                    </label>
-
-                                    <label>
-                                        <input
-                                            type="radio"
-                                            name="scope312-decimal"
-                                            checked={decimalSeparator === "."}
-                                            onChange={() =>
-                                                setDecimalSeparator(".")
-                                            }
-                                        />{" "}
-                                        Punkt
-                                    </label>
-                                </fieldset>
-
-                                <button
-                                    type="button"
-                                    className="btn btn-primary"
-                                    onClick={handleCopy}
-                                >
-                                    Kopiera {data.rows.length} rader
-                                </button>
-
-                                <p className="mt-3">
-                                    Klistra in i cell B15, eller i kolumn B på
-                                    första tomma raden, på fliken
-                                    {" "}"{ATMOZ_TAB}".
-                                </p>
-                            </>
-                        )}
-
-                        <div className="alert alert-info">
-                            <p>
-                                Typ av avfall använder materialnamnen från
-                                systemet. Kontrollera att de motsvarar
-                                kategorierna i Atmoz.
-                            </p>
-                            <p>
-                                Land lämnas tomt eftersom uppgiften saknas
-                                i systemet.
-                            </p>
-                            <p className="mb-0">
-                                Uppmätt/uppskattat följer registreringarna.
-                                Materialvikternas kvalitet behöver
-                                kontrolleras separat.
-                            </p>
+                            <h3 className="fs-6 fw-semibold mb-1">Inga materialrader hittades</h3>
+                            <p className="mb-0">Det finns inga materialrader med positiv vikt att exportera för {year}.</p>
                         </div>
-                    </>
-                )}
+                    ) : (
+                        <>
+                            <div className="exports-summary">
+                                <div className="exports-summary-card">
+                                    <span className="exports-summary-label">Rader att exportera</span>
+                                    <span className="exports-summary-value">{data.rows.length}</span>
+                                </div>
 
-                {copyMessage && (
-                    <div className="alert alert-success" role="status">
-                        {copyMessage}
-                    </div>
-                )}
+                                <div className="exports-summary-card">
+                                    <span className="exports-summary-label">Total känd materialvikt</span>
+                                    <span className="exports-summary-value">{formatWeight(data.totalWeightKg)} kg</span>
+                                </div>
+                            </div>
 
-                {copyError && (
-                    <div className="alert alert-danger" role="alert">
-                        {copyError}
+                            <div className="exports-instructions">
+                                <Info size={20} aria-hidden="true" />
+
+                                <div>
+                                    <h3 className="fs-6 mb-2">Så exporterar du</h3>
+                                    <ol className="mb-0">
+                                        <li>Kopiera raderna med knappen nedan.</li>
+                                        <li>Öppna fliken "{ATMOZ_TAB}" i Atmoz insamlingsfil.</li>
+                                        <li>Klistra in i cell {FIRST_DATA_CELL}, eller i kolumn B på första tomma raden.</li>
+                                    </ol>
+                                </div>
+                            </div>
+
+                            <button type="button" className="exports-button mb-3" onClick={handleCopy}>
+                                <Copy size={16} />
+                                Kopiera {data.rows.length} rader
+                            </button>
+
+                            {copyMessage && (
+                                <div className="alert alert-success mt-2" role="status">
+                                    {copyMessage}
+                                </div>
+                            )}
+
+                            {copyError && (
+                                <div className="alert alert-danger mt-2" role="alert">
+                                    {copyError}
+                                </div>
+                            )}
+                        </>
+                    )}
+
+                    {data.productsWithoutMaterials.length > 0 && (
+                        <details className="exports-warning">
+                            <summary>
+                                <TriangleAlert size={20} aria-hidden="true" />
+
+                                <div className="exports-warning-title">
+                                    <div className="fw-medium">
+                                        Produkter som saknar material
+                                        ({data.productsWithoutMaterials.length})
+                                    </div>
+
+                                    <div className="small">
+                                        Produkterna ingår inte i exportvikten.
+                                    </div>
+                                </div>
+
+                                <ChevronDown size={20} className="exports-warning-chevron" aria-hidden="true"/>
+                            </summary>
+
+                            <ul className="exports-warning-list">
+                                {data.productsWithoutMaterials.map(
+                                    (name, index) => (
+                                        <li key={index}>{name}</li>
+                                    )
+                                )}
+                            </ul>
+                        </details>
+                    )}
+
+                    <div className="exports-instructions mt-3">
+                        <Info size={20} aria-hidden="true" />
+
+                        <div>
+                            <h3 className="fs-6 mb-2">Viktigt att tänka på
+                            </h3>
+
+                            <ul className="mb-0">
+                                <li>Typ av avfall använder materialnamnen från systemet. 
+                                    Kontrollera att de motsvarar kategorierna i Atmoz.
+                                </li>
+                                <li>Land lämnas tomt eftersom uppgiften saknas i systemet.</li>
+                                <li>
+                                    Uppmätt/uppskattat följer registreringarna.
+                                    Materialvikternas kvalitet behöver kontrolleras separat.
+                                </li>
+                            </ul>
+                        </div>
                     </div>
-                )}
-            </dialog>
-        </div>
+                </>
+            )}
+        </section>
     );
 }

@@ -9,7 +9,7 @@ namespace SeconSbtiBackend.Controllers;
 
 [ApiController]
 [Route("api/scope312/atmoz-export")]
-[HasPermission(Permission.ReadScope312)]
+[HasPermission(Permission.ReadSoldProductEndOfLife)]
 public sealed class AtmozScope312ExportsController(
     IAtmozScope312ExportService service) : ControllerBase
 {

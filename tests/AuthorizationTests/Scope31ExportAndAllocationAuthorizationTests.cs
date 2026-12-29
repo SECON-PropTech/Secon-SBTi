@@ -40,15 +40,15 @@ public class Scope31ExportAndAllocationAuthorizationTests
         [
             (false, null),
             (true, null),
-            (true, Permission.ReadScope311),
-            (true, Permission.ReadScope31),
-            (true, Permission.WriteScope31)
+            (true, Permission.ReadSoldProductUsage),
+            (true, Permission.ReadPurchasedGoodsAndServices),
+            (true, Permission.WritePurchasedGoodsAndServices)
         ];
 
         foreach (var endpoint in endpoints)
         foreach (var user in users)
         {
-            var requiredPermission = endpoint.Method == "PUT" ? Permission.WriteScope31 : Permission.ReadScope31;
+            var requiredPermission = endpoint.Method == "PUT" ? Permission.WritePurchasedGoodsAndServices : Permission.ReadPurchasedGoodsAndServices;
             var expectedStatus = !user.LoggedIn ? HttpStatusCode.Unauthorized
                 : user.Permission == requiredPermission ? HttpStatusCode.OK : HttpStatusCode.Forbidden;
             yield return [endpoint.Method, endpoint.Path, user.LoggedIn, user.Permission!, expectedStatus];

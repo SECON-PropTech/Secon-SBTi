@@ -54,7 +54,7 @@ public sealed class ServiceAccountMappingService(ApplicationDbContext context) :
 
         await context.SaveChangesAsync(cancellationToken);
 
-        var created = await QueryMappings().SingleAsync(mapping => mapping.AccountNo == accountNo, cancellationToken);
+        var created = await QueryMappings(accountNo).SingleAsync(cancellationToken);
 
         return ServiceAccountMappingResult.Success(created);
     }
@@ -159,11 +159,13 @@ public sealed class ServiceAccountMappingService(ApplicationDbContext context) :
         return new ServiceAccountDefaultsResponse(categoriesAdded, accountsAdded);
     }
 
-    private IQueryable<ServiceAccountMappingResponse> QueryMappings()
+    // The account is filtered here, since EF Core can't translate a filter on the response to SQL.
+    private IQueryable<ServiceAccountMappingResponse> QueryMappings(string? accountNo = null)
     {
         // Account numbers are four digits, so sorting the text sorts them as numbers.
         return context.AccountCategoryMappings
             .AsNoTracking()
+            .Where(mapping => accountNo == null || mapping.AccountNo == accountNo)
             .OrderBy(mapping => mapping.AccountNo)
             .Select(mapping => new ServiceAccountMappingResponse(
                 mapping.AccountNo,

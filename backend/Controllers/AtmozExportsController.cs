@@ -16,7 +16,7 @@ namespace SeconSbtiBackend.Controllers;
 [Route("api/scope31/atmoz-export")]
 public sealed class AtmozExportsController(IAtmozExportService service) : ControllerBase
 {
-    [HasPermission(Permission.ReadScope31)]
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet("goods")]
     [ProducesResponseType(typeof(AtmozPurchasedGoodsExportResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

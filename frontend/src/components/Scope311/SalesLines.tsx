@@ -12,12 +12,13 @@ import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 type Props = {
     productId: string;
     year: number;
+    canWrite: boolean;
     onChanged: () => void;
 };
 
 // The sales behind the quantity column, one line per date.
 // Quantity/Antal in the table above is the sum of these lines.
-function SalesLines({ productId, year, onChanged }: Props) {
+function SalesLines({ productId, year, canWrite, onChanged }: Props) {
     const[lines, setLines] = useState<MaterialLine[] | null>(null);
     const[loadError, setLoadError] = useState<string | null>(null);
 
@@ -152,7 +153,7 @@ function SalesLines({ productId, year, onChanged }: Props) {
                         <SalesLineForm key={line.id} draft={draft} errors={errors}
                         canSave={canSave} onChange={changeDraft} onSave={save} onCancel={closeEdit}/> ) :
                         (
-                        <SalesLineRow key={line.id} line={line} onEdit={() => startEdit(line)}
+                        <SalesLineRow key={line.id} line={line} canWrite={canWrite} onEdit={() => startEdit(line)}
                         onDelete={() => setLineToDelete(line)}/>)
                     ))}
 
@@ -182,7 +183,7 @@ function SalesLines({ productId, year, onChanged }: Props) {
             {content}
 
             <div className="energy-sales-footer">
-                <AddButton text="Lägg till försäljning" onClick={startAdd}/>
+                <AddButton text="Lägg till försäljning" disabled={!canWrite} onClick={startAdd}/>
             </div>
 
             {/* The line left the year on screen, say where it went */}

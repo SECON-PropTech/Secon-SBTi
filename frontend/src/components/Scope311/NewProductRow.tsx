@@ -13,6 +13,8 @@ type Props = {
     groups: ProductGroup[];
     canSave: boolean;
     isCreated: boolean;
+    isFailing: boolean;
+    saveError: string | null;
     year: number;
     onChange: (changes: Partial<NewProductDraft>) => void;
     onSave: () => void;
@@ -34,7 +36,8 @@ function fieldClassName(value: string, error: string | undefined, extra: string)
 }
 
 // The empty row at the top of the table, where a product is created by hand.
-function NewProductRow({ draft, errors, groups, canSave, isCreated, year, onChange, onSave, onCancel }: Props) {
+function NewProductRow({ draft, errors, groups, canSave, isCreated, isFailing, saveError, 
+    year, onChange, onSave, onCancel }: Props) {
     //the first sale is one field at a time inside the draft
     function changeLine(changes: Partial<MaterialLineDraft>) {
         onChange({ line: { ...draft.line, ...changes } });
@@ -77,7 +80,9 @@ function NewProductRow({ draft, errors, groups, canSave, isCreated, year, onChan
 
     return (
         <>
-            <tr className="energy-row energy-row-open energy-row-editing" onKeyDown={handleKeyDown}>
+            <tr
+                className={"energy-row energy-row-open energy-row-editing" + (isFailing ? " energy-row-failed" : "")}
+                onKeyDown={handleKeyDown}>
                 <td className="energy-chevron-cell">
                     <ChevronRight size={18} className="energy-chevron"/>
                 </td>
@@ -184,6 +189,9 @@ function NewProductRow({ draft, errors, groups, canSave, isCreated, year, onChan
             <tr className="energy-details-row energy-details-editing" onKeyDown={handleKeyDown}>
                 <td></td>
                 <td colSpan={5}>
+                {saveError !== null && (
+                        <div className="alert alert-danger py-2" role="alert">{saveError}</div>
+                    )}
                     <dl className="energy-details-grid">
                         <div>
                             <dt>kWh per år</dt>
