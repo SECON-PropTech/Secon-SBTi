@@ -18,10 +18,10 @@ public class MaterialLineDeletePermissionTests
 {
     [Theory]
     [InlineData(null, false)]
-    [InlineData(Permission.ReadScope311, false)]
-    [InlineData(Permission.ReadScope312, false)]
-    [InlineData(Permission.WriteScope311, true)]
-    [InlineData(Permission.WriteScope312, true)]
+    [InlineData(Permission.ReadSoldProductUsage, false)]
+    [InlineData(Permission.ReadSoldProductEndOfLife, false)]
+    [InlineData(Permission.WriteSoldProductUsage, true)]
+    [InlineData(Permission.WriteSoldProductEndOfLife, true)]
     [InlineData(Permission.ManageProductGroups, false)]
     public async Task Delete_requires_either_scopes_write_permission(
         Permission? grantedPermission,
