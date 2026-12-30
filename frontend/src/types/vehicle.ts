@@ -26,3 +26,26 @@ export type VehicleUsage = Omit<VehicleUsageRequest, "registrationNumber"> & {
     id: string;
     registrationNumber: string | null;
 };
+
+// The values while a fuel row is being edited, as they stand in the fields.
+export type VehicleUsageDraft = {
+    fuelType: string;
+    energyOrigin: string;
+    date: string;
+    value: string;
+    measurementQuality: MeasurementQuality;
+    comment: string;
+    //empty means registered by hand
+    sourceSystem: string;
+};
+
+// One message per field that is wrong
+export type VehicleUsageErrors = Partial<Record<"fuelType" | "date" | "value" | "comment", string>>;
+
+// What a vehicle has used in one unit
+export type UnitTotal = {
+    unit: VehicleUsage["unit"];
+    total: number;
+    fuels: string[];
+    sources: string[];
+};
