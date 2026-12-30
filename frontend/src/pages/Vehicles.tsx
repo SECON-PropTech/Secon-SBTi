@@ -25,6 +25,8 @@ function Vehicles() {
     //the fuel for every vehicle in the chosen year. null until it is fetched
     const [usage, setUsage] = useState<VehicleUsage[] | null>(null);
     const [usageError, setUsageError] = useState<string | null>(null);
+    //counts up when a fuel row is changed, so the totals come from the backend again
+    const [reloadCount, setReloadCount] = useState(0);
 
     useEffect(() => {
         getVehicles()
@@ -37,11 +39,16 @@ function Vehicles() {
         let active = true;
 
         getVehicleUsage(year)
-            .then((rows) => { if (active) setUsage(rows); })
+            .then((rows) => {
+                if (active) {
+                    setUsage(rows);
+                    setUsageError(null);
+                }
+            })
             .catch((error: Error) => { if (active) setUsageError(error.message); });
 
         return () => { active = false; };
-    }, [year]);
+    }, [year, reloadCount]);
 
     function handleYearChange(newYear: number) {
         setYear(newYear);
@@ -186,6 +193,7 @@ function Vehicles() {
                             <tbody>
                                 {vehicles.map((vehicle) => (
                                     <VehicleRow key={vehicle.registrationNumber} vehicle={vehicle} year={year} canWrite={canWrite}
+                                        onFuelChanged={() => setReloadCount((count) => count + 1)}
                                         onTypeSaved={(vehicleType) => setVehicles((current) => current?.map((other) =>
                                             other.registrationNumber === vehicle.registrationNumber
                                                 ? { ...other, vehicleType } : other) ?? null)}

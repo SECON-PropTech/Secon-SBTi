@@ -1,30 +1,27 @@
-import type { MaterialLine } from "../../types/materialLine";
-import { formatDate, formatNumber } from "../../utils/format";
+import type { ReactNode } from "react";
 
 type Props = {
-    line: MaterialLine;
-    newTotal: number;
+    title: string;
+    //says what is removed
+    children: ReactNode;
     isDeleting: boolean;
     onCancel: () => void;
     onDelete: () => void;
 };
 
-// Asks before a sales line is removed
-function ConfirmDeleteDialog({ line, newTotal, isDeleting, onCancel, onDelete }: Props) {
+// Asks before a row is removed
+function ConfirmDeleteDialog({ title, children, isDeleting, onCancel, onDelete }: Props) {
     return (
         <>
             <div className="modal d-block" role="dialog">
                 <div className="modal-dialog modal-dialog-centered">
                     <div className="modal-content">
                         <div className="modal-header">
-                            <h5 className="modal-title fs-5">Ta bort försäljning?</h5>
+                            <h5 className="modal-title fs-5">{title}</h5>
                         </div>
 
                         <div className="modal-body">
-                            <p className="mb-0">
-                                {formatDate(line.date)} med {formatNumber(line.quantity)} st tas bort.
-                                Totalt antal blir {formatNumber(newTotal)} st.
-                            </p>
+                            <p className="mb-0">{children}</p>
                         </div>
 
                         <div className="modal-footer">
