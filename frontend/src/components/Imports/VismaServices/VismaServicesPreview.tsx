@@ -1,4 +1,7 @@
 import type { VismaServicesConflict, VismaServicesImportResponse } from "../../../types/vismaServicesImport";
+import { formatNumber } from "../../../utils/format";
+import ImportSummary from "../shared/ImportSummary";
+import ImportDetails from "../shared/ImportDetails";
 
 const blockerTexts: Record<string, string> = {
   FileAlreadyImported: "Filen har redan importerats.",
@@ -47,7 +50,32 @@ type Props = {
 
 function VismaServicesPreview({ result, isImported }: Props) {
   return (
-    <>
+    <div className="imports-box mb-4">
+      <h2 className="fs-4 mb-4">{isImported ? "Importresultat" : "Förhandsgranskning"}</h2>
+
+      {/* Import summary */}
+      <ImportSummary
+        items={[
+          {
+            label: isImported ? "Importerade konton" : "Konton att importera",
+            value: formatNumber(result.accounts.length),
+          },
+          {
+            label: isImported ? "Importerat belopp" : "Belopp att importera",
+            value: formatSek(result.totalSek),
+          },
+          {
+            label: "Konton utan tjänstekategori",
+            value: formatNumber(result.unmappedAccounts.length),
+          },
+          {
+            label: "Redan registrerade kostnader",
+            value: formatNumber(result.conflicts.length),
+          },
+        ]}
+      />
+
+      {/* Blockers and warnings */}
       {result.blockers.map((code) => (
         <div key={code} className="alert alert-danger">
           {blockerTexts[code] ?? code}
@@ -58,23 +86,43 @@ function VismaServicesPreview({ result, isImported }: Props) {
       ))}
 
       {result.warnings.map((code) => (
-        <div key={code} className="alert alert-warning">{warningTexts[code] ?? code}</div>
+        <div key={code} className="alert alert-warning">
+          {warningTexts[code] ?? code}
+        </div>
       ))}
 
-      <h2>{isImported ? "Importresultat" : "Förhandsgranskning"}</h2>
-      <table className="table table-sm w-auto">
-        <tbody>
-          <tr><th scope="row">Fil</th><td>{result.fileName}</td></tr>
-          <tr><th scope="row">Företag</th><td>{result.company ?? "–"}</td></tr>
-          <tr><th scope="row">Resultatenhet</th><td>{result.resultUnit ?? "–"}</td></tr>
-          <tr><th scope="row">Period</th><td>{result.periodFrom} – {result.periodTo}</td></tr>
-          <tr><th scope="row">Preliminär</th><td>{result.isPreliminary ? "Ja" : "Nej"}</td></tr>
-        </tbody>
-      </table>
+      {/* File information */}
+      <ImportDetails title="Filinformation">
+        <table className="table table-sm w-auto">
+          <tbody>
+            <tr>
+              <th scope="row">Fil</th>
+              <td>{result.fileName}</td>
+            </tr>
+            <tr>
+              <th scope="row">Företag</th>
+              <td>{result.company ?? "–"}</td>
+            </tr>
+            <tr>
+              <th scope="row">Resultatenhet</th>
+              <td>{result.resultUnit ?? "–"}</td>
+            </tr>
+            <tr>
+              <th scope="row">Period</th>
+              <td>{result.periodFrom} – {result.periodTo}</td>
+            </tr>
+            <tr>
+              <th scope="row">Preliminär</th>
+              <td>{result.isPreliminary ? "Ja" : "Nej"}</td>
+            </tr>
+          </tbody>
+        </table>
+      </ImportDetails>
 
+      {/* Issues in the file */}
       {result.issues.length > 0 && (
         <>
-          <h3>Avvikelser i filen</h3>
+          <h3 className="fs-5">Avvikelser i filen</h3>
           <ul>
             {result.issues.map((issue) => (
               <li key={issue.rowNumber + issue.code}>
@@ -85,13 +133,14 @@ function VismaServicesPreview({ result, isImported }: Props) {
         </>
       )}
 
+      {/* Previously registered costs */}
       {result.conflicts.length > 0 && (
-        <>
-          <h3>Redan registrerade kostnader</h3>
+        <ImportDetails title="Redan registrerade kostnader" count={result.conflicts.length}>
           <p>
             Ångra den tidigare importen under Tidigare importer. Är kostnaden registrerad för hand, ändra beloppet
             till 0 i Scope 3.1.
           </p>
+
           <table className="table table-sm">
             <thead>
               <tr>
@@ -110,12 +159,12 @@ function VismaServicesPreview({ result, isImported }: Props) {
               ))}
             </tbody>
           </table>
-        </>
+        </ImportDetails>
       )}
 
+      {/* Purchased services */}
       {result.accounts.length > 0 && (
-        <>
-          <h3>Köpta tjänster</h3>
+        <ImportDetails title="Köpta tjänster" count={result.accounts.length}>
           <table className="table table-sm">
             <thead>
               <tr>
@@ -131,7 +180,9 @@ function VismaServicesPreview({ result, isImported }: Props) {
                   <td>{account.accountNo}</td>
                   <td>{account.name}</td>
                   <td>{account.serviceCategoryName}</td>
-                  <td className="text-end">{formatSek(account.amountSek)}</td>
+                  <td className="text-end">
+                    {formatSek(account.amountSek)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -142,16 +193,17 @@ function VismaServicesPreview({ result, isImported }: Props) {
               </tr>
             </tfoot>
           </table>
-        </>
+        </ImportDetails>
       )}
 
+      {/* Accounts without a service category */}
       {result.unmappedAccounts.length > 0 && (
-        <>
-          <h3>Konton utan tjänstekategori ({result.unmappedAccounts.length})</h3>
+        <ImportDetails title="Konton utan tjänstekategori" count={result.unmappedAccounts.length}>
           <p>
             De här kostnadskontona sparas inte. Är något av dem en köpt tjänst, koppla det på sidan Tjänstekonton
             {isImported ? ", ångra importen och importera filen igen." : " och förhandsgranska filen igen."}
           </p>
+
           <table className="table table-sm">
             <thead>
               <tr>
@@ -165,14 +217,16 @@ function VismaServicesPreview({ result, isImported }: Props) {
                 <tr key={account.accountNo}>
                   <td>{account.accountNo}</td>
                   <td>{account.name}</td>
-                  <td className="text-end">{formatSek(account.amountSek)}</td>
+                  <td className="text-end">
+                    {formatSek(account.amountSek)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </>
+        </ImportDetails>
       )}
-    </>
+    </div> 
   );
 }
 

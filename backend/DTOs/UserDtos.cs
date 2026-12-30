@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.DTOs;
 
@@ -19,7 +20,8 @@ public class CreateUserRequest
     public string? Email { get; init; }
 
     [Description("Optional. Left out or null, the user can't log in until a password is set.")]
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "Lösenordet måste vara 8–100 tecken.")]
+    [StringLength(72, MinimumLength = 8, ErrorMessage = "Lösenordet måste vara 8–72 tecken.")]
+    [MaxUtf8Bytes(72, ErrorMessage = "Lösenordet är för långt.")]
     public string? Password { get; init; }
 }
 
@@ -42,6 +44,7 @@ public class UpdateUserRequest
 public class SetPasswordRequest
 {
     [Required(ErrorMessage = "Ange ett lösenord.")]
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "Lösenordet måste vara 8–100 tecken.")]
+    [StringLength(72, MinimumLength = 8, ErrorMessage = "Lösenordet måste vara 8–72 tecken.")]
+    [MaxUtf8Bytes(72, ErrorMessage = "Lösenordet är för långt.")]
     public string? Password { get; init; }
 }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.DTOs.Scope312;
 using SeconSbtiBackend.Interfaces;
+using SeconSbtiBackend.Validation;
 
 namespace SeconSbtiBackend.Services;
 
@@ -91,15 +92,15 @@ public sealed class AtmozScope312ExportService(
                         OrgLevel2: null,
                         OrgLevel3: null,
                         Country: null,
-                        ProductType: product.ProductName,
-                        WasteType: material.MaterialName,
-                        WasteTreatment: material.TreatmentName,
+                        ProductType: ExcelText.Escape(product.ProductName),
+                        WasteType: ExcelText.Escape(material.MaterialName),
+                        WasteTreatment: ExcelText.Escape(material.TreatmentName),
                         WeightKg: weightKg,
                         MeasuredOrEstimated:
                             qualityGroup.Key == "measured"
                                 ? "Uppmätt"
                                 : "Uppskattat",
-                        Comment: comment));
+                        Comment: ExcelText.Escape(comment)));
                 }
             }
         }
