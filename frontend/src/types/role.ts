@@ -16,7 +16,9 @@ export type Permission =
 | "WriteSoldProductEndOfLife"
 | "ViewImports"
 | "ManageImports"
-| "ManageServiceAccounts";
+| "ManageServiceAccounts"
+| "ReadVehicles"
+| "WriteVehicles";
 
 export type Role = {
     id: string;

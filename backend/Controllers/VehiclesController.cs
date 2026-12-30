@@ -86,6 +86,6 @@ public class VehiclesController(ApplicationDbContext dbContext) : ControllerBase
     }
 
     // The same vehicle must always get the same number: "abc 123", "ABC-123" and "ABC123" are one vehicle.
-    private static string NormalizeRegistrationNumber(string? registrationNumber) =>
+    internal static string NormalizeRegistrationNumber(string? registrationNumber) =>
         string.Concat((registrationNumber ?? "").Where(char.IsLetterOrDigit)).ToUpperInvariant();
 }

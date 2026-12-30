@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PackageCheck, CircleCheck } from "lucide-react";
 import type { MaterialLine, MaterialLineDraft } from "../../types/materialLine";
 import { getProductPeriod } from "../../Services/soldProductsService";
+import { formatDate, formatNumber } from "../../utils/format";
 import SalesLineRow from "./SalesLineRow";
 import { createMaterialLine, deleteMaterialLine, updateMaterialLine } from "../../Services/materialLinesService";
 import { createLineDraft, createNewDraft, findLineErrors, isLineDraftChanged, lineDraftToRequest } from "../../utils/materialLineDraft";
@@ -194,11 +195,13 @@ function SalesLines({ productId, year, canWrite, onChanged }: Props) {
             )}
             
             {lineToDelete !== null && (
-                <ConfirmDeleteDialog line={lineToDelete}
-                newTotal={total - lineToDelete.quantity}
+                <ConfirmDeleteDialog title="Ta bort försäljning?"
                 isDeleting={isDeleting}
                 onCancel={() => setLineToDelete(null)}
-                onDelete={() => remove(lineToDelete)}/>
+                onDelete={() => remove(lineToDelete)}>
+                    {formatDate(lineToDelete.date)} med {formatNumber(lineToDelete.quantity)} st tas bort.
+                    Totalt antal blir {formatNumber(total - lineToDelete.quantity)} st.
+                </ConfirmDeleteDialog>
             )}
         </div>
     )
