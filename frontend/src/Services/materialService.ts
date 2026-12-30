@@ -1,6 +1,8 @@
 // Communicates with MaterialsController and WasteTreatmentsController in the backend API
 import type { Material, Treatment } from "../types/material";
 import { NO_PERMISSION_MESSAGE } from "../utils/noPermission.ts";
+import { firstErrorMessage } from "./productService.ts";
+
 
 // All materials with their treatment, sorted by name
 export async function getMaterials(): Promise<Material[]> {
@@ -23,6 +25,39 @@ export async function getTreatments(): Promise<Treatment[]> {
 
     return await response.json() as Treatment[];
 }
+
+// Returns the new treatment, its id is needed to save the material
+export async function createTreatment(name: string): Promise<Treatment> {
+    const response = await sendJson("/api/waste-treatments", "POST", { name });
+
+    return await response.json() as Treatment;
+}
+
+export async function createMaterial(name: string, treatmentId: string): Promise<void> {
+    await sendJson("/api/materials", "POST", { name, treatmentId });
+}
+
+// Saves something. Throws the message from the backend when it finds something wrong.
+async function sendJson(url: string, method: "POST" | "PUT", body: object): Promise<Response> {
+    const response = await send(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+
+    // 400 - a missing, too long or already used name, or a treatment that doesn't exist
+    if (response.status === 400) {
+        throw new Error(firstErrorMessage(await response.json().catch(() => ({}))));
+    }
+
+    if (!response.ok) {
+        throw new Error("Kunde inte spara (" + response.status + ")");
+    }
+
+    return response;
+}
+
+
 
 // The errors that mean the same thing for every call
 async function send(url: string, init: RequestInit): Promise<Response> {
