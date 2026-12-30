@@ -37,6 +37,8 @@ public static class VismaSheet
 
 public record SheetRow(int Number, object?[] Cells)
 {
+    public bool IsBlank => Enumerable.Range(0, Cells.Length).All(column => Text(column) is null);
+
     public bool Has(string label) => Cells.Any(cell => cell is string text && text.Trim() == label);
 
     public string? Text(int column)

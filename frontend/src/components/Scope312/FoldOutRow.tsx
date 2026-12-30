@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Info, TriangleAlert, Pencil, Check, X } from "lucide-react";
 
 import AddButton from "../Scope311/AddButton";
-import { updateProduct } from "../../Services/productService";
+import { updateProductGroup } from "../../Services/productService";
 
 import type {
     SoldProducts,
@@ -110,14 +110,7 @@ function FoldOutRow({
         setGroupError(null);
 
         try {
-            await updateProduct(product.id, {
-                groupId: selectedGroup.id,
-                updateGroup: true,
-                kwhPerYear: product.kwhPerYear,
-                lifetimeYears: product.lifetimeYears,
-                measurementQuality: product.measurementQuality,
-                comment: product.comment,
-            });
+            await updateProductGroup(product.id, selectedGroup.id);
 
             setIsEditingGroup(false);
 

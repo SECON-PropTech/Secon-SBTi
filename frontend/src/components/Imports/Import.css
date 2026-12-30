@@ -402,6 +402,58 @@
     border-bottom: none;
 }
 
+/* Import history table */
+.imports-page .imports-history-table {
+    overflow-x: auto;
+}
+
+.imports-page .imports-history-table .table {
+    width: 100%;
+    margin-bottom: 0;
+    font-size: 0.9rem;
+}
+
+.imports-page .imports-history-table thead th {
+    background-color: var(--bg);
+    color: var(--text-muted);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.imports-page .imports-history-table th,
+.imports-page .imports-history-table td {
+    padding: 16px;
+    border-color: var(--border);
+    vertical-align: middle;
+}
+
+.imports-page .imports-history-table tbody tr:last-child > * {
+    border-bottom: none;
+}
+
+/* Revert import button */
+.imports-page .imports-revert-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Empty import history */
+.imports-page .imports-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 48px 24px;
+    text-align: center;
+}
+
 /* Smaller screens */
 @media (max-width: 768px) {
     .imports-page .imports-box {

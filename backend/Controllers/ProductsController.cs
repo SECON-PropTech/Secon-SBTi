@@ -21,7 +21,7 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
     /// <summary>
     /// All sold products with their standard values, sorted by name.
     /// </summary>
-    [HasPermission(Permission.ReadScope311, Permission.ReadScope312)]
+    [HasPermission(Permission.ReadSoldProductUsage, Permission.ReadSoldProductEndOfLife)]
     [HttpGet]
     public async Task<IReadOnlyList<SoldProductResponse>> GetAll()
     {
@@ -46,7 +46,7 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
     /// 201 with the new id, 400 if the group does not exist, the article number is already used,
     /// or a product without an article number already has the same name.
     /// </summary>
-    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
+    [HasPermission(Permission.WriteSoldProductUsage, Permission.WriteSoldProductEndOfLife)]
     [HttpPost]
     public async Task<IActionResult> Create(CreateSoldProductRequest request)
     {
@@ -92,7 +92,7 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
     /// Replaces energy values, measurement quality and comment.
     /// Changes or clears the group only when UpdateGroup is true.
     /// </summary>
-    [HasPermission(Permission.WriteScope311)]
+    [HasPermission(Permission.WriteSoldProductUsage)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(
         Guid id,
@@ -132,7 +132,7 @@ public class ProductsController(ApplicationDbContext dbContext) : ControllerBase
     /// Updates the product's group independently of its energy values.
     /// Shared by Scope 3.11 and Scope 3.12.
     /// </summary>
-    [HasPermission(Permission.WriteScope311, Permission.WriteScope312)]
+    [HasPermission(Permission.WriteSoldProductUsage, Permission.WriteSoldProductEndOfLife)]
     [HttpPut("{id:guid}/group")]
     public async Task<IActionResult> UpdateGroup(
         Guid id,

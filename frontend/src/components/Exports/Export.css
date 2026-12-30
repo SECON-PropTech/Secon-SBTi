@@ -1,0 +1,256 @@
+/* =========================================
+   EXPORTS
+   ========================================= */
+
+/* White containers */
+.exports-page .exports-box {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+}
+
+/* Export rows */
+.exports-page .exports-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+}
+
+.exports-page .exports-row + .exports-row {
+    border-top: 1px solid var(--border);
+}
+
+.exports-page .exports-source {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Export icons */
+.exports-page .exports-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background-color: var(--secon-blue-light-background);
+    color: var(--secon-blue);
+}
+
+/* Export buttons */
+.exports-page .exports-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--secon-blue);
+    color: white;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s;
+}
+
+.exports-page .exports-button:hover:not(:disabled) {
+    background-color: var(--secon-blue-soft);
+}
+
+.exports-page .exports-button:disabled {
+    background-color: var(--bg);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.exports-page button:focus-visible {
+    outline: 2px solid var(--secon-blue);
+    outline-offset: 2px;
+}
+
+/* Back navigation */
+.exports-page .exports-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--secon-blue);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.exports-page .exports-back:hover {
+    text-decoration: underline;
+}
+
+.exports-page .exports-section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* Export settings */
+.exports-page .exports-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+/* Selected radio button */
+.exports-page .form-check-input:checked {
+    background-color: var(--secon-blue);
+    border-color: var(--secon-blue);
+}
+
+/* Export summary */
+.exports-page .exports-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.exports-page .exports-summary-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.exports-page .exports-summary-label {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.exports-page .exports-summary-value {
+    color: var(--secon-blue);
+    font-size: 1.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Export instructions */
+.exports-page .exports-instructions {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 24px;
+    background-color: var(--bg);
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.exports-page .exports-instructions > svg {
+    color: var(--secon-blue);
+    flex-shrink: 0;
+}
+
+.exports-page .exports-instructions ol {
+    padding-left: 20px;
+    color: var(--text-muted);
+}
+
+.exports-page .exports-instructions li + li {
+    margin-top: 6px;
+}
+
+/* Expandable export warnings */
+.exports-page .exports-warning {
+    background-color: var(--bs-warning-bg-subtle);
+    border: 1px solid var(--bs-warning-border-subtle);
+    color: var(--bs-warning-text-emphasis);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.exports-page .exports-warning > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.exports-page .exports-warning > summary::-webkit-details-marker {
+    display: none;
+}
+
+.exports-page .exports-warning > summary:focus-visible {
+    outline: 2px solid var(--secon-blue);
+    outline-offset: -2px;
+}
+
+.exports-page .exports-warning-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.exports-page .exports-warning svg {
+    flex-shrink: 0;
+}
+
+.exports-page .exports-warning-chevron {
+    transition: transform 0.2s;
+}
+
+.exports-page .exports-warning[open] .exports-warning-chevron {
+    transform: rotate(180deg);
+}
+
+.exports-page .exports-warning-list {
+    margin: 0;
+    padding: 16px 16px 16px 40px;
+    border-top: 1px solid var(--bs-warning-border-subtle);
+    font-size: 0.9rem;
+}
+
+.exports-page .exports-warning-list li + li {
+    margin-top: 8px;
+}
+
+.exports-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+/* Smaller screens */
+@media (max-width: 768px) {
+    .exports-page .exports-box {
+        padding: 16px;
+    }
+
+    .exports-page .exports-row {
+        flex-wrap: wrap;
+    }
+
+    .exports-page .exports-settings {
+    grid-template-columns: 1fr;
+    }
+
+    .exports-page .exports-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .exports-header {
+        flex-wrap: wrap;
+    }
+}

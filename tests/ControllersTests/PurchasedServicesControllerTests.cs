@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
@@ -8,6 +10,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Controllers;
 using SeconSbtiBackend.Data;
 using SeconSbtiBackend.Interfaces;
@@ -18,8 +21,46 @@ namespace tests.ControllersTests;
 
 public class PurchasedServicesControllerTests
 {
+    private static readonly Guid UserId = Guid.Parse("40000000-0000-0000-0000-000000000050");
     private static readonly Guid ReportId = Guid.Parse("40000000-0000-0000-0000-000000000001");
     private const string UpdatePath = "/api/purchased-services/40000000-0000-0000-0000-000000000001";
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    public async Task Requests_require_authentication(string method)
+    {
+        await using var api = await TestApi.Start(authenticated: false);
+        using var request = Request(method);
+        using var response = await api.Client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("GET", null, HttpStatusCode.Forbidden)]
+    [InlineData("POST", null, HttpStatusCode.Forbidden)]
+    [InlineData("PUT", null, HttpStatusCode.Forbidden)]
+    [InlineData("GET", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.OK)]
+    [InlineData("POST", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("PUT", Permission.ReadPurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("GET", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.Forbidden)]
+    [InlineData("POST", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.Created)]
+    [InlineData("PUT", Permission.WritePurchasedGoodsAndServices, HttpStatusCode.OK)]
+    public async Task Requests_require_the_correct_scope_permission(
+        string method, Permission? permission, HttpStatusCode expectedStatus)
+    {
+        await using var api = await TestApi.Start(permissions: permission.HasValue ? [permission.Value] : []);
+        using var request = Request(method);
+        using var response = await api.Client.SendAsync(request);
+        Assert.Equal(expectedStatus, response.StatusCode);
+    }
+
+    private static HttpRequestMessage Request(string method) => new(
+        new HttpMethod(method), method == "PUT" ? UpdatePath + "?accountNo=6540" : "/api/purchased-services")
+    {
+        Content = method == "GET" ? null : JsonContent.Create(Payload())
+    };
 
     [Fact]
     public async Task Update_trims_the_account_number_from_the_query()
@@ -152,7 +193,8 @@ public class PurchasedServicesControllerTests
     {
         public HttpClient Client { get; } = client;
 
-        public static async Task<TestApi> Start(bool sharedReport = false)
+        public static async Task<TestApi> Start(
+            bool sharedReport = false, bool authenticated = true, Permission[]? permissions = null)
         {
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
@@ -160,15 +202,36 @@ public class PurchasedServicesControllerTests
             var databaseName = Guid.NewGuid().ToString();
             builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseInMemoryDatabase(databaseName));
             builder.Services.AddScoped<IPurchasedServicesService, PurchasedServicesService>();
+            builder.Services.AddScoped<IPermissionService, PermissionService>();
+            builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
             builder.Services.AddControllers(options =>
                 options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
                 .AddApplicationPart(typeof(PurchasedServicesController).Assembly);
+            builder.Services.AddAuthentication(HeaderAuthenticationHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, HeaderAuthenticationHandler>(HeaderAuthenticationHandler.SchemeName, null);
+            builder.Services.AddAuthorization();
             var app = builder.Build();
+            app.UseAuthentication();
+            app.UseAuthorization();
             app.MapControllers();
             await app.StartAsync();
             using (var scope = app.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                db.AppUsers.Add(new AppUser
+                {
+                    Id = UserId,
+                    FirstName = "Service",
+                    LastName = "Tester",
+                    CreatedAt = DateTime.UtcNow,
+                    Roles = [new Role
+                    {
+                        Id = Guid.NewGuid(),
+                        Name = "Service editor",
+                        RolePermissions = (permissions ?? [Permission.ReadPurchasedGoodsAndServices, Permission.WritePurchasedGoodsAndServices])
+                            .Select(permission => new RolePermission { Permission = permission.ToString() }).ToList()
+                    }]
+                });
                 var category = new ServiceCategory { Id = Guid.NewGuid(), Name = "Test category" };
                 db.AccountCategoryMappings.Add(new AccountCategoryMapping
                 {
@@ -189,7 +252,10 @@ public class PurchasedServicesControllerTests
                     });
                 await db.SaveChangesAsync();
             }
-            return new TestApi(app, app.GetTestClient());
+            var client = app.GetTestClient();
+            if (authenticated)
+                client.DefaultRequestHeaders.Add(HeaderAuthenticationHandler.UserHeader, UserId.ToString());
+            return new TestApi(app, client);
         }
 
         public async ValueTask DisposeAsync()

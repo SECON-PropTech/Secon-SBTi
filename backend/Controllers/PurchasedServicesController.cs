@@ -1,15 +1,20 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.DTOs;
 using SeconSbtiBackend.Interfaces;
 
 namespace SeconSbtiBackend.Controllers;
 
 [ApiController]
-// TODO: Permissions
+[Authorize]
 [Route("api/purchased-services")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 public class PurchasedServicesController(IPurchasedServicesService purchasedServicesService) : ControllerBase
 {
+    [HasPermission(Permission.ReadPurchasedGoodsAndServices)]
     [HttpGet]
     [ProducesResponseType(
         typeof(List<PurchasedServiceResponse>),
@@ -23,6 +28,7 @@ public class PurchasedServicesController(IPurchasedServicesService purchasedServ
         return Ok(services);
     }
 
+    [HasPermission(Permission.WritePurchasedGoodsAndServices)]
     [HttpPost]
     [ProducesResponseType(typeof(PurchasedServiceResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -35,6 +41,7 @@ public class PurchasedServicesController(IPurchasedServicesService purchasedServ
         return ToActionResult(result, StatusCodes.Status201Created);
     }
 
+    [HasPermission(Permission.WritePurchasedGoodsAndServices)]
     [HttpPut("{reportId:guid}")]
     [ProducesResponseType(typeof(PurchasedServiceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

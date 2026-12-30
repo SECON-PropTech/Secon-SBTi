@@ -4,6 +4,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto; /* low windows */
   width: 260px;
   flex-shrink: 0;
   display: flex;
@@ -82,6 +83,11 @@
 
 .sidebar-users {
   margin-bottom: 24px;
+}
+
+/* Export navigation */
+.sidebar-exports {
+    margin-top: 24px;
 }
 
 /* The open page: light blue background, blue left border and blue text */

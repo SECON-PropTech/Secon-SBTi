@@ -352,7 +352,7 @@
     inset: 0;
     z-index: 1040;
     background-color: rgba(0, 0, 0, 0.4);
-    animation: users-fade-in 0.2s ease-out;
+    animation: users-fade-in 0.3s ease-out;
 }
 
 .users-panel {
@@ -367,7 +367,7 @@
     background-color: var(--surface);
     border-left: 1px solid var(--border);
     box-shadow: -8px 0 32px rgba(0, 0, 0, 0.12);
-    animation: users-panel-in 0.2s ease-out;
+    animation: users-panel-in 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @keyframes users-panel-in {
@@ -379,6 +379,25 @@
     from { opacity: 0; }
     to   { opacity: 1; }
 }
+
+.users-panel-backdrop-closing {
+    animation: users-fade-out 0.3s ease-out forwards;
+}
+
+.users-panel-closing {
+    animation: users-panel-out 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes users-panel-out {
+    from { transform: translateX(0); }
+    to   { transform: translateX(100%); }
+}
+
+@keyframes users-fade-out {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
 
 .users-panel-form {
     display: flex;
@@ -736,4 +755,158 @@
 .users-field-invalid {
     border-color: var(--users-danger);
 }
+
+/*        ROLES AND PERMISSIONS       */
+
+.users-checkbox {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--secon-blue);
+    border-radius: 4px;
+    background-color: var(--surface);
+    cursor: pointer;
+}
+
+/* The mark is an image, so it is scaled as a whole and stays centered at every screen scale */
+.users-checkbox:checked {
+    background-color: var(--secon-blue);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 12px 12px;
+}
+
+
+.users-checkbox:focus-visible {
+    outline: 2px solid var(--secon-blue);
+    outline-offset: 2px;
+}
+
+.users-checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.users-role-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.users-role-row .users-checkbox {
+    margin-top: 2px;
+}
+
+.users-role-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.users-role-row .users-hint {
+    margin: 2px 0 0;
+}
+
+.users-scope-block {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    transition: opacity 0.15s;
+}
+
+.users-scope-block-locked {
+    opacity: 0.5;
+}
+
+.users-scope-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px 64px;
+    align-items: center;
+    gap: 10px 8px;
+    font-size: 0.875rem;
+}
+
+.users-scope-heading {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.users-scope-heading-center {
+    text-align: center;
+}
+
+.users-scope-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.users-scope-pill {
+    flex-shrink: 0;
+    width: 40px;
+    padding: 2px 0;
+    border-radius: 4px;
+    background-color: var(--bg);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.users-scope-cell {
+    display: flex;
+    justify-content: center;
+}
+
+.users-card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.users-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.users-badge-read {
+    background-color: #e8f0fa;
+    color: #486491;
+}
+
+.users-badge-edit {
+    background-color: #d0ddf0;
+    color: #294778;
+}
+
+.users-badge-reporter {
+    background-color: #bdd0eb;
+    color: #153160;
+}
+
+.users-badge-admin {
+    background-color: #526d91;
+    color: white;
+}
+
+.users-badge-empty {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+
 

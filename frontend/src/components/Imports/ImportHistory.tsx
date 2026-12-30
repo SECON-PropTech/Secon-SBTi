@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { ImportBatch, ImportBatchesOutcome } from "../../types/importBatch";
 import { getImportBatches, revertImportBatch } from "../../Services/importBatchService";
 import { formatNumber } from "../../utils/format";
+import { ArrowLeft, Undo2, History } from "lucide-react";
+import "./Import.css";
 
 // The values of import_batch.source in the database.
 const sourceLabels: Record<string, string> = {
@@ -54,14 +56,17 @@ function ImportHistory({ onBack }: Props) {
     setList(await getImportBatches());
     setIsWorking(false);
   }
-
   return (
-    <div className="p-4">
-      <button type="button" className="btn btn-link p-0 mb-3" onClick={onBack} disabled={isWorking}>
-        ← Tillbaka till importer
+
+  <div className="imports-page p-4">
+      <button type="button" className="imports-back mb-3" onClick={onBack} disabled={isWorking}>
+          <ArrowLeft size={18} />
+          Tillbaka till importer
       </button>
 
-      <h1 className="fs-2">Tidigare importer</h1>
+      <h1 className="fs-2 mb-2">Tidigare importer</h1>
+
+      <p className="text-muted mb-4">Här kan du se och hantera tidigare genomförda importer.</p>
 
       {revertMessage !== null && (
         <div className={revertMessage.kind === "success" ? "alert alert-success" : "alert alert-danger"}>
@@ -73,44 +78,70 @@ function ImportHistory({ onBack }: Props) {
 
       {list?.kind === "error" && <div className="alert alert-danger">{list.message}</div>}
 
-      {list?.kind === "ok" && list.data.length === 0 && <p>Inga importer ännu.</p>}
+      {list?.kind === "ok" && list.data.length === 0 && (
+        <div className="imports-box imports-empty">
+            <div className="imports-icon">
+                <History size={24} />
+            </div>
+            
+            <h2 className="fs-5 mb-0">Inga tidigare importer</h2>
+            <p className="text-muted mb-0">När du genomför en import kommer den att visas här.</p>
+        </div>
+    )}
 
       {list?.kind === "ok" && list.data.length > 0 && (
-        <table className="table table-sm w-auto">
-          <thead>
-            <tr>
-              <th>Importerad</th>
-              <th>Källa</th>
-              <th>Fil</th>
-              <th>Importerad av</th>
-              <th className="text-end">Rader</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((batch) => (
-              <tr key={batch.id}>
-                <td>{new Date(batch.importedAt).toLocaleString("sv-SE")}</td>
-                <td>{sourceLabels[batch.source] ?? batch.source}</td>
-                <td>{formatFiles(batch)}</td>
-                <td>{batch.importedBy}</td>
-                <td className="text-end">{formatNumber(batch.rowCount)}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-danger"
-                    onClick={() => handleRevert(batch)}
-                    disabled={isWorking || !batch.canRevert}
-                    title={batch.canRevert ? undefined : "Ångra först den senare importen från Mobigo."}
-                  >
-                    Ångra
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+        <div className="imports-box">
+            <div className="imports-history-table">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Importerad</th>
+                      <th>Källa / fil</th>
+                      <th>Importerad av</th>
+                      <th className="text-end">Rader</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.data.map((batch) => (
+                      <tr key={batch.id}>
+                        <td>
+                            <div>
+                                {new Date(batch.importedAt).toLocaleDateString("sv-SE")}
+                            </div>
+                            <div className="text-muted small">
+                                {new Date(batch.importedAt).toLocaleTimeString("sv-SE")}
+                            </div>
+                        </td>
+                        <td>
+                            <div className="fw-medium">
+                                {sourceLabels[batch.source] ?? batch.source}
+                            </div>
+                            <div className="text-muted small">
+                                {formatFiles(batch)}
+                            </div>
+                        </td>
+                        <td>{batch.importedBy}</td>
+                        <td className="text-end">{formatNumber(batch.rowCount)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-outline-danger imports-revert-button"
+                            onClick={() => handleRevert(batch)}
+                            disabled={isWorking || !batch.canRevert}
+                            title={batch.canRevert ? undefined : "Ångra först den senare importen från Mobigo."}
+                          >
+                            <Undo2 size={16} />
+                            Ångra
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+            </div>
+        </div>
+    )}
     </div>
   );
 }

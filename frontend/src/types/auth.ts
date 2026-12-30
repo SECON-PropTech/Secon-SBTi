@@ -1,3 +1,4 @@
+import type { Permission } from "./role"
 export interface LoginUser {
     id: string;
     firstName: string;
@@ -10,6 +11,7 @@ export interface CurrentUser {
     name: string | null;
     email: string | null;
     roles: string[];
+    permissions: Permission[];
 }
 
 export interface ApiError {

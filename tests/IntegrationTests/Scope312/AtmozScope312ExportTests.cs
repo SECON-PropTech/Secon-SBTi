@@ -34,10 +34,10 @@ public class AtmozScope312ExportTests
     [Theory]
     [InlineData(false, null, HttpStatusCode.Unauthorized)]
     [InlineData(true, null, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope311, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.WriteScope312, HttpStatusCode.Forbidden)]
-    [InlineData(true, Permission.ReadScope312, HttpStatusCode.OK)]
+    [InlineData(true, Permission.ReadSoldProductUsage, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.WriteSoldProductUsage, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.WriteSoldProductEndOfLife, HttpStatusCode.Forbidden)]
+    [InlineData(true, Permission.ReadSoldProductEndOfLife, HttpStatusCode.OK)]
     public async Task Export_requires_Scope_312_read_permission(
         bool loggedIn,
         Permission? permission,
@@ -67,7 +67,7 @@ public class AtmozScope312ExportTests
     [InlineData("?year=2101")]
     public async Task Export_rejects_missing_or_invalid_year(string query)
     {
-        await using var app = await StartApi(Permission.ReadScope312);
+        await using var app = await StartApi(Permission.ReadSoldProductEndOfLife);
         using var client = CreateLoggedInClient(app);
 
         using var response = await client.GetAsync(Endpoint + query);
@@ -78,7 +78,7 @@ public class AtmozScope312ExportTests
     [Fact]
     public async Task Export_returns_empty_result_without_registered_data()
     {
-        await using var app = await StartApi(Permission.ReadScope312);
+        await using var app = await StartApi(Permission.ReadSoldProductEndOfLife);
         using var client = CreateLoggedInClient(app);
 
         var result = await client.GetFromJsonAsync<AtmozScope312ExportResponse>(
@@ -95,7 +95,7 @@ public class AtmozScope312ExportTests
     public async Task Export_uses_year_quantities_and_preserves_material_precision()
     {
         await using var app = await StartApi(
-            Permission.ReadScope312,
+            Permission.ReadSoldProductEndOfLife,
             seedReportData: true);
 
         using var client = CreateLoggedInClient(app);

@@ -16,6 +16,7 @@ public record VismaGoodsImportResponse
     public required VismaGoodsRowsSummary ToImport { get; init; }
     public required VismaGoodsRowsSummary AlreadyImported { get; init; }
     public required VismaGoodsRowsSummary WithoutSupplier { get; init; }
+    public List<string> AccountsWithServices { get; init; } = [];
     public required List<string> NewSuppliers { get; init; }
     public required List<VismaGoodsRowResponse> RowsWithoutSupplier { get; init; }
     public Guid? ImportBatchId { get; init; }
@@ -36,6 +37,7 @@ public static class VismaGoodsBlockers
     public const string FileAlreadyImported = "FileAlreadyImported";
     public const string ReconciliationFailed = "ReconciliationFailed";
     public const string DuplicateInvoiceNumber = "DuplicateInvoiceNumber";
+    public const string AccountsAlreadyRegisteredAsServices = "AccountsAlreadyRegisteredAsServices";
     public const string NothingToImport = "NothingToImport";
 }
 

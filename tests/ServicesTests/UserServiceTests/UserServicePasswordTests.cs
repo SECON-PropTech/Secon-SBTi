@@ -107,7 +107,7 @@ public class UserServicePasswordTests
     public async Task RemovePasswordAsync_WhenUserHasOtherPermission_ClearsPasswordAndReturnsOk()
     {
         await using var db = TestDatabase.Create();
-        var readerRole = UserServiceTestHelper.CreateRoleWithPermission("Reader", nameof(Permission.ReadScope31));
+        var readerRole = UserServiceTestHelper.CreateRoleWithPermission("Reader", nameof(Permission.ReadPurchasedGoodsAndServices));
         var reader = UserServiceTestHelper.CreateUser(email: "reader@secon.se", passwordHash: "hash1", roles: [readerRole]);
         db.AppUsers.Add(reader);
         await db.SaveChangesAsync();

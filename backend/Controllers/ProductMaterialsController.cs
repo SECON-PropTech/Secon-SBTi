@@ -14,7 +14,7 @@ public sealed class ProductMaterialsController(
     ProductMaterialQueryService productMaterialQueryService) : ControllerBase
 {
     // Hämtar materialuppgifter för en enskild produkt.
-    [HasPermission(Permission.ReadScope312)]
+    [HasPermission(Permission.ReadSoldProductEndOfLife)]
     [HttpGet("{productId:guid}")]
     public async Task<ActionResult<ProductMaterialsResponse>> GetProductMaterials(
         Guid productId,
@@ -32,10 +32,10 @@ public sealed class ProductMaterialsController(
     }
 
     // Hämtar alla produkter med deras materialuppgifter.
-    [HasPermission(Permission.ReadScope312)]
+    [HasPermission(Permission.ReadSoldProductEndOfLife)]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ProductMaterialsResponse>>> GetAllProductMaterials(
-        CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<ProductMaterialsResponse>>>
+        GetAllProductMaterials(CancellationToken cancellationToken)
     {
         var products = await productMaterialQueryService
             .GetAllProductMaterialsAsync(cancellationToken);
@@ -49,7 +49,7 @@ public sealed class ProductMaterialsController(
     /// Ger 204 när vikten sparats, 404 om produkten saknas
     /// och 400 om materialet eller requesten är ogiltig.
     /// </summary>
-    [HasPermission(Permission.WriteScope312)]
+    [HasPermission(Permission.WriteSoldProductEndOfLife)]
     [HttpPut("{productId:guid}/{materialId:guid}")]
     public async Task<IActionResult> UpdateMaterialWeight(
         Guid productId,
@@ -59,7 +59,9 @@ public sealed class ProductMaterialsController(
         CancellationToken cancellationToken)
     {
         var productExists = await dbContext.SoldProducts
-            .AnyAsync(product => product.Id == productId, cancellationToken);
+            .AnyAsync(
+                product => product.Id == productId,
+                cancellationToken);
 
         if (!productExists)
         {
@@ -67,7 +69,9 @@ public sealed class ProductMaterialsController(
         }
 
         var materialExists = await dbContext.Materials
-            .AnyAsync(material => material.Id == materialId, cancellationToken);
+            .AnyAsync(
+                material => material.Id == materialId,
+                cancellationToken);
 
         if (!materialExists)
         {
@@ -87,5 +91,31 @@ public sealed class ProductMaterialsController(
             cancellationToken);
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Tar bort materialkopplingen för en produkt.
+    /// Produkten, materialet och andra materialkopplingar behålls.
+    /// Ger 204 när kopplingen tagits bort och 404 om kopplingen saknas.
+    /// </summary>
+    [HasPermission(Permission.WriteSoldProductEndOfLife)]
+    [HttpDelete("{productId:guid}/{materialId:guid}")]
+    public async Task<IActionResult> DeleteProductMaterial(
+        Guid productId,
+        Guid materialId,
+        [FromServices] ApplicationDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        // En enda DELETE undviker en separat läsning före borttagningen.
+        // Vid samtidiga anrop får ett anrop 1 borttagen rad och det andra 0.
+        var deletedCount = await dbContext.SoldProductMaterials
+            .Where(row =>
+                row.ProductId == productId &&
+                row.MaterialId == materialId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return deletedCount == 0
+            ? NotFound()
+            : NoContent();
     }
 }
