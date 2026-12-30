@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Check, Eye, EyeOff } from "lucide-react";
 import type { User } from "../../types/user";
 
-// The backend requires 8-100 characters (SetPasswordRequest in UserDtos.cs)
+// The backend requires 8-72 characters (SetPasswordRequest in UserDtos.cs)
 const MIN_PASSWORD = 8;
 
 type Props = {

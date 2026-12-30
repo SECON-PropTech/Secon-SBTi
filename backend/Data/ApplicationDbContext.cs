@@ -58,6 +58,8 @@ public partial class ApplicationDbContext : DbContext
 
     public virtual DbSet<SupplierCategoryAllocation> SupplierCategoryAllocations { get; set; }
 
+    public virtual DbSet<UserSession> UserSessions { get; set; }
+
     public virtual DbSet<Vehicle> Vehicles { get; set; }
 
     public virtual DbSet<VehicleUsage> VehicleUsages { get; set; }
@@ -112,6 +114,7 @@ public partial class ApplicationDbContext : DbContext
             entity.Property(e => e.PasswordHash)
                 .HasComment("Null means account not activated")
                 .HasColumnName("password_hash");
+            entity.Property(e => e.SessionVersion).HasColumnName("session_version");
 
             entity.HasMany(d => d.Roles).WithMany(p => p.Users)
                 .UsingEntity<Dictionary<string, object>>(
@@ -780,6 +783,27 @@ public partial class ApplicationDbContext : DbContext
             entity.HasOne(d => d.Supplier).WithMany(p => p.SupplierCategoryAllocations)
                 .HasForeignKey(d => d.SupplierId)
                 .HasConstraintName("supplier_category_allocation_supplier_id_fkey");
+        });
+
+        modelBuilder.Entity<UserSession>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("user_session_pkey");
+
+            entity.ToTable("user_session");
+
+            entity.HasIndex(e => e.ExpiresAt, "ix_user_session_expires_at");
+
+            entity.HasIndex(e => e.UserId, "ix_user_session_user_id");
+
+            entity.Property(e => e.Id)
+                .ValueGeneratedNever()
+                .HasColumnName("id");
+            entity.Property(e => e.ExpiresAt).HasColumnName("expires_at");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+
+            entity.HasOne(d => d.User).WithMany(p => p.UserSessions)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("fk_user_session_user");
         });
 
         modelBuilder.Entity<Vehicle>(entity =>

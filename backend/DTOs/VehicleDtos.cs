@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace SeconSbtiBackend.DTOs;
 
@@ -13,6 +14,15 @@ public record CreateVehicleRequest
     /// <summary>
     /// Optional. Null means "not set".
     /// </summary>
+    [AllowedValues(null, "Bil", "Skåpbil", "Buss", "Lastbil", "Grävmaskin",
+        ErrorMessage = "Välj Bil, Skåpbil, Buss, Lastbil eller Grävmaskin.")]
+    public string? VehicleType { get; init; }
+}
+
+public record UpdateVehicleTypeRequest
+{
+    // Null clears the type; omitting the field must not clear it by accident.
+    [JsonRequired]
     [AllowedValues(null, "Bil", "Skåpbil", "Buss", "Lastbil", "Grävmaskin",
         ErrorMessage = "Välj Bil, Skåpbil, Buss, Lastbil eller Grävmaskin.")]
     public string? VehicleType { get; init; }
