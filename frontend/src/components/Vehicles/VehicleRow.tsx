@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { ChevronRight, TriangleAlert } from "lucide-react";
 import type { Vehicle, VehicleUsage } from "../../types/vehicle";
+import { updateVehicleType } from "../../Services/vehicleService";
 import { formatNumber } from "../../utils/format";
+import { vehicleTypes } from "../../utils/newVehicleDraft";
+import { NO_EDIT_MESSAGE } from "../../utils/noPermission";
 import { totalPerUnit } from "../../utils/vehicleUsage";
+import Tooltip from "../Scope311/Tooltip";
 import FuelRows from "./FuelRows";
 
 type Props = {
@@ -11,12 +15,37 @@ type Props = {
     rows: VehicleUsage[] | null;
     fetchText: string;
     year: number;
+    canWrite: boolean;
+    onTypeSaved: (vehicleType: string | null) => void;
 };
 
 // One vehicle with its fuel for the year. Opens to show the rows behind the totals.
-function VehicleRow({ vehicle, rows, fetchText, year }: Props) {
+function VehicleRow({ vehicle, rows, fetchText, year, canWrite, onTypeSaved }: Props) {
     const [isOpen, setIsOpen] = useState(false);
+    const [isSavingType, setIsSavingType] = useState(false);
+    const [typeError, setTypeError] = useState<string | null>(null);
     const totals = totalPerUnit(rows ?? []);
+
+    //The field shows the saved type, so it goes back by itself if the save fails
+    function saveType(vehicleType: string | null) {
+        setIsSavingType(true);
+        setTypeError(null);
+
+        updateVehicleType(vehicle.registrationNumber, vehicleType)
+            .then(() => onTypeSaved(vehicleType))
+            .catch((error: Error) => setTypeError(error.message))
+            .finally(() => setIsSavingType(false));
+    }
+
+    const typeSelect = (
+        <select id={`type-${vehicle.registrationNumber}`} className="form-select form-select-sm w-auto"
+            value={vehicle.vehicleType ?? ""}
+            disabled={isSavingType || !canWrite}
+            onChange={(event) => saveType(event.target.value || null)}>
+            <option value="">Ingen typ</option>
+            {vehicleTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+        </select>
+    );
 
     let fuelCells;
     if (rows === null) {
@@ -60,6 +89,12 @@ function VehicleRow({ vehicle, rows, fetchText, year }: Props) {
                 <tr className="energy-details-row">
                     <td></td>
                     <td colSpan={5}>
+                        <div className="d-flex align-items-center gap-2 mb-3">
+                            <label className="small" htmlFor={`type-${vehicle.registrationNumber}`}>Fordonstyp</label>
+                            {canWrite ? typeSelect : <Tooltip text={NO_EDIT_MESSAGE}>{typeSelect}</Tooltip>}
+                            {typeError !== null && <span className="small text-danger" role="alert">{typeError}</span>}
+                        </div>
+
                         {rows === null ? fetchText : <FuelRows rows={rows} year={year}/>}
                     </td>
                 </tr>

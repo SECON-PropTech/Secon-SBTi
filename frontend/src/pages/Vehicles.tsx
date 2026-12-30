@@ -3,13 +3,11 @@ import type { FormEvent } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { Vehicle, VehicleUsage } from "../types/vehicle";
 import { createVehicle, getVehicles, getVehicleUsage } from "../Services/vehicleService";
-import { findRegistrationNumberError } from "../utils/newVehicleDraft";
+import { findRegistrationNumberError, vehicleTypes } from "../utils/newVehicleDraft";
 import "../components/Scope311/EnergyConsumption.css";
 import YearPicker from "../components/Scope311/YearPicker";
 import VehicleRow from "../components/Vehicles/VehicleRow";
-
-// Same list as CreateVehicleRequest in the backend
-const vehicleTypes = ["Bil", "Skåpbil", "Buss", "Lastbil", "Grävmaskin"];
+import { usePermissions } from "../hooks/usePermissions";
 
 const emptyDraft: Vehicle = { registrationNumber: "", vehicleType: null };
 
@@ -22,6 +20,7 @@ function Vehicles() {
     const [saveError, setSaveError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const canWrite = usePermissions().can("WriteVehicles");
     const [year, setYear] = useState(new Date().getFullYear());
     //the fuel for every vehicle in the chosen year. null until it is fetched
     const [usage, setUsage] = useState<VehicleUsage[] | null>(null);
@@ -186,7 +185,10 @@ function Vehicles() {
 
                             <tbody>
                                 {vehicles.map((vehicle) => (
-                                    <VehicleRow key={vehicle.registrationNumber} vehicle={vehicle} year={year}
+                                    <VehicleRow key={vehicle.registrationNumber} vehicle={vehicle} year={year} canWrite={canWrite}
+                                        onTypeSaved={(vehicleType) => setVehicles((current) => current?.map((other) =>
+                                            other.registrationNumber === vehicle.registrationNumber
+                                                ? { ...other, vehicleType } : other) ?? null)}
                                         rows={usage?.filter((row) => row.registrationNumber === vehicle.registrationNumber) ?? null}
                                         fetchText={usageError === null ? "Hämtar drivmedel ..." : "Drivmedel kunde inte hämtas"}/>
                                 ))}
