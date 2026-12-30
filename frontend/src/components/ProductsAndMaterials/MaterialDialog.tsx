@@ -2,10 +2,14 @@ import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Material, Treatment } from "../../types/material";
 import NameField from "./NameField";
-import { createMaterial, createTreatment } from "../../Services/materialService";
+import { createMaterial, createTreatment, updateMaterialTreatment } from "../../Services/materialService";
 import { findNameError } from "../../utils/nameRules";
 
 type Props = {
+    // The material to edit, null = add a new one
+    material: Material | null;
+    // How many products contain the material
+    productCount: number;
     materials: Material[];
     treatments: Treatment[];
     onClose: () => void;
@@ -13,10 +17,10 @@ type Props = {
     onSaved: (message: string) => void;
 };
 
-//Adds a material. The treatment is picked in the list or written as a new one.
-function MaterialDialog({ materials, treatments, onClose, onTreatmentCreated, onSaved }: Props) {
-    const [name, setName] = useState("");
-    const [treatmentId, setTreatmentId] = useState("");
+// Adds a material or changes the treatment of an existing one. The treatment is picked in the list or written as a new one.
+function MaterialDialog({ material, productCount, materials, treatments, onClose, onTreatmentCreated, onSaved }: Props) {
+    const [name, setName] = useState(material?.name ?? "");
+    const [treatmentId, setTreatmentId] = useState(material?.treatmentId ?? "");
     const [newTreatment, setNewTreatment] = useState("");
 
     const [nameError, setNameError] = useState<string | null>(null);
@@ -27,6 +31,7 @@ function MaterialDialog({ materials, treatments, onClose, onTreatmentCreated, on
 
     // A new treatment is used instead of the one in the list, which is then locked
     const hasNewTreatment = newTreatment.trim() !== "";
+    const isUnchanged = material !== null && !hasNewTreatment && treatmentId === material.treatmentId;
 
     function handleClose() {
         if (!isSaving) onClose();
@@ -34,7 +39,10 @@ function MaterialDialog({ materials, treatments, onClose, onTreatmentCreated, on
 
     // Shows an error under every field that is wrong. True when everything can be saved.
     function validate(): boolean {
-        const foundNameError = findNameError(name, materials.map((material) => material.name));
+        // The name of an existing material can't be changed, so there is nothing to check
+        const foundNameError = material === null
+            ? findNameError(name, materials.map((existing) => existing.name))
+            : null;
         const foundTreatmentError = !hasNewTreatment && treatmentId === "" ? "Välj en behandling." : null;
         const foundNewTreatmentError = hasNewTreatment
             ? findNameError(newTreatment, treatments.map((treatment) => treatment.name))
@@ -72,8 +80,14 @@ function MaterialDialog({ materials, treatments, onClose, onTreatmentCreated, on
 
         try {
             const savedTreatmentId = await resolveTreatmentId();
-            await createMaterial(name.trim(), savedTreatmentId);
-            onSaved(name.trim() + " tillagt");
+
+            if (material === null) {
+                await createMaterial(name.trim(), savedTreatmentId);
+                onSaved(name.trim() + " tillagt");
+            } else {
+                await updateMaterialTreatment(material.id, savedTreatmentId);
+                onSaved(material.name + " uppdaterat");
+            }
         } catch (error) {
             setSaveError((error as Error).message);
             setIsSaving(false);
@@ -91,22 +105,35 @@ function MaterialDialog({ materials, treatments, onClose, onTreatmentCreated, on
                 onClick={(event) => event.stopPropagation()}>
 
                 <form onSubmit={handleSubmit} noValidate>
-                    <h2 id="material-dialog-title" className="users-dialog-title">Lägg till material</h2>
-                    <p className="users-dialog-body">Kontrollera namnet, det går inte att ändra efteråt.</p>
+                    <h2 id="material-dialog-title" className="users-dialog-title">
+                        {material === null ? "Lägg till material" : "Redigera " + material.name}
+                    </h2>
+
+                    {material === null && (
+                        <p className="users-dialog-body">Kontrollera namnet, det går inte att ändra efteråt.</p>
+                    )}
+
+                    {material !== null && productCount > 0 && (
+                        <p className="users-dialog-body">
+                            Ändringen gäller {productCount} {productCount === 1 ? "produkt" : "produkter"} som innehåller materialet.
+                        </p>
+                    )}
 
                     {saveError !== null && <div className="alert alert-danger" role="alert">{saveError}</div>}
 
-                    <NameField
-                        id="material-name"
-                        label="Material"
-                        value={name}
-                        error={nameError}
-                        autoFocus
-                        disabled={isSaving}
-                        onChange={(value) => {
-                            setName(value);
-                            setNameError(null);
-                        }}/>
+                    {material === null && (
+                        <NameField
+                            id="material-name"
+                            label="Material"
+                            value={name}
+                            error={nameError}
+                            autoFocus
+                            disabled={isSaving}
+                            onChange={(value) => {
+                                setName(value);
+                                setNameError(null);
+                            }}/>
+                    )}
 
                     <div className="users-field">
                         <label className="users-label" htmlFor="material-treatment">Behandling</label>
@@ -148,7 +175,7 @@ function MaterialDialog({ materials, treatments, onClose, onTreatmentCreated, on
                             Avbryt
                         </button>
 
-                        <button type="submit" className="users-primary-button" disabled={isSaving}>
+                        <button type="submit" className="users-primary-button" disabled={isSaving || isUnchanged}>
                             {isSaving ? "Sparar ..." : "Spara"}
                         </button>
                     </div>

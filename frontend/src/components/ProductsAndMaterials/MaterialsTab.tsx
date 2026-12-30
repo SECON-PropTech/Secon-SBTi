@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import type { Material, Treatment } from "../../types/material";
 import type { ProductMaterials } from "../../types/soldProducts";
 import { getMaterials, getTreatments } from "../../Services/materialService";
@@ -20,6 +20,8 @@ function MaterialsTab() {
     const [reloadCount, setReloadCount] = useState(0);
 
     const [isAdding, setIsAdding] = useState(false);
+    // The material being edited, null = none
+    const [editedMaterial, setEditedMaterial] = useState<Material | null>(null);
     const [toast, setToast] = useToast();
 
     useEffect(() => {
@@ -45,8 +47,13 @@ function MaterialsTab() {
             product.materials.some((material) => material.materialId === materialId)).length;
     }
 
-    function handleSaved(message: string) {
+    function closeDialog() {
         setIsAdding(false);
+        setEditedMaterial(null);
+    }
+
+    function handleSaved(message: string) {
+        closeDialog();
         setToast(message);
         setReloadCount(reloadCount + 1);
     }
@@ -81,6 +88,7 @@ function MaterialsTab() {
                                     <th>Material</th>
                                     <th>Behandling</th>
                                     <th className="text-end">Antal produkter</th>
+                                    <th className="text-end">Åtgärder</th>
                                 </tr>
                             </thead>
 
@@ -90,6 +98,15 @@ function MaterialsTab() {
                                         <td className="fw-semibold">{material.name}</td>
                                         <td>{material.treatmentName}</td>
                                         <td className="text-end">{countProducts(material.id)}</td>
+                                        <td className="text-end">
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm energy-edit-button"
+                                                aria-label={"Redigera " + material.name}
+                                                onClick={() => setEditedMaterial(material)}>
+                                                <Pencil size={16}/>
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -98,11 +115,13 @@ function MaterialsTab() {
                 )}
             </section>
 
-            {isAdding && (
+            {(isAdding || editedMaterial !== null) && (
                 <MaterialDialog
+                    material={editedMaterial}
+                    productCount={editedMaterial === null ? 0 : countProducts(editedMaterial.id)}
                     materials={materials}
                     treatments={treatments}
-                    onClose={() => setIsAdding(false)}
+                    onClose={closeDialog}
                     onTreatmentCreated={(treatment) => setTreatments([...treatments, treatment])}
                     onSaved={handleSaved}/>
             )}

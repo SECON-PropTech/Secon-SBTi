@@ -37,6 +37,11 @@ export async function createMaterial(name: string, treatmentId: string): Promise
     await sendJson("/api/materials", "POST", { name, treatmentId });
 }
 
+export async function updateMaterialTreatment(materialId: string, treatmentId: string): Promise<void> {
+    await sendJson("/api/materials/" + materialId + "/treatment", "PUT", {treatmentId});
+    
+}
+
 // Saves something. Throws the message from the backend when it finds something wrong.
 async function sendJson(url: string, method: "POST" | "PUT", body: object): Promise<Response> {
     const response = await send(url, {
