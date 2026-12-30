@@ -28,6 +28,8 @@ function FuelRows({ registrationNumber, rows, year, canWrite, onChanged }: Props
     const [savedYear, setSavedYear] = useState<string | null>(null);
     //true while a save or a delete is on its way to the backend
     const [isBusy, setIsBusy] = useState(false);
+    //false if someone else has removed the row, so the buttons come back
+    const isEditing = editingId === "new" || rows.some((row) => row.id === editingId);
 
     function startEdit(id: string, newDraft: VehicleUsageDraft) {
         setEditingId(id);
@@ -84,7 +86,7 @@ function FuelRows({ registrationNumber, rows, year, canWrite, onChanged }: Props
 
             {error !== null && <div className="alert alert-danger py-2" role="alert">{error}</div>}
 
-            {rows.length === 0 && editingId === null && (
+            {rows.length === 0 && !isEditing && (
                 <p className="text-secondary small mb-0">Inget drivmedel registrerat för {year}.</p>
             )}
 
@@ -129,14 +131,14 @@ function FuelRows({ registrationNumber, rows, year, canWrite, onChanged }: Props
                                     </td>
                                     <td>{sourceName(row.sourceSystem)}</td>
                                     <td className="text-break">
-                                        {row.comment ?? <span className="energy-no-comment">Ingen kommentar</span>}
+                                        {row.comment ?? <span className="energy-no-comment text-nowrap">Ingen kommentar</span>}
                                     </td>
                                     {/* Off while another row is edited, so what is typed there isn't lost */}
                                     <td className="text-end text-nowrap">
                                         <Tooltip text={canWrite ? "Redigera drivmedel" : NO_EDIT_MESSAGE}>
                                             <button type="button" aria-label={`Redigera ${rowName}`}
                                                 className="btn btn-sm energy-edit-button"
-                                                disabled={!canWrite || editingId !== null}
+                                                disabled={!canWrite || isEditing}
                                                 onClick={() => startEdit(row.id, createUsageDraft(row))}>
                                                 <Pencil size={16}/>
                                             </button>
@@ -144,7 +146,7 @@ function FuelRows({ registrationNumber, rows, year, canWrite, onChanged }: Props
                                         <Tooltip text={canWrite ? "Ta bort drivmedel" : NO_EDIT_MESSAGE}>
                                             <button type="button" aria-label={`Ta bort ${rowName}`}
                                                 className="btn btn-sm energy-edit-button"
-                                                disabled={!canWrite || editingId !== null}
+                                                disabled={!canWrite || isEditing}
                                                 onClick={() => setRowToDelete(row)}>
                                                 <Trash2 size={16}/>
                                             </button>
@@ -159,7 +161,7 @@ function FuelRows({ registrationNumber, rows, year, canWrite, onChanged }: Props
 
             {editingId === "new" && form}
 
-            {editingId === null && (
+            {!isEditing && (
                 <div className="energy-sales-footer">
                     <AddButton text="Lägg till drivmedel" disabled={!canWrite}
                         onClick={() => startEdit("new", createNewUsageDraft(year))}/>

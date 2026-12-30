@@ -45,7 +45,13 @@ function Vehicles() {
                     setUsageError(null);
                 }
             })
-            .catch((error: Error) => { if (active) setUsageError(error.message); });
+            .catch((error: Error) => {
+                if (active) {
+                    //the old rows would make fuel that was just saved look missing
+                    setUsage(null);
+                    setUsageError(error.message);
+                }
+            });
 
         return () => { active = false; };
     }, [year, reloadCount]);
@@ -100,7 +106,7 @@ function Vehicles() {
             </div>
 
             {loadError !== null && <div className="alert alert-danger" role="alert">{loadError}</div>}
-            {usageError !== null && <div className="alert alert-danger" role="alert">{usageError}</div>}
+            {usageError !== null && loadError === null && <div className="alert alert-danger" role="alert">{usageError}</div>}
             {notice !== null && <div className="alert alert-success" role="status">{notice}</div>}
             {saveError !== null && <div className="alert alert-danger" role="alert">{saveError}</div>}
 

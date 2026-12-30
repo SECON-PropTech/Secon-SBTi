@@ -28,7 +28,8 @@ function FuelForm({ draft, isSaving, onChange, onSave, onCancel }: Props) {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-        if (event.key === "Escape") {
+        //a save that is on its way can't be cancelled
+        if (event.key === "Escape" && !isSaving) {
             event.preventDefault();
             onCancel();
         }

@@ -23,9 +23,16 @@ type Props = {
 // One vehicle with its fuel for the year. Opens to show the rows behind the totals.
 function VehicleRow({ vehicle, rows, fetchText, year, canWrite, onTypeSaved, onFuelChanged }: Props) {
     const [isOpen, setIsOpen] = useState(false);
+    //the details are built the first time the row is opened, since many hidden rows make the page slow
+    const [wasOpened, setWasOpened] = useState(false);
     const [isSavingType, setIsSavingType] = useState(false);
     const [typeError, setTypeError] = useState<string | null>(null);
     const totals = totalPerUnit(rows ?? []);
+
+    function toggle() {
+        setIsOpen(!isOpen);
+        setWasOpened(true);
+    }
 
     //The field shows the saved type, so it goes back by itself if the save fails
     function saveType(vehicleType: string | null) {
@@ -73,7 +80,7 @@ function VehicleRow({ vehicle, rows, fetchText, year, canWrite, onTypeSaved, onF
 
     return (
         <>
-            <tr className={isOpen ? "energy-row energy-row-open" : "energy-row"} onClick={() => setIsOpen(!isOpen)}>
+            <tr className={isOpen ? "energy-row energy-row-open" : "energy-row"} onClick={toggle}>
                 <td className="energy-chevron-cell">
                     {/* No onClick of its own, a click on the button reaches the row */}
                     <button type="button" className="btn btn-sm energy-edit-button" aria-expanded={isOpen}
@@ -87,21 +94,23 @@ function VehicleRow({ vehicle, rows, fetchText, year, canWrite, onTypeSaved, onF
             </tr>
 
             {/* Hidden and not removed, so a half-filled form is still there if the row is closed by mistake */}
-            <tr className="energy-details-row" hidden={!isOpen}>
-                <td></td>
-                <td colSpan={5}>
-                    <div className="d-flex align-items-center gap-2 mb-3">
-                        <label className="small" htmlFor={`type-${vehicle.registrationNumber}`}>Fordonstyp</label>
-                        {canWrite ? typeSelect : <Tooltip text={NO_EDIT_MESSAGE}>{typeSelect}</Tooltip>}
-                        {typeError !== null && <span className="small text-danger" role="alert">{typeError}</span>}
-                    </div>
+            {wasOpened && (
+                <tr className="energy-details-row" hidden={!isOpen}>
+                    <td></td>
+                    <td colSpan={5}>
+                        <div className="d-flex align-items-center gap-2 mb-3">
+                            <label className="small" htmlFor={`type-${vehicle.registrationNumber}`}>Fordonstyp</label>
+                            {canWrite ? typeSelect : <Tooltip text={NO_EDIT_MESSAGE}>{typeSelect}</Tooltip>}
+                            {typeError !== null && <span className="small text-danger" role="alert">{typeError}</span>}
+                        </div>
 
-                    {rows === null ? fetchText : (
-                        <FuelRows registrationNumber={vehicle.registrationNumber} rows={rows} year={year}
-                            canWrite={canWrite} onChanged={onFuelChanged}/>
-                    )}
-                </td>
-            </tr>
+                        {rows === null ? fetchText : (
+                            <FuelRows registrationNumber={vehicle.registrationNumber} rows={rows} year={year}
+                                canWrite={canWrite} onChanged={onFuelChanged}/>
+                        )}
+                    </td>
+                </tr>
+            )}
         </>
     );
 }
