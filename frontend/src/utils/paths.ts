@@ -14,6 +14,8 @@ export const paths: Record<PageId, string> = {
     "atmoz-export": "/exports/scope-3-1",
     "atmoz-scope312-export": "/exports/scope-3-12",
     "users": "/users",
+    "product-groups": "/products-and-materials",
+    "materials": "/products-and-materials/materials",
     "service-accounts": "/service-accounts",
     "vehicles": "/vehicles",
 };

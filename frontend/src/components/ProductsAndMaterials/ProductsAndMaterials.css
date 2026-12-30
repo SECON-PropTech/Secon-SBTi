@@ -1,0 +1,47 @@
+/*      THE TABS UNDER THE HEADING    */
+
+.products-tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin: 20px 0 16px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+}
+
+
+.products-tab {
+    padding: 6px 16px;
+    border-radius: 7px;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.products-tab:hover {
+    color: var(--text);
+}
+
+
+.products-tab.active {
+    background-color: var(--secon-blue-light-background);
+    color: var(--secon-blue);
+}
+
+
+.products-tab:focus-visible {
+    outline: 2px solid var(--secon-blue);
+    outline-offset: 2px;
+}
+
+
+/*      THE ADD BUTTON ABOVE THE TABLE    */
+.products-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+}
+

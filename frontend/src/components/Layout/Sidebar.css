@@ -83,6 +83,10 @@
 }
 
 .sidebar-users {
+  margin-bottom: 4px;
+}
+
+.sidebar-products {
   margin-bottom: 24px;
 }
 

@@ -5,7 +5,7 @@ import type { PageId } from "../../types/navigation";
 import { paths } from "../../utils/paths";
 import { logout } from "../../Services/authService";
 import seconLogo from "../../assets/secon_logo.svg";
-import { House, UsersRound, Download } from "lucide-react";
+import { House, UsersRound, Download, Layers } from "lucide-react";
 import "./Sidebar.css";
 
 //One menu item: which page it opens, 
@@ -66,7 +66,13 @@ function Sidebar(){
                 <UsersRound size={20} className="sidebar-icon"/>
                 <span>Användare</span>
             </NavLink>
-           
+
+            {/* Active on both tabs, their addresses start the same way */}
+            <NavLink to={paths["product-groups"]} className="sidebar-link sidebar-products">
+                <Layers size={20} className="sidebar-icon"/>
+                <span>Produkt- och materialhantering</span>
+            </NavLink>
+
             <p className="sidebar-heading">Scopes</p>
 
             <nav className="sidebar-nav">

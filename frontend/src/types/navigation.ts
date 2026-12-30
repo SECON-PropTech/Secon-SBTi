@@ -16,6 +16,8 @@ export type PageId =
     | "mobigo" 
     | "history"
     | "users"
+    | "product-groups"
+    | "materials"
     | "exports"
     | "atmoz-export"
     | "atmoz-scope312-export"

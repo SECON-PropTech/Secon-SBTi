@@ -16,6 +16,7 @@ import Exports from "./pages/Exports";
 import AtmozExport from "./pages/AtmozExport";
 import AtmozScope312Export from "./pages/AtmozScope312Export";
 import Users from "./pages/Users";
+import ProductsAndMaterials from "./pages/ProductsAndMaterials";
 import ServiceAccounts from "./pages/ServiceAccounts";
 import Vehicles from "./pages/Vehicles";
 
@@ -47,6 +48,8 @@ function App() {
                   <Route path={paths["atmoz-scope312-export"]} element={<AtmozScope312Export/>}/>
 
                   <Route path={paths["users"]} element={<Users/>}/>
+                  <Route path={paths["product-groups"]} element={<ProductsAndMaterials tab="groups"/>}/>
+                  <Route path={paths["materials"]} element={<ProductsAndMaterials tab="materials"/>}/>
                   <Route path={paths["service-accounts"]} element={<ServiceAccounts/>}/>
                   <Route path={paths["vehicles"]} element={<Vehicles/>}/>
               </Route>
