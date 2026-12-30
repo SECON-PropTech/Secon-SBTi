@@ -38,6 +38,7 @@ public record VehicleUsageRequest
     [AllowedValues("measured", "estimated", ErrorMessage = "Välj uppmätt eller uppskattat.")]
     public string? MeasurementQuality { get; init; }
 
+    [StringLength(2000, ErrorMessage = "Kommentaren får vara högst 2 000 tecken.")]
     public string? Comment { get; init; }
 
     [AllowedValues(null, "okq8", "autoplan", ErrorMessage = "Välj OKQ8 eller Autoplan.")]
