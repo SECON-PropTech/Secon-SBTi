@@ -8,7 +8,8 @@ public enum UserOutcome
     NotFound,
     EmailTaken,
     HasData,
-    LastUserManager
+    LastUserManager,
+    LastRoleManager
 }
 
 public interface IUserService

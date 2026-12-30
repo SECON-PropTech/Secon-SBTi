@@ -16,6 +16,7 @@ namespace SeconSbtiBackend.Services;
 public class UserService(ApplicationDbContext dbContext, IAuthService authService) : IUserService
 {
     private const string ManageUsersPermission = nameof(Permission.ManageUsers);
+    private const string ManageRolesPermission = nameof(Permission.ManageRoles);
 
     public async Task<UserDTO?> CreateAsync(CreateUserRequest request)
     {
@@ -89,6 +90,7 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
             return UserOutcome.NotFound;
 
         user.PasswordHash = authService.HashPassword(request.Password!);
+        user.SessionVersion++;
         await dbContext.SaveChangesAsync();
 
         return UserOutcome.Ok;
@@ -96,6 +98,8 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
 
     public async Task<UserOutcome> RemovePasswordAsync(Guid id)
     {
+        await using var transaction = await RoleManagerLock.AcquireAsync(dbContext);
+
         var user = await dbContext.AppUsers.FindAsync(id);
 
         if (user is null)
@@ -104,14 +108,23 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
         if (await IsLastActiveUserManagerAsync(id))
             return UserOutcome.LastUserManager;
 
+        if (await IsLastActiveRoleManagerAsync(id))
+            return UserOutcome.LastRoleManager;
+
         user.PasswordHash = null;
+        user.SessionVersion++;
         await dbContext.SaveChangesAsync();
+
+        if (transaction is not null)
+            await transaction.CommitAsync();
 
         return UserOutcome.Ok;
     }
 
     public async Task<UserOutcome> DeleteAsync(Guid id)
     {
+        await using var transaction = await RoleManagerLock.AcquireAsync(dbContext);
+
         var user = await dbContext.AppUsers.FindAsync(id);
 
         if (user is null)
@@ -120,6 +133,9 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
         // Checked before saving, so the last admin isn't told to remove their password instead (HasData).
         if (await IsLastActiveUserManagerAsync(id))
             return UserOutcome.LastUserManager;
+
+        if (await IsLastActiveRoleManagerAsync(id))
+            return UserOutcome.LastRoleManager;
 
         dbContext.AppUsers.Remove(user);
 
@@ -136,6 +152,9 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
             return UserOutcome.HasData;
         }
 
+        if (transaction is not null)
+            await transaction.CommitAsync();
+            
         return UserOutcome.Ok;
     }
 
@@ -149,6 +168,23 @@ public class UserService(ApplicationDbContext dbContext, IAuthService authServic
             .Where(user => user.Roles
                 .SelectMany(role => role.RolePermissions)
                 .Any(rolePermission => rolePermission.Permission == ManageUsersPermission))
+            .Select(user => user.Id)
+            .Take(2)
+            .ToListAsync();
+
+        return activeManagerIds is [var onlyId] && onlyId == userId;
+    }
+
+    /// <summary>
+    /// True if the user is the only activated user with the ManageRoles permission.
+    /// </summary>
+    private async Task<bool> IsLastActiveRoleManagerAsync(Guid userId)
+    {
+        var activeManagerIds = await dbContext.AppUsers
+            .Where(user => user.PasswordHash != null)
+            .Where(user => user.Roles
+                .SelectMany(role => role.RolePermissions)
+                .Any(rolePermission => rolePermission.Permission == ManageRolesPermission))
             .Select(user => user.Id)
             .Take(2)
             .ToListAsync();
