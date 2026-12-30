@@ -1,15 +1,14 @@
+import { useNavigate } from "react-router-dom";
 import { useState, useRef } from "react";
 import { ArrowLeft, Upload, FileSpreadsheet, Trash2 } from "lucide-react";
 import type { ChangeEvent } from "react";
 import type { VismaServicesImportOutcome } from "../../../types/vismaServicesImport";
 import { importVismaServices, previewVismaServices } from "../../../Services/vismaServicesImportService";
 import VismaServicesPreview from "./VismaServicesPreview";
+import { paths } from "../../../utils/paths";
 
-type Props = {
-  onBack: () => void;
-};
-
-function ImportVismaServices({ onBack }: Props) {
+function ImportVismaServices() {
+  const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<VismaServicesImportOutcome | null>(null);
   const [isImported, setIsImported] = useState(false);
@@ -60,7 +59,7 @@ function ImportVismaServices({ onBack }: Props) {
         <div className="imports-header">
           <h1 className="fs-2 my-1">Import från Visma, resultatrapport</h1>
 
-          <button type="button" className="imports-back" onClick={onBack} disabled={isWorking}>
+          <button type="button" className="imports-back" onClick={() => navigate(paths["imports"])} disabled={isWorking}>
             <ArrowLeft size={18} />
             Tillbaka till startsidan
           </button>
@@ -109,7 +108,7 @@ function ImportVismaServices({ onBack }: Props) {
 
         {/* Import actions */}
         <div className="imports-actions">
-          <button type="button" className="imports-outline-button" onClick={onBack} disabled={isWorking}>
+          <button type="button" className="imports-outline-button" onClick={() => navigate(paths["imports"])} disabled={isWorking}>
             {isImported ? "Tillbaka" : "Avbryt"}
           </button>
 

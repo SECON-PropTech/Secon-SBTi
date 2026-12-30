@@ -1,15 +1,15 @@
 import { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Upload, FileSpreadsheet, Trash2 } from "lucide-react";
 import type { ChangeEvent } from "react";
 import type { MobigoImportOutcome } from "../../../types/mobigoImport";
 import { importMobigo, previewMobigo } from "../../../Services/mobigoImportService";
 import MobigoPreview from "./MobigoPreview";
+import { paths } from "../../../utils/paths";
 
-type Props = {
-  onBack: () => void;
-};
 
-function ImportMobigo({ onBack }: Props) {
+function ImportMobigo() {
+  const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<MobigoImportOutcome | null>(null);
   const [isImported, setIsImported] = useState(false);
@@ -61,7 +61,7 @@ function ImportMobigo({ onBack }: Props) {
             <div className="imports-header">
                 <h1 className="fs-2 my-1">Import från Mobigo</h1>
 
-                <button type="button" className="imports-back" onClick={onBack} disabled={isWorking}>
+                <button type="button" className="imports-back" onClick={() => navigate(paths["imports"])} disabled={isWorking}>
                     <ArrowLeft size={18} />
                     Tillbaka till startsidan
                 </button>
@@ -107,7 +107,7 @@ function ImportMobigo({ onBack }: Props) {
 
             {/* Import actions */}
             <div className="imports-actions">
-                <button type="button" className="imports-outline-button" onClick={onBack} disabled={isWorking}>
+                <button type="button" className="imports-outline-button" onClick={() => navigate(paths["imports"])} disabled={isWorking}>
                     {isImported ? "Tillbaka" : "Avbryt"}
                 </button>
 

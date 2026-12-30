@@ -36,7 +36,7 @@ export default function SupplierPurchaseGroups({ groups, draftId, isFiltered, ..
                 }
 
                 return (
-                    <section key={id} className="border rounded mb-2">
+                    <section key={id} id={id} className="border rounded mb-2">
                         <button
                             type="button"
                             className={"btn scope31__supplier-summary w-100 d-flex flex-wrap align-items-center gap-2 text-start" +
@@ -64,7 +64,10 @@ export default function SupplierPurchaseGroups({ groups, draftId, isFiltered, ..
 
                         {open && (
                             <div className="p-3">
-                                <div className="scope31__supplier-allocation">
+                                <div
+                                    id={`allocation:${first.data.supplierId}`}
+                                    className="scope31__supplier-allocation"
+                                >
                                     <AllocationBar categories={first.categories ?? []} />
                                     {editingAllocation ? table.allocationForm : table.renderAllocation(first)}
                                 </div>

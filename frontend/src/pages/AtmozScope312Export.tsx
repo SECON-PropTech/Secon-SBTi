@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AtmozScope312ExportPanel from "../components/Scope312/AtmozScope312ExportPanel";
 import { guessDecimalSeparator, type DecimalSeparator } from "../utils/excelClipboard";
 import { ArrowLeft, Settings2 } from "lucide-react";
 import "../components/Exports/Export.css";
+import { paths } from "../utils/paths";
 
 // Remembers the user's choice in this browser.
 const DECIMAL_SEPARATOR_KEY = "atmozExport.decimalSeparator";
@@ -12,9 +14,8 @@ function readDecimalSeparator(): DecimalSeparator {
     return saved === "," || saved === "." ? saved : guessDecimalSeparator();
 }
 
-type Props = {onBack: () => void;};
-
-function AtmozScope312Export({ onBack }: Props) {
+function AtmozScope312Export() {
+    const navigate = useNavigate();
     const currentYear = new Date().getFullYear();
     const [year, setYear] = useState(currentYear);
     const [decimalSeparator, setDecimalSeparator] = useState<DecimalSeparator>(readDecimalSeparator);
@@ -32,7 +33,7 @@ function AtmozScope312Export({ onBack }: Props) {
                     <p className="text-muted mb-0">Förbered och kopiera data till Atmoz insamlingsfil.</p>
                 </div>
 
-                <button type="button" className="exports-back" onClick={onBack}>
+                <button type="button" className="exports-back" onClick={() => navigate(paths["exports"])}>
                     <ArrowLeft size={18} />
                     Tillbaka till exporter
                 </button>

@@ -109,7 +109,7 @@ function ProductRow(props: Props) {
 
     return (
      <>
-        <tr className={rowClassName} onClick={onToggle} onKeyDown={handleKeyDown}>
+        <tr id={product.productId} className={rowClassName} onClick={onToggle} onKeyDown={handleKeyDown}>
             <td className="energy-chevron-cell">
                 <ChevronRight size={18} className="energy-chevron"/>
             </td>

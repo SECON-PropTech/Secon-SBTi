@@ -133,6 +133,7 @@ function FoldOutRow({
     return (
         <>
             <tr
+                id={product.id}
                 className={
                     isOpen
                         ? "energy-row energy-row-open"
