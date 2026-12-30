@@ -120,6 +120,7 @@ export default function PurchaseTable({
                         return (
                             <Fragment key={purchase.id}>
                                 <tr
+                                    id={grouped ? `purchase:${purchase.id}` : undefined}
                                     className={rowClasses.join(" ")}
                                     onClick={isGoodsTab && !isRowEditing ? (event) => {
                                         if (event.target instanceof Element && event.target.closest("button")) {

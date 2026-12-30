@@ -91,7 +91,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const [purchases, setPurchases] = useState<DemoPurchase[]>([]);
   const loadedGoodsYear = useRef<string | null>(null);
 
-  const [allocationEditingId, setAllocationEditingId] = useState<string | null>(null);
+
 
   // null means the list is unavailable. [] means it loaded without suppliers.
   const [suppliers, setSuppliers] = useState<SupplierOption[] | null>(null);
@@ -109,7 +109,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const savingRef = useRef(false);
 
   const [onlyMissing, setOnlyMissing] = useState(false);
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set(openRow === null ? [] : [openRow]));
+  const [manuallyExpanded, setExpandedIds] = useState<Set<string>>(() => new Set());
 
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const addMenu = useRef<HTMLDivElement | null>(null);
@@ -327,7 +327,8 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   function handlePeriodChange(newYear: number) {
     if (serviceEditor !== null) return;
 
-    setYear(newYear)
+    setExpandedIds(new Set());
+    setYear(newYear);
     handleCancel();
     setMessage("");
   }
@@ -504,26 +505,54 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
     },
   };
 
-  const allocationPurchase = visiblePurchases.find(
-    (purchase) => purchase.id === allocationEditingId
-  );
+  const goodsLink = activeTab === "goods" ? openRow : null;
+  const purchaseId = goodsLink?.startsWith("purchase:")
+    ? goodsLink.slice("purchase:".length)
+    : null;
+  const allocationSupplierId = goodsLink?.startsWith("allocation:")
+    ? goodsLink.slice("allocation:".length)
+    : null;
+
+  const linkedPurchase = purchaseId
+    ? visiblePurchases.find((row) => row.id !== NEW_ROW_ID && row.id === purchaseId)
+    : undefined;
+  const allocationRow = allocationSupplierId
+    ? visiblePurchases.find((row) =>
+        row.id !== NEW_ROW_ID && row.data.supplierId === allocationSupplierId)
+    : undefined;
+  const allocationPurchase = canWrite ? allocationRow : undefined;
+  const allocationEditingId = allocationPurchase?.id ?? null;
+
+  const linkedGoodsRow = linkedPurchase ?? allocationRow;
+  const linkedGroupId = linkedGoodsRow ? supplierGroupId(linkedGoodsRow) : null;
+  const expandedIds = new Set(manuallyExpanded);
+  if (openRow?.startsWith("supplier:") || openRow?.startsWith("service:")) {
+    expandedIds.add(openRow);
+  }
+  if (linkedGroupId) expandedIds.add(linkedGroupId);
+  if (linkedPurchase) expandedIds.add(linkedPurchase.id);
 
   const navigationDisabled =
     isSaving || serviceEditor !== null || inlineEditingId !== null || allocationEditingId !== null;
 
-    function toggleDetails(purchaseId: string) {
-      // The address has the last opened supplier or service not the purchases inside a supplier
-      if (purchaseId.startsWith("supplier:") || purchaseId.startsWith("service:")) {
-        if (!expandedIds.has(purchaseId)) setOpenRow(purchaseId);
-        else if (openRow === purchaseId) setOpenRow(null);
-      }
-    
-    setExpandedIds((current) => {
-      // A Set is mutable, so React needs a new one to see the change.
-      const next = new Set(current);
-      if (next.has(purchaseId)) { next.delete(purchaseId); } else { next.add(purchaseId); }
-      return next;
-    });
+  function toggleDetails(id: string) {
+    const next = new Set(expandedIds);
+    const closing = next.has(id);
+    if (closing) next.delete(id);
+    else next.add(id);
+    setExpandedIds(next);
+
+    if (id.startsWith("supplier:") || id.startsWith("service:")) {
+      if (!closing) setOpenRow(id);
+      else if (openRow === id || linkedGroupId === id) setOpenRow(null);
+      return;
+    }
+
+    const purchase = visiblePurchases.find((row) => row.id === id);
+    if (!purchase || id === NEW_ROW_ID) return;
+
+    if (!closing) setOpenRow("purchase:" + id);
+    else if (linkedPurchase?.id === id) setOpenRow(supplierGroupId(purchase));
   }
 
   const goodsGroups = new Map<string, DemoPurchase[]>();
@@ -545,17 +574,14 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
   const allExpanded = visibleRowIds.length > 0 &&
     visibleRowIds.every((id) => expandedIds.has(id));
 
-    function toggleAll() {
-      if (allExpanded) setOpenRow(null);
-  
-      setExpandedIds((current) => {  
-      const next = new Set(current);
-      for (const id of visibleRowIds) {
-        if (allExpanded) next.delete(id);
-        else next.add(id);
-      }
-      return next;
-    });
+  function toggleAll() {
+    const next = new Set(expandedIds);
+    for (const id of visibleRowIds) {
+      if (allExpanded) next.delete(id);
+      else next.add(id);
+    }
+    setExpandedIds(next);
+    if (allExpanded) setOpenRow(null);
   }
 
   const VisiblePurchaseTable = activeTab === "goods" ? SupplierPurchaseGroups : PurchaseTable;
@@ -737,7 +763,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
                 onEditAllocation={() => {
                   if (!canWrite) return;
                   setMessage("");
-                  setAllocationEditingId(purchase.id);
+                  setOpenRow("allocation:" + purchase.data.supplierId);
                 }}
               />
             )}
@@ -748,7 +774,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
                 supplierName={suppliers?.find(
                   (supplier) => supplier.id === allocationPurchase.data.supplierId
                 )?.name}
-                onCancel={() => setAllocationEditingId(null)}
+                onCancel={() => setOpenRow(supplierGroupId(allocationPurchase))}
                 onSaved={(allocations) => {
                   const supplierId = allocationPurchase.data.supplierId;
 
@@ -757,7 +783,7 @@ export default function Scope31Overview({ canWrite }: { canWrite: boolean }) {
                       ? { ...purchase, categories: allocations }
                       : purchase
                   ));
-                  setAllocationEditingId(null);
+                  setOpenRow(supplierGroupId(allocationPurchase));
                   setSavedId(allocationPurchase.id);
                   window.setTimeout(() => setSavedId(null), 1200);
                 }}

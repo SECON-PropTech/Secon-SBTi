@@ -64,7 +64,10 @@ export default function SupplierPurchaseGroups({ groups, draftId, isFiltered, ..
 
                         {open && (
                             <div className="p-3">
-                                <div className="scope31__supplier-allocation">
+                                <div
+                                    id={`allocation:${first.data.supplierId}`}
+                                    className="scope31__supplier-allocation"
+                                >
                                     <AllocationBar categories={first.categories ?? []} />
                                     {editingAllocation ? table.allocationForm : table.renderAllocation(first)}
                                 </div>
