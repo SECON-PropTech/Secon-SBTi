@@ -136,7 +136,7 @@ function ProductRow(props: Props) {
                         value={draft.groupId ?? ""}
                         autoFocus={focusField === "groupId"}
                         onChange={(event) => onChange({groupId: event.target.value === "" ? null : event.target.value})}>
-                        <option value="">Välj grupp</option>
+                        <option value="" disabled hidden>Välj grupp</option>                        
                         {groups.map((group) => (
                             <option key={group.id} value={group.id}>{group.name}</option>
                         ))}

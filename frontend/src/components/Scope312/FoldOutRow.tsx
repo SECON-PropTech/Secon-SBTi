@@ -196,7 +196,7 @@ function FoldOutRow({
                                     setSelectedGroupId(event.target.value)
                                 }
                             >
-                                <option value="">Välj grupp</option>
+                                <option value="" disabled hidden>Välj grupp</option>                                
 
                                 {groups.map((group) => (
                                     <option key={group.id} value={group.id}>{group.name}</option>
