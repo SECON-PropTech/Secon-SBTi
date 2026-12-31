@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Material, Treatment } from "../../types/material";
 import NameField from "./NameField";
@@ -70,7 +70,7 @@ function MaterialDialog({ material, productCount, materials, treatments, onClose
         return created.id;
     }
 
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         setSaveError(null);
 
