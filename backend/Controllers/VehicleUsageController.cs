@@ -96,9 +96,7 @@ public class VehicleUsageController(ApplicationDbContext dbContext) : Controller
 
     private async Task<ActionResult?> ApplyRequest(VehicleUsage usage, VehicleUsageRequest request)
     {
-        // Match the registration number normalization used by VehiclesController.
-        var registrationNumber = string.Concat((request.RegistrationNumber ?? "").Where(char.IsLetterOrDigit))
-            .ToUpperInvariant();
+        var registrationNumber = VehiclesController.NormalizeRegistrationNumber(request.RegistrationNumber);
         if (registrationNumber == "")
         {
             return this.FieldValidationProblem("registrationNumber", "Ange ett registreringsnummer.");

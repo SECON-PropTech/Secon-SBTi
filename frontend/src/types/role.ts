@@ -17,7 +17,9 @@ export type Permission =
 | "ViewImports"
 | "ManageImports"
 | "ManageServiceAccounts"
-| "ManageMaterials";
+| "ManageMaterials"
+| "ReadVehicles"
+| "WriteVehicles";
 
 export type Role = {
     id: string;

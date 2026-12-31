@@ -1,5 +1,5 @@
 import type { MaterialLine, MaterialLineDraft, MaterialLineErrors, MaterialLineRequest } from "../types/materialLine";
-import { toNumber } from "./productDraft";
+import { toNumber } from "./productDraft.ts";
 
 //The date a new row starts on. Today when the current year is shown
 // otherwise the first of Jan.
@@ -47,17 +47,21 @@ export function findLineErrors(draft: MaterialLineDraft): MaterialLineErrors {
         errors.quantity = "Ange ett helt antal.";
     }
 
-    if (draft.date === "") {
-        errors.date = "Välj ett datum."; 
-    } else {
-        //backend only acepts years 2000-2100 and a date input is always YYYY-MM-DD
-        const year = Number(draft.date.slice(0, 4));
-
-        if (year < 2000 || year > 2100) {
-            errors.date = "Välj ett datum mellan år 2000 och 2100.";
-        }
+    const dateError = findDateError(draft.date);
+    if (dateError !== null) {
+        errors.date = dateError;
     }
     return errors;
+}
+
+//backend only acepts years 2000-2100 and a date input is always YYYY-MM-DD
+export function findDateError(date: string): string | null {
+    if (date === "") {
+        return "Välj ett datum.";
+    }
+    const year = Number(date.slice(0, 4));
+
+    return year < 2000 || year > 2100 ? "Välj ett datum mellan år 2000 och 2100." : null;
 }
 
 //True when the user has changed something, so the Save-button is only on

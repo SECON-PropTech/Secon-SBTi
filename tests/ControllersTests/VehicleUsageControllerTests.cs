@@ -134,6 +134,23 @@ public class VehicleUsageControllerTests
     }
 
     [Fact]
+    public async Task Create_accepts_a_comment_of_2000_characters_but_not_longer()
+    {
+        await using var app = await StartApi("WriteVehicles");
+        using var client = CreateClient(app);
+        var request = ValidRequest();
+
+        request["comment"] = new string('a', 2001);
+        using var tooLong = await client.PostAsJsonAsync(Route, request);
+        await AssertFieldError(tooLong, "comment");
+        Assert.Empty(await SavedRows(app));
+
+        request["comment"] = new string('a', 2000);
+        using var longest = await client.PostAsJsonAsync(Route, request);
+        Assert.Equal(HttpStatusCode.Created, longest.StatusCode);
+    }
+
+    [Fact]
     public async Task Create_rejects_negative_value()
     {
         await using var app = await StartApi("WriteVehicles");
