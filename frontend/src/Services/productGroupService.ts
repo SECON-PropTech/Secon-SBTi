@@ -18,7 +18,25 @@ export async function createProductGroup(name: string): Promise<void> {
     if (!response.ok) {
         throw new Error("Kunde inte spara produktgruppen (" + response.status + ")");
     }
-    
+
+}
+
+// A group that products still belong to can't be deleted
+export async function deleteProductGroup(groupId: string): Promise<void> {
+    const response = await send("/api/product-groups/" + groupId, { method: "DELETE" });
+
+    if (response.status === 404) {
+        throw new Error("Produktgruppen finns inte längre.");
+    }
+
+    // 409 - someone has added a product to the group since the page was opened
+    if (response.status === 409) {
+        throw new Error("Produktgruppen används av en eller flera produkter och kan inte tas bort.");
+    }
+
+    if (!response.ok) {
+        throw new Error("Kunde inte ta bort produktgruppen (" + response.status + ")");
+    }
 }
 
 
