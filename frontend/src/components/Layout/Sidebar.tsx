@@ -18,6 +18,7 @@ type MenuItem = {
 };
 
 const menuItems: MenuItem[] = [
+    {id: "vehicles", number: "1 & 2", label: "Fordon"},
     {id: "scope-3.1", number: "3.1", label: "Köpta varor och tjänster"},
     {id: "scope-3.11", number: "3.11", label: "Användning av sålda produkter"},
     {id: "scope-3.12", number: "3.12", label: "Slutbehandling av sålda produkter"},
@@ -94,10 +95,6 @@ function Sidebar(){
 
             <NavLink to={paths["service-accounts"]} className="sidebar-link">
                 <span>Tjänstekonton</span>
-            </NavLink>
-
-            <NavLink to={paths["vehicles"]} className="sidebar-link">
-                <span>Fordon</span>
             </NavLink>
 
             <div className="sidebar-bottom">
