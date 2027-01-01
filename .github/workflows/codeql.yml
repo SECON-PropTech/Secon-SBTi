@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - develop
-      - origin/280-security-testing
+      - 280-security-testing
 
   pull_request:
     branches:
