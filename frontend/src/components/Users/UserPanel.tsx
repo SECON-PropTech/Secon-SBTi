@@ -4,6 +4,7 @@ import { Eye, EyeOff, KeyRound, LockKeyhole, Trash2, X } from "lucide-react";
 import type { User, UserDetails } from "../../types/user";
 import type { Permissions } from "../../types/role";
 import { samePermissions } from "../../utils/permissions";
+import { useScrollLock } from "../../hooks/useScrollLock";
 import Initials from "./Initials";
 import PermissionFields from "./PermissionFields";
 
@@ -60,6 +61,8 @@ function UserPanel({ user, users, isMe, initialPermissions, isWorking, error,
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
     const [permissions, setPermissions] = useState<Permissions>(initialPermissions);
+
+    useScrollLock();
 
     const isNew = user === null;
 
