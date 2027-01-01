@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Scalar.AspNetCore;
 using SeconSbtiBackend.Authorization;
 using SeconSbtiBackend.Data;
+using SeconSbtiBackend.Importing.Autoplan;
 using SeconSbtiBackend.Importing.ImportBatches;
 using SeconSbtiBackend.Importing.Mobigo;
 using SeconSbtiBackend.Importing.VismaGoods;
@@ -57,6 +58,7 @@ builder.Services.AddScoped<ProductMaterialQueryService>();
 builder.Services.AddScoped<IVismaGoodsImportService, VismaGoodsImportService>();
 builder.Services.AddScoped<IVismaServicesImportService, VismaServicesImportService>();
 builder.Services.AddScoped<IMobigoImportService, MobigoImportService>();
+builder.Services.AddScoped<IAutoplanImportService, AutoplanImportService>();
 builder.Services.AddScoped<IImportBatchService, ImportBatchService>();
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
