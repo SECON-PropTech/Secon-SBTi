@@ -35,7 +35,7 @@ export type RoleRequest = {
     permissions: Permission[];
 };
 
-export type ScopeCode = "3.1" | "3.11" | "3.12";
+export type ScopeCode = "1 & 2" | "3.1" | "3.11" | "3.12";
 
 export type ScopeLevel = "none" | "read" | "edit";
 

@@ -6,18 +6,21 @@ export const ADMIN_ROLE = "Administratör";
 export const REPORTER_ROLE = "Rapportör";
 
 export const SCOPES: { code: ScopeCode; label: string }[] = [
+    { code: "1 & 2", label: "Förbränning och elanvändning" },
     { code: "3.1", label: "Köpta varor och tjänster" },
     { code: "3.11", label: "Användning av sålda produkter" },
     { code: "3.12", label: "Slutbehandling av sålda produkter" },
 ];
 
 const READ_ROLE: Record<ScopeCode, string> = {
+    "1 & 2": "Läsa 1 & 2",
     "3.1": "Läsa 3.1",
     "3.11": "Läsa 3.11",
     "3.12": "Läsa 3.12",
 };
 
 const EDIT_ROLE: Record<ScopeCode, string> = {
+    "1 & 2": "Redigera 1 & 2",
     "3.1": "Redigera 3.1",
     "3.11": "Redigera 3.11",
     "3.12": "Redigera 3.12",
@@ -33,7 +36,7 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
             "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ManageRoles", "ManageUsers",
             "ReadPurchasedGoodsAndServices", "WritePurchasedGoodsAndServices", "ReadSoldProductUsage", "WriteSoldProductUsage",
             "ManageProductGroups", "ReadSoldProductEndOfLife", "WriteSoldProductEndOfLife",
-            "ViewImports", "ManageImports", "ManageServiceAccounts",
+            "ViewImports", "ManageImports", "ManageServiceAccounts", "ReadVehicles", "WriteVehicles",
         ],
     },
     {
@@ -42,9 +45,12 @@ export const ROLE_DEFINITIONS: RoleRequest[] = [
         permissions: [
             "ImportVismaGoods", "ImportVismaServices", "ImportMobigo", "ViewImports", "ManageImports", "ManageServiceAccounts",
             "ReadPurchasedGoodsAndServices", "WritePurchasedGoodsAndServices", "ReadSoldProductUsage", "WriteSoldProductUsage", "ReadSoldProductEndOfLife", "WriteSoldProductEndOfLife",
+            "ReadVehicles", "WriteVehicles",
         ],
 
     },
+    { name: READ_ROLE["1 & 2"], description: "Läsa fordon och drivmedel.", permissions: ["ReadVehicles"] },
+    { name: EDIT_ROLE["1 & 2"], description: "Redigera fordon och drivmedel.", permissions: ["ReadVehicles", "WriteVehicles"] },
     { name: READ_ROLE["3.1"], description: "Läsa köpta varor och tjänster.", permissions: ["ReadPurchasedGoodsAndServices"] },
     { name: EDIT_ROLE["3.1"], description: "Redigera köpta varor och tjänster.", permissions: ["ReadPurchasedGoodsAndServices", "WritePurchasedGoodsAndServices"] },
     { name: READ_ROLE["3.11"], description: "Läsa användning av sålda produkter.", permissions: ["ReadSoldProductUsage"] },
@@ -61,12 +67,12 @@ export function emptyPermissions(): Permissions {
     return {
         isAdmin: false,
         isReporter: false,
-        scopes: { "3.1": "none", "3.11": "none", "3.12": "none" },
+        scopes: { "1 & 2": "none", "3.1": "none", "3.11": "none", "3.12": "none" },
     };
 }
 
 // Reads the checkboxes back out of the roles a user actually has. Roles that aren't
-// one of the eight are ignored, so an old hand-made role shows as nothing ticked.
+// one of the ten are ignored, so an old hand-made role shows as nothing ticked.
 export function permissionsFromRoles(roleIds: string[], roles: Role[]): Permissions {
     const names = new Set(roles.filter((role) => roleIds.includes(role.id)).map((role) => role.name));
     const permissions = emptyPermissions();
