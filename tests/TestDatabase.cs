@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using SeconSbtiBackend.Data;
 
+//Test codeQL
+
 namespace tests;
 
 /// <summary>
