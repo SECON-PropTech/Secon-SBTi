@@ -19,6 +19,7 @@ namespace SeconSbtiBackend.Controllers;
 
 
 
+
 [ApiController]
 [Authorize]
 [Route("api/material-lines")]
@@ -124,14 +125,14 @@ public class MaterialLinesController(ApplicationDbContext dbContext) : Controlle
 
     /// <summary>
     /// Deletes a manual or imported line.
+    /// Either scope's write permission allows deletion.
     /// 204 when deleted, 404 if the line does not exist.
     /// </summary>
-
-    [HasPermission(Permission.WriteSoldProductUsage)]
+    [HasPermission(Permission.WriteSoldProductUsage, Permission.WriteSoldProductEndOfLife)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        // Deletes straight in the database and returns how many rows were removed (0 or 1).
+        // Deletes only the selected sales line.
         var deletedCount = await dbContext.MobigoMaterialLines
             .Where(line => line.Id == id)
             .ExecuteDeleteAsync();
