@@ -13,6 +13,7 @@ import ImportHistory from "./Imports/ImportHistory";
 import Users from "../pages/Users";
 import Exports from "../pages/Exports";
 import AtmozExport from "../pages/AtmozExport";
+import AtmozScope311Export from "../pages/AtmozScope311Export";
 import AtmozScope312Export from "../pages/AtmozScope312Export";
 import ServiceAccounts from "../pages/ServiceAccounts";
 import Vehicles from "../pages/Vehicles";
@@ -32,6 +33,7 @@ function Home() {
       "users": <Users />,
       "exports": <Exports onSelect={setActivePage} />,
       "atmoz-export": <AtmozExport onBack={() => setActivePage("exports")} />,
+      "atmoz-scope311-export": <AtmozScope311Export onBack={() => setActivePage("exports")}/>,
       "atmoz-scope312-export": <AtmozScope312Export onBack={() => setActivePage("exports")} />,
       "service-accounts": <ServiceAccounts />,
       "vehicles": <Vehicles />,

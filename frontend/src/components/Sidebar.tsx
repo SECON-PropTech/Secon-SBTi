@@ -99,7 +99,11 @@ function Sidebar({activePage, onSelect}: Props){
             {/* Stays highlighted on the export pages opened from the hub */}
             <button
                 type="button"
-                className={ activePage === "exports" || activePage === "atmoz-export" || activePage === "atmoz-scope312-export"
+                className={ 
+                    activePage === "exports" 
+                    || activePage === "atmoz-export" 
+                    || activePage === "atmoz-scope311-export" 
+                    || activePage === "atmoz-scope312-export"
                     ? "sidebar-link sidebar-exports active"
                     : "sidebar-link sidebar-exports"
                 }
